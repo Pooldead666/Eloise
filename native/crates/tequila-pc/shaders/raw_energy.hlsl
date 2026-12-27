@@ -23,6 +23,8 @@ cbuffer Set : register(b0) {
     uint two;
     /// The card counted the groups of the engine's dispatch: with none it wrote nothing, and there is nothing to do.
     uint counted;
+    /// Surfaces rougher than this keep what the engine's own passes made of the rays (1: none do).
+    float rough_cutoff;
 };
 static const float max_rough_diff = 0.1;
 Texture2D<float4> samples : register(t0);
@@ -217,6 +219,11 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 dtid : SV
     float2 yr0 = tile_yr[ly * 32u + lx];
     if (!valid_roughness) {
         store_sample(dtid.xy, filled ? 0.0 : own_rgb);
+        return;
+    }
+    // One raw ray a pixel on a rough surface is more noise than Ray Reconstruction smooths away: brushed metal and rough paint turn grainy. There the
+    // engine's own result, which it has just written, stays.
+    if (rough_cutoff < 1.0 && yr0.y > rough_cutoff) {
         return;
     }
 

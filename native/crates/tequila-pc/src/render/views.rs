@@ -558,6 +558,33 @@ impl Views {
         RING + block as u32 * BLOCK + n
     }
 
+    /// Builds the descriptor words for a null unordered-access view of the requested dimension.
+    fn null_uav_words(dimension: u32) -> [u32; 10] {
+        let mut w = [0u32; 10];
+        (w[0], w[1]) = (28, dimension);
+        match dimension {
+            decode::BUFFER => (w[0], w[4], w[8]) = (39, 1, 1),
+            3 | 5 | 8 => w[4] = 1,
+            2 | 4 => {}
+            _ => w[1] = 4,
+        }
+        w
+    }
+
+    /// A slot that shows nothing, for programs that read it as a view of this kind, or write to it. The kind has to be right: what a
+    /// program finds in a view of another is not said in Direct3D.
+    fn nothing(&self, slot: u32, unordered: bool, dimension: u32) {
+        if !unordered {
+            return self.null(slot, dimension.clamp(1, 10));
+        }
+        self.says(slot, 0, 0, 0, 0);
+        let w = Self::null_uav_words(dimension);
+        for h in [&self.plain, &self.seen] {
+            // SAFETY: a view of nothing in our own heap.
+            unsafe { self.device.CreateUnorderedAccessView(None, None, Some(&as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&w)), h.at(slot)) };
+        }
+    }
+
     /// A slot of ours that shows nothing.
     pub(crate) fn null(&self, slot: u32, dimension: u32) {
         self.says(slot, 0, 0, 0, 0);
@@ -718,7 +745,7 @@ impl Views {
     pub(crate) fn buffer(&self, slot: u32, v: &BufferView) -> bool {
         let Some((mut window, mut at)) = self.space.place_of_any(v.address) else {
             self.why_of("a buffer outside the title's space", || format!("slot {slot}: {v:?}"));
-            self.null(slot, decode::BUFFER);
+            self.nothing(slot, v.unordered, decode::BUFFER);
             return false;
         };
         let (format, element, raw) = match v.form {
@@ -735,12 +762,12 @@ impl Views {
         if at % element != 0 {
             self.counts.between.fetch_add(1, Relaxed);
             self.why(&format!("a view of format {} that begins {} bytes behind a texel of its window", format.0, at % element));
-            self.null(slot, decode::BUFFER);
+            self.nothing(slot, v.unordered, decode::BUFFER);
             return false;
         }
         if !raw && self.texels[usize::from(v.unordered)] >> format.0 & 1 == 0 {
             self.why_of("a buffer in a format the card does not have for them", || format!("slot {slot}: {v:?}"));
-            self.null(slot, decode::BUFFER);
+            self.nothing(slot, v.unordered, decode::BUFFER);
             return false;
         }
         let count = u64::from(v.count).min(room / element) as u32;
@@ -1207,7 +1234,7 @@ impl Views {
                         if resource.object != 0 {
                             self.why_of("a view of an object that is gone", || format!("slot {slot}: {:#x} as {desc:?}", resource.object));
                         }
-                        self.null(slot, 4);
+                        self.nothing(slot, unordered, desc.map_or(4, |d| d[1]));
                     }
                 }
             }
@@ -1224,7 +1251,7 @@ impl Views {
                 } else if *unordered {
                     self.turn(slot, None);
                     self.why("a texture shaders write in memory without an object");
-                    self.null(slot, 4);
+                    self.nothing(slot, true, words[1]);
                 } else if address == 0 {
                     self.turn(slot, None);
                     self.counts.empty.fetch_add(1, Relaxed);
@@ -1484,7 +1511,7 @@ impl Views {
                 if why != Why::Empty {
                     self.why(&format!("a buffer view: {why:?}, format {}", words[0]));
                 }
-                self.null(slot, decode::BUFFER);
+                self.nothing(slot, unordered, decode::BUFFER);
             }
         }
     }
@@ -1494,7 +1521,7 @@ impl Views {
         self.counts.ours.fetch_add(1, Relaxed);
         let mut tex = self.textures.fitting(object, shape);
         if tex.is_none() {
-            let nothing = || self.null(slot, words.map_or(4, |w| w[1].clamp(2, 10)));
+            let nothing = || self.nothing(slot, unordered, words.map_or(4, |w| w[1].clamp(2, 10)));
             if !Self::of_ring(slot) {
                 let turn = self.turn(slot, None);
                 nothing();
@@ -1529,7 +1556,7 @@ impl Views {
                     words.map(|w| &w[..6]),
                     tex.map(|t| (t.title, t.format))
                 ));
-                self.null(slot, words.map_or(4, |w| w[1].clamp(2, 10)));
+                self.nothing(slot, unordered, words.map_or(4, |w| w[1].clamp(2, 10)));
             }
         }
     }
@@ -2499,5 +2526,28 @@ mod tests {
         assert_eq!((c.entries.load(Relaxed), c.same.load(Relaxed), c.no_room.load(Relaxed)), (12, 5, 0));
         let said = gpu.complaints();
         assert!(said.is_empty(), "{}", said.join(" | "));
+    }
+
+    #[test]
+    fn null_uav_words_match_requested_dimension() {
+        let buf = Views::null_uav_words(decode::BUFFER);
+        assert_eq!((buf[0], buf[1], buf[4], buf[8]), (39, decode::BUFFER, 1, 1));
+        let buf_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&buf);
+        assert_eq!(buf_desc.Format, DXGI_FORMAT_R32_TYPELESS);
+        assert_eq!(buf_desc.ViewDimension, D3D12_UAV_DIMENSION_BUFFER);
+
+        let tex2d = Views::null_uav_words(4);
+        assert_eq!((tex2d[0], tex2d[1], tex2d[4]), (28, 4, 0));
+        let tex2d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex2d);
+        assert_eq!(tex2d_desc.Format, DXGI_FORMAT_R8G8B8A8_UNORM);
+        assert_eq!(tex2d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE2D);
+
+        let tex3d = Views::null_uav_words(8);
+        assert_eq!((tex3d[0], tex3d[1], tex3d[4]), (28, 8, 1));
+        let tex3d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex3d);
+        assert_eq!(tex3d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE3D);
+
+        let unknown = Views::null_uav_words(99);
+        assert_eq!((unknown[0], unknown[1]), (28, 4));
     }
 }

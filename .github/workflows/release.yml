@@ -1,4 +1,4 @@
-# Builds a release of Tequila and puts it on this repository's Releases page. It runs only when somebody starts it:
+# Builds a release of Eloise and puts it on this repository's Releases page. It runs only when somebody starts it:
 # Actions, "Release Windows x64", Run workflow, choose the branch, type the version. It never runs by itself, on a push or a tag.
 name: Release Windows x64
 
@@ -126,7 +126,7 @@ jobs:
           $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $user '.rustup' }
           $remap = @(
             "--remap-path-prefix=$user=~",
-            "--remap-path-prefix=$repo=tequila",
+            "--remap-path-prefix=$repo=eloise",
             "--remap-path-prefix=$rustup=rustup",
             "--remap-path-prefix=$cargo=cargo"
           )
@@ -139,22 +139,22 @@ jobs:
           $env:CARGO_TARGET_DIR = $nativeTargetDir
           $env:CARGO_PROFILE_RELEASE_LTO = $env:LTO
           $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = if ($env:LTO -eq 'fat') { '1' } else { '16' }
-          $env:TEQUILA_BUILD_ID = $env:BUILD_ID
-          if (-not $env:TEQUILA_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
+          $env:ELOISE_BUILD_ID = $env:BUILD_ID
+          if (-not $env:ELOISE_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
 
           Push-Location -LiteralPath (Join-Path $repo 'native')
           try {
             $ErrorActionPreference = 'Continue'
-            cargo build --release --locked -p tequila-game --lib --target $targetTriple
+            cargo build --release --locked -p eloise-game --lib --target $targetTriple
             if ($LASTEXITCODE -ne 0) { throw "Native lib build failed with exit code $LASTEXITCODE." }
-            cargo build --release --locked -p tequila-game --bin tequila-native --target $targetTriple
+            cargo build --release --locked -p eloise-game --bin eloise-native --target $targetTriple
             if ($LASTEXITCODE -ne 0) { throw "Native bin build failed with exit code $LASTEXITCODE." }
           } finally {
             Pop-Location
           }
 
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('tequila_native.dll', 'tequila-native.exe')) {
+          foreach ($name in @('eloise_native.dll', 'eloise-native.exe')) {
             if (-not (Test-Path -LiteralPath (Join-Path $nativeOutput $name) -PathType Leaf)) {
               throw "The native build made no $name in '$nativeOutput'."
             }
@@ -167,8 +167,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           path: |
-            native/target/x86_64-pc-windows-msvc/release/tequila_native.dll
-            native/target/x86_64-pc-windows-msvc/release/tequila-native.exe
+            native/target/x86_64-pc-windows-msvc/release/eloise_native.dll
+            native/target/x86_64-pc-windows-msvc/release/eloise-native.exe
 
   build-launcher:
     needs: prepare
@@ -230,7 +230,7 @@ jobs:
           $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $user '.rustup' }
           $remap = @(
             "--remap-path-prefix=$user=~",
-            "--remap-path-prefix=$repo=tequila",
+            "--remap-path-prefix=$repo=eloise",
             "--remap-path-prefix=$rustup=rustup",
             "--remap-path-prefix=$cargo=cargo"
           )
@@ -238,8 +238,8 @@ jobs:
           Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
           $env:CARGO_ENCODED_RUSTFLAGS = $remap -join [string][char]0x1F
           $env:CARGO_TARGET_DIR = $launcherTargetDir
-          $env:TEQUILA_BUILD_ID = $env:BUILD_ID
-          if (-not $env:TEQUILA_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
+          $env:ELOISE_BUILD_ID = $env:BUILD_ID
+          if (-not $env:ELOISE_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
 
           Push-Location -LiteralPath (Join-Path $repo 'launcher\src-tauri')
           try {
@@ -251,7 +251,7 @@ jobs:
           }
 
           $ErrorActionPreference = 'Stop'
-          $launcherExe = Join-Path $launcherTargetDir 'release\tequila-launcher.exe'
+          $launcherExe = Join-Path $launcherTargetDir 'release\eloise-launcher.exe'
           if (-not (Test-Path -LiteralPath $launcherExe -PathType Leaf)) {
             throw "Missing launcher executable at '$launcherExe'."
           }
@@ -262,7 +262,7 @@ jobs:
           name: launcher-bin
           if-no-files-found: error
           retention-days: 1
-          path: launcher/src-tauri/target/release/tequila-launcher.exe
+          path: launcher/src-tauri/target/release/eloise-launcher.exe
 
   build-classic:
     needs: [prepare, build-native]
@@ -331,9 +331,9 @@ jobs:
             $file = [IO.File]::Create($list)
             try { $unzip.CopyTo($file) } finally { $file.Dispose(); $unzip.Dispose() }
           } finally { $packed.Dispose() }
-          "TEQUILA_NATIVE_LIST=$list" >> $env:GITHUB_ENV
+          "ELOISE_NATIVE_LIST=$list" >> $env:GITHUB_ENV
 
-      - name: Build classic tequila.exe
+      - name: Build classic eloise.exe
         shell: pwsh
         env:
           BUILD_ID: ${{ needs.prepare.outputs.build_id }}
@@ -381,14 +381,14 @@ jobs:
           $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $user '.rustup' }
           $remap = @(
             "--remap-path-prefix=$user=~",
-            "--remap-path-prefix=$repo=tequila",
+            "--remap-path-prefix=$repo=eloise",
             "--remap-path-prefix=$rustup=rustup",
             "--remap-path-prefix=$cargo=cargo"
           )
 
           Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
-          $env:TEQUILA_NATIVE_DIR = $nativeOutput
-          $env:TEQUILA_NATIVE_D3D12 = $d3d12Core
+          $env:ELOISE_NATIVE_DIR = $nativeOutput
+          $env:ELOISE_NATIVE_D3D12 = $d3d12Core
           $env:DXC = $dxc
           $env:CARGO_ENCODED_RUSTFLAGS = (@('-C', 'target-cpu=x86-64-v3') + $remap) -join [string][char]0x1F
           $env:CC_SHELL_ESCAPED_FLAGS = '1'
@@ -396,22 +396,22 @@ jobs:
           $env:CARGO_TARGET_DIR = $targetDir
           $env:CARGO_PROFILE_RELEASE_LTO = $env:LTO
           $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = if ($env:LTO -eq 'fat') { '1' } else { '16' }
-          $env:TEQUILA_BUILD_ID = $env:BUILD_ID
-          if (-not $env:TEQUILA_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
+          $env:ELOISE_BUILD_ID = $env:BUILD_ID
+          if (-not $env:ELOISE_BUILD_ID) { throw 'BUILD_ID env var is empty.' }
 
-          if (-not $env:TEQUILA_NATIVE_LIST) { throw 'TEQUILA_NATIVE_LIST env var is empty.' }
+          if (-not $env:ELOISE_NATIVE_LIST) { throw 'ELOISE_NATIVE_LIST env var is empty.' }
 
           $ErrorActionPreference = 'Continue'
           cargo build --release --locked -p larp --features native-pack --target $targetTriple
           if ($LASTEXITCODE -ne 0) { throw "Classic build failed with exit code $LASTEXITCODE." }
 
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $targetDir "$targetTriple\release\tequila.exe"
+          $exe = Join-Path $targetDir "$targetTriple\release\eloise.exe"
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
             throw "Missing classic executable at '$exe'."
           }
 
-          # The build's packed copy of the list (apps/larp/build.rs) unpacks to the list and stands in tequila.exe.
+          # The build's packed copy of the list (apps/larp/build.rs) unpacks to the list and stands in eloise.exe.
           $latin = [Text.Encoding]::GetEncoding(28591)
           $program = $latin.GetString([IO.File]::ReadAllBytes($exe))
           $carried = $false
@@ -422,10 +422,10 @@ jobs:
             $unzip = [IO.Compression.DeflateStream]::new([IO.MemoryStream]::new($bytes), [IO.Compression.CompressionMode]::Decompress)
             $list = [IO.MemoryStream]::new()
             try { $unzip.CopyTo($list) } finally { $unzip.Dispose() }
-            if ($list.Length -ge (Get-Item -LiteralPath $env:TEQUILA_NATIVE_LIST).Length) { $carried = $true }
+            if ($list.Length -ge (Get-Item -LiteralPath $env:ELOISE_NATIVE_LIST).Length) { $carried = $true }
           }
-          if (-not $carried) { throw 'tequila.exe does not carry the list of pipelines.' }
-          Write-Host 'tequila.exe carries the list of pipelines.'
+          if (-not $carried) { throw 'eloise.exe does not carry the list of pipelines.' }
+          Write-Host 'eloise.exe carries the list of pipelines.'
 
       - name: Upload classic binaries, shaders, and Agility SDK
         uses: actions/upload-artifact@v4
@@ -434,7 +434,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           path: |
-            target/x86_64-pc-windows-msvc/release/tequila.exe
+            target/x86_64-pc-windows-msvc/release/eloise.exe
             target/shader-replace
             D3D12
 
@@ -511,7 +511,7 @@ jobs:
             Set-Content -Path $notesFile -Value "Release $tag" -Encoding UTF8
           }
 
-          $zip = 'dist\tequila-win64.zip'
+          $zip = 'dist\eloise-win64.zip'
           $sums = 'dist\SHA256SUMS.txt'
           if (-not (Test-Path $zip) -or -not (Test-Path $sums)) {
             throw "Missing release artifacts in dist\."

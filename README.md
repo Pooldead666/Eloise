@@ -1,18 +1,22 @@
-# Eloise
+<p align="center"><img src=".github/assets/eloise-logo.png" alt="Eloise" width="460"></p>
 
-**GTA VI (Xbox Series build) on a Windows PC: [Tequila v0.8.1](https://github.com/recompdev/tequila/tree/v0.8.1) with more of the game's own faults fixed.**
+<p align="center"><b>GTA VI (Xbox Series build) on a Windows PC: native engine, DLSS 5 you can tune while you play, and a long list of the game's own faults fixed.</b></p>
 
 *[En français plus bas](#en-français).*
 
-Eloise is a personal build of **Tequila** by recompdev and its contributors. Nearly everything here is their work: this repository keeps their whole history and adds a layer of fixes gathered from the other open projects around the game. If you are looking for the main project, its launcher, its releases and its community, go to **[recompdev/tequila](https://github.com/recompdev/tequila)**.
+- **Source code only.** No game file, no NVIDIA, AMD, Intel or Microsoft library and no ready-made program is distributed here. You need your own copy of the game (version 1.0.2.1).
+- **Free software**, GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Where it comes from.** Eloise grew out of [Tequila](https://github.com/recompdev/tequila) v0.8.1, by recompdev, Xmarc and their contributors, on 28 December 2026. Most of the engine is still their work and that of the projects before them. Eloise now has its own name, launcher, versions and settings, and goes its own way; questions about it belong here, not there. Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-- **Source code only.** No game file, no NVIDIA, AMD, Intel or Microsoft library and no ready-made program is distributed here. You need your own copy of the game.
-- **The native version** is what Eloise is about. The Classic version is Tequila's, as it is.
-- **Free software**, GPL-3.0-or-later ([LICENSE](LICENSE)). Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md).
+## What Eloise has
 
-## What Eloise adds to Tequila v0.8.1
+**DLSS 5, set in percent while you play.** In the F10 menu, the strength of DLSS 5 (the whole effect, fine detail, light and dark, skin) is four sliders in percent, and the picture follows at once. F3 turns it on and off to compare. The launcher fetches NVIDIA's file; it is not in this repository.
 
-**Picture**
+**Settings that are ready.** A new player on a card of the 12 GB class or above starts with the settings Eloise is played with: the native version, DLSS Balanced with DLSS 5, two pictures shown for each one drawn, and light, shadows, trees, water and fog above what the console draws. Screen size, wide screens, language, processor and graphics card are looked up on each PC. The **Eloise** button in the launcher brings these settings back at any time, and keeps yours aside first. They are described in [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
+
+**A launcher of its own**, in Rust, in black, pink and blue: game files, runtimes, settings, mods, trophies, saves, and import from a Tequila folder. Fourteen languages.
+
+### Picture
 
 | What | Switch |
 | --- | --- |
@@ -23,16 +27,18 @@ Eloise is a personal build of **Tequila** by recompdev and its contributors. Nea
 | Things nearby keep their full detail from one frame to the next | `LARP_CULL_AREA` |
 | What is drawn for the first time (a tree that begins to fade, for example) is there at once, not a frame or a few later | `LARP_PIPELINE_NOW` |
 | With Max Ray Tracing, rough, small and thin things keep the engine's own reflections, without grain | `LARP_RR_RAW_ROUGH`, `LARP_RR_RAW_ALIKE` |
+| Places the scripts name now and then stay named in between: no flicker every 0.4 seconds | `LARP_STEADY_AREAS` |
+| Trees above the console's own quality are drawn as asked for | |
 
-**Smoothness**
+### Smoothness
 
 | What | Switch |
 | --- | --- |
-| The stall every five seconds or so is gone: the engine asks the game itself which threads it has, instead of walking through every thread on the PC (Tequila's proposal [#209](https://github.com/recompdev/tequila/pull/209)) | |
+| The stall every five seconds or so is gone: the engine asks the game itself which threads it has, instead of walking through every thread on the PC | |
 | Aiming brings in no extra ring of objects | `LARP_AIM_MARGIN` |
 | The 1% lows shown by the overlay count the frames in play again | |
 
-**Fewer crashes and freezes**
+### Fewer crashes and freezes
 
 | What | Switch |
 | --- | --- |
@@ -44,34 +50,40 @@ Eloise is a personal build of **Tequila** by recompdev and its contributors. Nea
 | Menu pages that moved to another screen | `LARP_PAGE_TRANSITIONS` |
 | Uploads before their memory, the end of a session | `LARP_EARLY_UPLOAD`, `LARP_SCRIPT_SHUTDOWN` |
 | Four ends of the game: as it starts, on the title screen, after slow frames and in scripts | `LARP_TITLE_BREAKS`, `LARP_KIND_LOOKUP_GUARD`, `LARP_SCRIPT_GUARD` |
+| Textures whose upload failed are never shown as if they had arrived; picture lists left half done are picked up again | |
+| Long sessions: freed memory addresses are joined again instead of running out; a frame's data may cross a 2 GB border | |
 | Twice the room for the textures' sets; memory given back beside pinned pages | |
 
-Every fix is **on** by default. Set its switch to `0` before starting to turn it off (`LARP_RR_RAW_ROUGH` wants `off`); a change of the first two rows makes the shader pack anew, which takes about ten minutes. What changes the engine first compares the bytes it relies on with the game's program (1.0.2.1) and stays out if they differ.
+Every fix is **on** by default. Set its switch to `0` before starting to turn it off (`LARP_RR_RAW_ROUGH` wants `off`); a change of the first two rows of the first table makes the shader pack anew, which takes about ten minutes. What changes the engine first compares the bytes it relies on with the game's program and stays out if they differ.
 
 ## What was checked, and what was not
 
-- Every change of the engine was laid on a copy of the game's real program, together with all the others: they fit.
-- The 664 shader programs changed for the reflections were translated and passed Microsoft's validator.
-- The 7,200 or so tests of the crates concerned pass, but for one that fails on some runs. It fails the same way in Tequila v0.8.0 on this PC: the NVIDIA driver writes a new random number into each pipeline it saves, and the test expects the same bytes twice. (Another one, of the memory mapping, needs a quiet PC.)
-- The walk through every thread, outside the game: 36 ms before and 0.7 ms now, with the same threads found (5,400 on this PC, 154 in the program). What that does for the frames in play was measured by its author ([#209](https://github.com/recompdev/tequila/pull/209)), not here.
-- **Little play so far.** An earlier build on Tequila v0.7.2, with about two thirds of these fixes, was played for a few minutes, without a crash. What was added since has not been seen in the game yet.
-- **One PC only:** Ryzen 7 5800X3D, GeForce RTX 5070 Ti, Windows 11, 3440×1440 HDR. AMD and Intel graphics cards were not tried.
+Version 1.0.0 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5070 Ti, 32 GB of memory, Windows 11, driver 621.47, 3440×1440 HDR.
+
+- **In the game:** drives through the city at noon, in the evening and at night and the F10 menu, five minutes and 10,000 frames without an error in the log. The start from the launcher's Play button passes on the settings described above.
+- **Tests:** 292 of the launcher's pass, 118 of the classic menus', and 2,095 of the native version's. Two of the native ones fail on this PC: `cold_keep_hands_off…`, where the driver's answer differs from the expected one, and `many_rows_at_once…`, which passes when it runs alone.
+- **Not checked:** other processors, AMD and Intel cards, RTX 20 to 40, hours of play, and the launcher's Marketplace page, which has not been built here yet.
+- **Still open:** black squares far away while driving fast, seen by the player before 1.0.0. Two suspects were measured and ruled out (the rewritten shader programs and the lamps' ray-traced shadows). They have not been seen again since, but the cause is not known. If you see them, press F12 and open an issue with the picture and your log.
 
 ## Building it
 
-The same as Tequila: Rust (the version in `rust-toolchain.toml`), the Windows SDK for DXC, Node and pnpm for the launcher, and Microsoft's `D3D12Core.dll` of the Agility SDK 1.620.2.
+You need Rust (the version in `rust-toolchain.toml`), the Windows SDK for DXC, Node and pnpm for the launcher, and Microsoft's `D3D12Core.dll` of the Agility SDK 1.620.2.
 
 ```powershell
 .\scripts\build-release.ps1 -Lto thin -SkipInstaller -D3D12Core C:\path\to\D3D12Core.dll
 ```
 
-The script is Tequila's and was not run for Eloise. What was built here is the native version without the launcher: the script's `cargo build` steps for `native` and for `larp` with `--features native-pack`.
+The result is `dist\eloise-win64`: start `eloise-launcher.exe`, choose the folder of your game, get the runtimes on the Runtimes page, and play. The first native start prepares the graphics card's programs, which can take half an hour; see [docs/native-version.md](docs/native-version.md).
 
-`scripts\get-runtimes.ps1` fetches the runtimes from their makers. The rest of the documentation is Tequila's: [its README](https://github.com/recompdev/tequila/blob/v0.8.1/README.md) and [`docs/`](docs).
+On an NVIDIA card Windows asks once for administrator rights at the first start from the launcher: it raises the driver's room for shaders for `eloise.exe` from 512 MB to 2 GB, which prevents a known crash (`0x887A0005`).
+
+**Coming from Tequila?** On the PC Setup page, import your old folder: saves, settings, mods, and the shaders that are already made. Only what differs is made again, and the card's part once for the new program, a few minutes instead of half an hour.
+
+The action *Release Windows x64* builds the same package on GitHub's machines when the project's owner starts it. No ready-made version has been published so far.
 
 ## Thanks
 
-To **recompdev**, **Xmarc** and everyone in Tequila; to **mayathaim-hue** (#209), **Sebastiannnnnnnnnnnnnnnn** (#177), **ardu01** (#163) and **Elinchi** (#132) for proposals that wait at Tequila; and to the people of **PengVIn**, **Darner**, **Vodka Continued**, **mythical-larp** and **VIne-xmem**, who found most of these faults first.
+To **recompdev**, **Xmarc** and everyone in Tequila, without whom there would be no Eloise; to **mayathaim-hue**, **otormund**, **Sebastiannnnnnnnnnnnnnnn**, **PPDzero-QA**, **ardu01**, **Elinchi** and **alex-left**, whose proposals and reports are in here; and to the people of **PengVIn**, **Darner**, **Vodka Continued**, **mythical-larp** and **VIne-xmem**, who found most of these faults first.
 
 Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 
@@ -79,12 +91,13 @@ Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 
 ## En français
 
-**Eloise**, c'est [Tequila v0.8.1](https://github.com/recompdev/tequila) pour jouer à GTA VI (version Xbox Series) sur PC, avec une couche de corrections en plus, reprises des autres projets libres autour du jeu.
+**Eloise** fait tourner GTA VI (version Xbox Series 1.0.2.1) sur un PC Windows : moteur natif, DLSS 5 réglable en pleine partie, et une longue liste de défauts du jeu corrigés.
 
-- Presque tout le travail est celui de Tequila et de ses contributeurs. Pour le projet principal, son lanceur et sa communauté : [recompdev/tequila](https://github.com/recompdev/tequila).
 - **Code source uniquement** : aucun fichier du jeu, aucune bibliothèque NVIDIA ou Microsoft, aucun programme prêt à lancer. Il faut ta propre copie du jeu.
-- **Image** : ombres nettes et murs éclairés dans les reflets, vitres correctes vues sous l'eau, photos du téléphone sans voile blanc, détails proches stables, objets dessinés dès leur première image.
-- **Fluidité** : la cause d'un à-coup toutes les cinq secondes environ (un défaut de Tequila que des joueurs voient surtout depuis la 0.8.0) est corrigée, et viser ne fait plus rien charger de plus.
-- **Stabilité** : plus de vingt causes connues de plantage ou de blocage évitées.
-- Chaque correction a son interrupteur (tableaux plus haut) : `0` pour l'éteindre.
-- **Encore peu joué**, et sur **un seul PC** (5800X3D, RTX 5070 Ti) : deux parties de quelques minutes sur la version précédente, sans plantage. Les dernières corrections n'ont pas encore été vues en jeu.
+- **D'où ça vient** : Eloise est née de [Tequila](https://github.com/recompdev/tequila) 0.8.1 le 28 décembre 2026. Le gros du moteur reste le travail de Tequila et des projets d'avant ([ATTRIBUTION.md](ATTRIBUTION.md)). Eloise a maintenant son nom, son lanceur, ses versions et ses réglages, et suit son propre chemin.
+- **DLSS 5 en direct** : dans le menu F10, quatre curseurs en pourcentage (force totale, détails fins, clair et sombre, peau) ; l'image suit tout de suite. F3 l'allume et l'éteint pour comparer. Le lanceur va chercher le fichier de NVIDIA.
+- **Réglages déjà prêts** : avec une carte de 12 Go ou plus, on démarre avec les réglages avec lesquels Eloise est jouée. L'écran, la langue, le processeur et la carte graphique sont reconnus sur chaque PC. Le bouton **Eloise** du lanceur les remet quand on veut, en gardant les tiens de côté.
+- **Son lanceur**, en Rust, en noir, rose et bleu, dans quatorze langues.
+- **Image, fluidité, stabilité** : tableaux plus haut. Chaque correction a son interrupteur : `0` pour l'éteindre.
+- **En venant de Tequila** : la page Config PC du lanceur reprend sauvegardes, réglages, mods et shaders déjà faits.
+- **Encore peu joué, et sur un seul PC** (5800X3D, RTX 5070 Ti). Des carrés noirs au loin, vus à grande vitesse avant la 1.0.0, n'ont pas encore d'explication : si tu en vois, F12 et ouvre un ticket.

@@ -1,6 +1,25 @@
-# Changelog — Eloise and Tequila
+# Changelog
 
-Eloise has no version numbers of its own yet: what it adds to Tequila v0.8.1 is listed in [README.md](README.md), and each change is a commit of its own. What follows is Tequila's changelog.
+## v1.0.0 (2026-12-28) — Eloise, a project of its own
+
+Eloise grew out of Tequila v0.8.1 and now has its own name, launcher, settings and versions. The entries from v0.8.1 down are Tequila's.
+
+### New
+- **DLSS 5 in percent, while you play:** the F10 menu has four sliders for it (the whole effect, fine detail, light and dark, skin), and the picture follows at once.
+- **Our settings from the start:** a new player on a card of the 12 GB class or above starts with the settings Eloise is played with, fitted to the card, the screen and the processor. The launcher's **Eloise** button brings them back and keeps yours aside. See [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
+- **The native version is the default.** The classic one still starts where the native one cannot.
+- **Black, pink and blue:** own lettering, icon, opening film and backdrops, in the launcher and in the menus of the game.
+- **Import from Tequila:** the launcher takes over saves, settings and mods from a Tequila folder, and leaves that folder as it was.
+- The launcher's updates come from this repository.
+
+### Fixed
+- **No flicker every 0.4 seconds** on screens with a variable refresh rate: places the scripts name now and then stay named in between (by mayathaim-hue; `LARP_STEADY_AREAS=0` turns it off).
+- **Textures whose upload failed** are no longer shown as if they had arrived (by otormund).
+- **Picture lists left half done** are picked up again before they are sent (by otormund), and sharpening is made ready before DLSS is told where to write (by otormund).
+- **Long sessions:** freed short addresses are joined again, so they do not run out (by Sebastiannnnnnnnnnnnnnnn), and a frame's data may cross a 2 GB border (by PPDzero-QA).
+- **Trees above medium** are drawn as asked for (reported by alex-left).
+- **The stall every five seconds** is gone (by mayathaim-hue).
+- The fixes gathered from PengVIn, Darner and Vodka Continued before this version are listed in the [README](README.md), with their switches.
 
 ## v0.8.1 (2026-12-28) — Stability, lower VRAM fragmentation, less GI ghosting and safer shader preparation
 

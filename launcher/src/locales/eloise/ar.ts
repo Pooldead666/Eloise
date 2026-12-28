@@ -372,7 +372,6 @@ export default {
   "This folder cannot be read: {0}. Windows says: {1}": "تتعذر قراءة هذا المجلد: {0}. رسالة Windows: {1}",
   "Preparing the native version: step {0} of {1}, {2}%": "تحضير النسخة الأصلية: الخطوة {0} من {1}، {2}%",
   "Preparing · {0}%": "التحضير · {0}%",
-  "Native PC renderer": "مصيّر PC الأصلي",
   "A Windows program made from your own copy of the game. Its first start can take half an hour or more.": "برنامج Windows يُنشأ من نسختك الخاصة من اللعبة. أول تشغيل له قد يستغرق نصف ساعة أو أكثر.",
   "Off: the classic engine, with the same shaders as 0.6.0, so nothing is rebuilt. On: a Windows program made from your own copy of the game. Its first start can take half an hour or more, and if it cannot start, the classic engine does.": "متوقف: المحرك الكلاسيكي، بنفس المظللات المستخدمة في 0.6.0، لذا لا يُعاد بناء شيء. مفعّل: برنامج Windows يُنشأ من نسختك الخاصة من اللعبة. أول تشغيل له قد يستغرق نصف ساعة أو أكثر، وإن تعذّر عليه البدء يبدأ المحرك الكلاسيكي.",
   "Tested for 34 minutes on one PC (RTX 4080 SUPER, 3440×1440, DLSS Quality) without an error: 42 FPS on average, against 30 with the classic engine. AMD, Intel, RTX 50 and low-memory cards are untested.": "مُختبَر لمدة 34 دقيقة على حاسوب واحد (RTX 4080 SUPER، 3440×1440، DLSS Quality) دون أي خطأ: 42 FPS في المتوسط، مقابل 30 مع المحرك الكلاسيكي. لم تُختبر AMD وIntel وRTX 50 والبطاقات ذات الذاكرة المنخفضة.",

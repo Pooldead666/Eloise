@@ -1,58 +1,62 @@
-# Recommended Configuration for Tequila v0.4.0
+# Eloise's settings
 
-Tequila v0.4.0 ships with balanced, verified defaults across **8–16 GB+ VRAM GPUs** (NVIDIA, AMD Radeon, Intel Arc) and **6-core to 16-core+ CPUs**. Most users do not need any manual environment variables.
+These are the settings Eloise is played with, and what a new player starts with. They were chosen on one PC: Ryzen 7 5800X3D, GeForce RTX 5070 Ti (16 GB), 32 GB of memory, 3440×1440 HDR. In a busy street there, about 32 frames are drawn per second and twice as many shown.
 
----
+They are heavy on purpose: the picture comes first. If the game is too slow for you, the first things to change are DLSS 5 (F3 turns it off while you play), then the DLSS mode, then the **PS5 Pro** or **Series X** button in the launcher.
 
-## 1. Built-In Engine Defaults (Automatic in Eloise `v0.4.0`)
+## Who gets them
 
-You do **not** need to set these manually — Eloise enables them automatically (all remain overridable via environment variables):
+- **A new player** on a card of the 12 GB class or above: the launcher writes them at its first start, only if there is no `settings.ini` yet. An existing file is never touched.
+- **A smaller card** starts with the game's own values.
+- **Anybody**, at any time: the **Eloise** button beside the console choice. Your settings are kept in `settings-old.ini`, and the arrow beside the button brings them back.
 
-- **Draw distance (`draw_scale`) at `100%`:** matches the title's intended draw distance out of the box (still configurable in the launcher if you have CPU and VRAM headroom).
-- **Pipeline retention (`LARP_KEEP_GRAPHICS_PIPELINES=drawn`):** keeps compiled graphics pipelines in RAM once drawn while releasing unused ones, pausing automatically under 4 GiB free RAM (`LARP_KEEP_MIN_FREE_MB`). Set `=0` on 16 GB RAM PCs if RAM runs short.
-- **Automatic CPU worker scaling (`LARP_SUBRENDER_WORKERS=auto`):** uses **8 recording workers** on CPUs with **16+ logical threads** (automatically synchronizing title async compute off safely) and **5 workers** below 16 threads. Set `LARP_SUBRENDER_WORKERS=5` to keep 5 workers explicitly.
-- **Tequila 0.2 smoothness defaults:** hybrid P/E-core thread policy (`HybridAuto`), spin-then-yield lock handling, tuned thin command-list workers, `LARP_SUBMIT_AHEAD=0` (opt-in), and `LARP_REFLEX_FRAME_LIMIT=0` so Reflex does not fight the frame cap.
-- **8–12 GB VRAM & multi-GPU safety:** refusal parking (`LARP_REFUSAL_PARK=1`), `< 10 GiB` alias-pool sharing, bounded single-retry OOM commit give-back, `< 15 GiB` texheap-hole guard, `< 9.5 GiB` Ray Reconstruction deferral under Frame Generation, and vendor-scoped NVIDIA/AMD/Intel paths.
-- **Visual & stability guards:** live pre-DLSS `mip_bias` rewriting, DLSS SR/RR transparency masking, FSR FG pre-UI hudless output, automatic DLSS-G pause while F10 is open, visual clamps against broken `[untested]` shadow/VRS/foliage toggles, and crash/WDDM paging-stall watchdogs.
-- **Submission & memory fast paths:** `LARP_HEAP_DIRECT`, `LARP_OBJECT_DEDUP`, `LARP_QUAD_VARIANT_WAIT`, `LARP_TEXTURE_AT_CACHE`, `LARP_MIP_HEAP_INDEX`, `LARP_DSTORAGE_PREFETCH`, `LARP_RT_BATCH_COPIES`, and lock-free 64 KiB shadow radix table (`LARP_SHADOW_RADIX`).
+The launcher fits them to the card:
 
-*(Experimental barrier/heap flags — `VODKA_SCOPED_BARRIERS`, `LARP_TWIN_FAST`, `LARP_TWIN_OPT`, `LARP_HEAP_RECOVER`, `LARP_FINITE_BLOOM`, `LARP_RT_PARALLEL` — are **off by default** and opt-in only.)*
+| Card | What changes |
+| --- | --- |
+| NVIDIA, 14 GB or more | nothing |
+| NVIDIA, 12 GB class | texture streaming is medium |
+| AMD | FSR for the picture and the frames in between; no DLSS 5, no Ray Reconstruction |
+| Intel | the same with XeSS |
 
----
+## The picture (`settings.ini`)
 
-## 2. Optional Environment Variables (`LARP_*`)
+| Setting | Value |
+| --- | --- |
+| DLSS | Balanced, with Ray Reconstruction and Max Ray Tracing |
+| DLSS 5 (Neural Rendering) | on; its strength is set in percent in the F10 menu |
+| Frame Generation | 2× |
+| Frame limit | 40 drawn, so 80 shown |
+| Sharpening | CAS, 0.4 |
+| Light, trees, water, fog, people, cars | ultra where the game has it |
+| Sun shadows by ray tracing | low: above it hair glows in sunlight |
+| Lamp shadows by ray tracing | high |
 
-| Variable | Recommended / Note | Purpose |
-|---|---|---|
-| `LARP_KEEP_GRAPHICS_PIPELINES` | `0` on **16 GB RAM** PCs | Disables RAM pipeline retention when system RAM is tight (default `drawn`) |
-| `LARP_SUBRENDER_WORKERS` | `5` or `auto` | Override automatic 8/5 recording worker selection |
-| `LARP_SHADER_REPLACE` | `0` | Kill switch to disable all replacement shaders for troubleshooting |
-| `LARP_ALIAS_TILED` | `1` *(native AMD opt-in)* | Opts native AMD GPUs into the tiled alias pool |
-| `LARP_PIPELINE_BANNER` | `startup` | Shows pipeline compilation progress at startup only |
-| `LARP_HITCH_MS` | `80` | Logs a detailed breakdown when a frame exceeds 80 ms (`0` to disable) |
+HDR, its brightness, the size of the window and the crowds are yours: no button changes them.
 
----
+## The launcher's own options
 
-## 3. Recommended Launcher Options (`eloise-launcher.exe`)
+| Option | Start value | Why |
+| --- | --- | --- |
+| Native PC renderer | on | It is what Eloise is about. If it cannot start, the classic one starts instead |
+| Resolution, ultrawide | those of your screen | |
+| Processor profile | Auto | X3D and other processors want different numbers of workers |
+| Steady Indirect Light | on | Soft spots do not flash while the camera turns |
+| Far RT Reflections | on | Cars and people stay in reflections farther away |
+| Above-console quality | on | Lets light, shadows, trees and fog go above the console's own, where `settings.ini` asks for it |
+| Performance overlay | on | F9 hides it |
+| DualSense vibration | +12 dB, strong triggers | Needs Bluetooth without the cable |
+| DirectStorage cache | 40 GB at most | The engine alone would take up to 256 GB of your disk |
 
-- **Console Profile:** **Series X** (or **Series S** on 6–8 GB VRAM GPUs)
-- **PS5 Pro Preset:** safe on all tiers — automatically picks **medium** texture streaming below 14 GiB VRAM and keeps broken `[untested]` shadow/VRS/foliage options off
-- **VRAM Mip Cache:** **`Auto`** on 8–12 GB GPUs, up to **`2048` MB** on 16 GB+ GPUs
-- **Subrender Workers:** **`Auto`**
-- **Ray Tracing:** **`Hardware`**
-- **Async Compute (host D3D12 queue):** **`On`**
+## For troubleshooting
 
----
+Set these before starting `eloise.exe`:
 
-## 4. Recommended `settings.ini` Highlights
+| Variable | Value | What it does |
+| --- | --- | --- |
+| `LARP_ENGINE` | `classic` | Starts the classic version once |
+| `LARP_SHADER_REPLACE` | `0` | Leaves out the rewritten shader programs |
+| `LARP_KEEP_GRAPHICS_PIPELINES` | `0` | Keeps fewer prepared programs in memory (16 GB PCs) |
+| `LARP_HITCH_MS` | `80` | Writes down what a frame longer than 80 ms did |
 
-- **Keep `rt_directional_shadows = low` and `rt_local_shadows = low`:** clean shadows without hair halos or 8×8/16×16 local shadow blocks.
-- **Keep `directional_screen_space_shadow_quality = 0`, `vrs_enabled = off`, `tree_tessellation_enabled = off`:** enforced safely by default in v0.4.0 to prevent shadow clipping, coarse 2×2 edges, and tree flicker.
-- **Leave `local_shadow_quality` and `directional_shadow_quality` at `high`:** raising `local_shadow_quality` to `ultra` consumes ~1.8 GB extra static VRAM.
-- **Texture streaming:** `medium` on 8–12 GB GPUs, `high` or `ultra` on 16 GB+ GPUs.
-
----
-
-## 5. Windows Power Plan
-
-Set Windows Power Plan to **High Performance** (`powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`) for tighter frame-time consistency on desktop CPUs.
+The switches of Eloise's own fixes are in the [README](../README.md).

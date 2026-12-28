@@ -5,12 +5,12 @@ Eloise can run the game in two ways:
 - **Classic** runs the console version of the game and translates what it does while you play.
 - **Native** makes a Windows program from your own copy of the game and runs that.
 
-The launcher starts Classic unless you choose otherwise. Both use the same saves, the same
+The launcher starts Native unless you choose otherwise. Both use the same saves, the same
 `settings.ini` and the same key bindings, so you can change back at any time.
 
 ## Choosing it
 
-Launcher: Play page, or Settings > Game & Paths, **Experimental: Native PC renderer** (off by default).
+Launcher: Play page, or Settings > Game & Paths, **Native PC renderer** (on by default).
 
 ## What you need
 
@@ -19,7 +19,7 @@ Launcher: Play page, or Settings > Game & Paths, **Experimental: Native PC rende
   about 11 GB if that is one disk. Most of it stays free: the made files take about 1.3 GB, the
   pipelines come on top. Later starts want about 5 GB free on Eloise's disk.
 - While you play, unpacked textures are kept in the cache folder so that they load faster the next
-  time, as in the classic version: up to 256 GB. It stops growing when the disk has less
+  time, as in the classic version: up to 40 GB, as the launcher sets it. It stops growing when the disk has less
   than 40 GB free. Set
   **DirectStorage Cache Cap** in the launcher to allow less, or 0 for none.
 

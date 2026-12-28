@@ -372,7 +372,6 @@ export default {
   "Sends the game's own PS5 trigger effects to L2/R2 (gun resistance, the throttle notch in cars), with the PS5 rumble curve and the light bar. USB and Bluetooth; turns on by itself when a DualSense is connected.": "將遊戲本身的 PS5 扳機效果傳送到 L2/R2（槍械阻力、汽車油門的限制點），並套用 PS5 震動曲線與燈條。支援 USB 和藍牙；連接 DualSense 後會自動開啟。",
   "How stiff the adaptive triggers feel.": "自適應扳機的按壓阻力。",
   "Dynamic follows the game (police lights flash red and blue, as on PS5).": "動態跟隨遊戲（警燈像在 PS5 上一樣紅藍閃爍）。",
-  "Native PC renderer": "原生 PC 渲染器",
   "A Windows program made from your own copy of the game. Its first start can take half an hour or more.": "由你自己的遊戲副本產生的 Windows 程式。首次啟動可能需要半小時或更久。",
   "Off: the classic engine, with the same shaders as 0.6.0, so nothing is rebuilt. On: a Windows program made from your own copy of the game. Its first start can take half an hour or more, and if it cannot start, the classic engine does.": "關：經典引擎，使用與 0.6.0 相同的著色器，因此不會重建任何內容。開：由你自己的遊戲副本產生的 Windows 程式。首次啟動可能需要半小時或更久；如果無法啟動，則由經典引擎啟動。",
   "Tested for 34 minutes on one PC (RTX 4080 SUPER, 3440×1440, DLSS Quality) without an error: 42 FPS on average, against 30 with the classic engine. AMD, Intel, RTX 50 and low-memory cards are untested.": "在一台 PC（RTX 4080 SUPER、3440×1440、DLSS Quality）上測試了 34 分鐘，沒有錯誤：平均 42 FPS，經典引擎為 30 FPS。AMD、Intel、RTX 50 和低記憶體顯示卡尚未測試。",

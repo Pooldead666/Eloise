@@ -1,6 +1,6 @@
 # Changelog — Eloise and Tequila
 
-Eloise has no version numbers of its own yet: what it adds to Tequila v0.8.0 is listed in [README.md](README.md), and each change is a commit of its own after `v0.8.0`. What follows is Tequila's changelog.
+Eloise has no version numbers of its own yet: what it adds to Tequila v0.8.1 is listed in [README.md](README.md), and each change is a commit of its own. What follows is Tequila's changelog.
 
 ## v0.8.1 (2026-12-28) — Stability, lower VRAM fragmentation, less GI ghosting and safer shader preparation
 

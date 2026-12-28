@@ -22,4 +22,23 @@ pub(super) fn install(base: usize) {
         let on = larp_loader::enable_script_guard(build, base);
         tracing::info!("a script's field of no object: {}", if on { "reads as zero" } else { "left to crash, not for this program" });
     }
+    // Its read of an entry of a list that is not there.
+    if !off("LARP_SCRIPT_GUARD") {
+        let on = larp_loader::enable_script_list_guard(build, base);
+        tracing::info!("a script's entry of a missing list: {}", if on { "reads as zero" } else { "left to crash, not for this program" });
+    }
+    // A frame pool asked before it is set up, and the break after some slow frames.
+    if off("LARP_TITLE_BREAKS") {
+        tracing::info!("a frame pool asked too soon: left to stop the game (LARP_TITLE_BREAKS=0)");
+    } else {
+        let on = larp_loader::enable_title_breaks(build, base);
+        tracing::info!("a frame pool asked too soon: {}", if on { "waited for" } else { "left to stop the game, not for this program" });
+    }
+    // A kind that no table of the title screen has.
+    if off("LARP_KIND_LOOKUP_GUARD") {
+        tracing::info!("the title screen's unknown kind: left to crash (LARP_KIND_LOOKUP_GUARD=0)");
+    } else {
+        let on = larp_loader::enable_kind_lookup_guard(build, base);
+        tracing::info!("the title screen's unknown kind: {}", if on { "answered as none" } else { "left to crash, not for this program" });
+    }
 }

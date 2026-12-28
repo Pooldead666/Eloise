@@ -26,7 +26,9 @@ mod console_insn;
 mod crash;
 mod parachute_guard;
 mod frame_batch_take;
+mod kind_lookup_guard;
 mod script_guard;
+mod script_list;
 mod script_null;
 mod detour;
 pub mod ps5_rumble;
@@ -39,6 +41,7 @@ mod replay;
 pub mod resolve;
 mod stacks;
 mod threads;
+mod title_breaks;
 mod thunks;
 mod tls;
 #[cfg(feature = "diagnostics")]
@@ -52,6 +55,9 @@ pub use crash::{
 pub use parachute_guard::enable_parachute_guard;
 pub use script_null::answer_gone_objects;
 pub use script_guard::enable_script_guard;
+pub use script_list::enable_script_list_guard;
+pub use title_breaks::enable_title_breaks;
+pub use kind_lookup_guard::enable_kind_lookup_guard;
 pub use frame_batch_take::{enable_frame_batch_take, frame_batch_waits};
 pub use after::call_after;
 pub use detour::{DetourError, call_site, call_stub, detour, jmp_site, near_data, patch, replace};

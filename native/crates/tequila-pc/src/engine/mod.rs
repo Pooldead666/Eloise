@@ -38,6 +38,7 @@ mod patch_pair;
 mod phone_exposure;
 pub mod placement;
 mod poolfull;
+mod texture_sets;
 #[cfg(test)]
 pub(crate) mod program_tests;
 pub(crate) mod pt;
@@ -185,6 +186,8 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         repairguard::install(crate::title::BUILD, base);
     }
     jobpool::install(crate::title::BUILD, base);
+    // SAFETY: by contract.
+    unsafe { texture_sets::install(crate::title::BUILD, base) };
     poolfull::install(crate::title::BUILD, base);
     vehfree::install(crate::title::BUILD, base, image::BYTES);
     vehlock::install();

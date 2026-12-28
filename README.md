@@ -4,7 +4,7 @@
 
 *[En français plus bas](#en-français).*
 
-- **Source code only.** No game file, no NVIDIA, AMD, Intel or Microsoft library and no ready-made program is distributed here. You need your own copy of the game (version 1.0.2.1).
+- **No game file, and nothing of NVIDIA's, AMD's or Intel's, is distributed here.** The ready-made package holds one library of Microsoft's, `D3D12Core.dll`, with its licence. You need your own copy of the game (version 1.0.2.1).
 - **Free software**, GPL-3.0-or-later ([LICENSE](LICENSE)).
 - **Where it comes from.** Eloise grew out of [Tequila](https://github.com/recompdev/tequila) v0.8.1, by recompdev, Xmarc and their contributors, on 28 December 2026. Most of the engine is still their work and that of the projects before them. Eloise now has its own name, launcher, versions and settings, and goes its own way; questions about it belong here, not there. Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md).
 
@@ -65,6 +65,14 @@ Version 1.0.0 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5
 - **Not checked:** other processors, AMD and Intel cards, RTX 20 to 40, hours of play, and the launcher's Marketplace page, which has not been built here yet.
 - **Still open:** black squares far away while driving fast, seen by the player before 1.0.0. Two suspects were measured and ruled out (the rewritten shader programs and the lamps' ray-traced shadows). They have not been seen again since, but the cause is not known. If you see them, press F12 and open an issue with the picture and your log.
 
+## Installing it
+
+1. Download `eloise-win64.zip` from the [latest release](https://github.com/Pooldead666/Eloise/releases/latest) and unpack it into a folder of its own.
+2. Start `eloise-launcher.exe` and choose the folder of your game.
+3. On the Runtimes page, press *Install All Missing*, then play. The first start prepares the graphics card's programs, which can take half an hour.
+
+The programs are not signed, so Windows may ask before the first start. `SHA256SUMS.txt` beside the package tells whether the download is whole. From then on the launcher looks for a new version each time it opens and installs it when you press *Update & Restart*.
+
 ## Building it
 
 You need Rust (the version in `rust-toolchain.toml`), the Windows SDK for DXC, Node and pnpm for the launcher, and Microsoft's `D3D12Core.dll` of the Agility SDK 1.620.2.
@@ -79,7 +87,7 @@ On an NVIDIA card Windows asks once for administrator rights at the first start 
 
 **Coming from Tequila?** On the PC Setup page, import your old folder: saves, settings, mods, and the shaders that are already made. Only what differs is made again, and the card's part once for the new program, a few minutes instead of half an hour.
 
-The action *Release Windows x64* builds the same package on GitHub's machines when the project's owner starts it. No ready-made version has been published so far.
+The action *Release Windows x64* builds the same package on GitHub's machines when the project's owner starts it.
 
 ## Thanks
 
@@ -93,7 +101,8 @@ Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 
 **Eloise** fait tourner GTA VI (version Xbox Series 1.0.2.1) sur un PC Windows : moteur natif, DLSS 5 réglable en pleine partie, et une longue liste de défauts du jeu corrigés.
 
-- **Code source uniquement** : aucun fichier du jeu, aucune bibliothèque NVIDIA ou Microsoft, aucun programme prêt à lancer. Il faut ta propre copie du jeu.
+- **Installer** : télécharge `eloise-win64.zip` dans la [dernière version](https://github.com/Pooldead666/Eloise/releases/latest), décompresse-le dans un dossier à lui, lance `eloise-launcher.exe`, choisis le dossier de ton jeu, « Tout installer » sur la page « Composants d’exécution », puis joue. Les programmes ne sont pas signés : Windows peut demander une confirmation. Ensuite, le lanceur propose lui-même les nouvelles versions.
+- **Aucun fichier du jeu, rien de NVIDIA** : il faut ta propre copie du jeu. Le paquet contient une seule bibliothèque de Microsoft, `D3D12Core.dll`, avec sa licence.
 - **D'où ça vient** : Eloise est née de [Tequila](https://github.com/recompdev/tequila) 0.8.1 le 28 décembre 2026. Le gros du moteur reste le travail de Tequila et des projets d'avant ([ATTRIBUTION.md](ATTRIBUTION.md)). Eloise a maintenant son nom, son lanceur, ses versions et ses réglages, et suit son propre chemin.
 - **DLSS 5 en direct** : dans le menu F10, quatre curseurs en pourcentage (force totale, détails fins, clair et sombre, peau) ; l'image suit tout de suite. F3 l'allume et l'éteint pour comparer. Le lanceur va chercher le fichier de NVIDIA.
 - **Réglages déjà prêts** : avec une carte de 12 Go ou plus, on démarre avec les réglages avec lesquels Eloise est jouée : l'image **PS5 Pro** avec DLSS 5 par-dessus, et deux images affichées pour une dessinée. L'écran, la langue, le processeur et la carte graphique sont reconnus sur chaque PC. Le bouton **PS5 Pro** du lanceur remet cette image quand on veut, le bouton **Eloise** pousse tout au-dessus de la console ; les deux gardent tes réglages de côté.

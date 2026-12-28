@@ -940,6 +940,34 @@ impl Views {
         }
     }
 
+    /// Builds the descriptor words for a null unordered-access view of the requested dimension.
+    fn null_uav_words(dimension: u32) -> [u32; 10] {
+        let mut w = [0u32; 10];
+        (w[0], w[1]) = (28, dimension);
+        match dimension {
+            decode::BUFFER => (w[0], w[4], w[8]) = (39, 1, 1),
+            3 | 5 | 8 => w[4] = 1,
+            2 | 4 => {}
+            _ => w[1] = 4,
+        }
+        w
+    }
+
+    /// A slot that shows nothing, for programs that read it as a view of this kind, or write to it. The kind has to be right: what a
+    /// program finds in a view of another is not said in Direct3D.
+    fn nothing(&self, slot: u32, unordered: bool, dimension: u32) {
+        if !unordered {
+            return self.null(slot, dimension.clamp(1, 10));
+        }
+        self.says(slot, 0, 0, 0, 0);
+        let desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&Self::null_uav_words(dimension));
+        // SAFETY: a view of nothing in our own heap.
+        self.write(slot, |at| unsafe { self.device.CreateUnorderedAccessView(None, None, Some(&desc), at) });
+        if let Some(g) = &self.guards {
+            g.replace(slot, None);
+        }
+    }
+
     fn raw(&self, slot: u32, buffer: &ID3D12Resource, first: u64, dwords: u32) {
         let desc = D3D12_SHADER_RESOURCE_VIEW_DESC {
             Format: DXGI_FORMAT_R32_TYPELESS,
@@ -1134,7 +1162,7 @@ impl Views {
             Some((window, at, self.space.room(v.address), self.space.va(v.address)))
         }) else {
             self.why_of("a buffer outside the title's space", || format!("slot {slot}: {v:?}"));
-            self.null(slot, decode::BUFFER);
+            self.nothing(slot, v.unordered, decode::BUFFER);
             return false;
         };
         let (format, element, raw) = match v.form {
@@ -1156,14 +1184,14 @@ impl Views {
             if at % element != 0 {
                 self.counts.between.fetch_add(1, Relaxed);
                 self.why_with(|| format!("a view of format {} that begins {} bytes behind a texel of its window", format.0, at % element));
-                self.null(slot, decode::BUFFER);
+                self.nothing(slot, v.unordered, decode::BUFFER);
                 return false;
             }
             (at / element, room / element)
         };
         if !raw && self.texels[usize::from(v.unordered)] >> format.0 & 1 == 0 {
             self.why_of("a buffer in a format the card does not have for them", || format!("slot {slot}: {v:?}"));
-            self.null(slot, decode::BUFFER);
+            self.nothing(slot, v.unordered, decode::BUFFER);
             return false;
         }
         let count = u64::from(v.count).min(available) as u32;
@@ -1776,7 +1804,7 @@ impl Views {
                         if resource.object != 0 {
                             self.why_of("a view of an object that is gone", || format!("slot {slot}: {:#x} as {desc:?}", resource.object));
                         }
-                        self.null(slot, 4);
+                        self.nothing(slot, matches!(r, Says::Unordered { .. }), desc.as_ref().map_or(4, |d| d[1]));
                     }
                 }
             }
@@ -1793,7 +1821,7 @@ impl Views {
                 } else if *unordered {
                     self.turn(slot, None);
                     self.why("a texture shaders write in memory without an object");
-                    self.null(slot, 4);
+                    self.nothing(slot, true, words[1]);
                 } else if address == 0 {
                     self.turn(slot, None);
                     self.counts.empty.fetch_add(1, Relaxed);
@@ -2163,7 +2191,7 @@ impl Views {
                 if why != Why::Empty {
                     self.why_with(|| format!("a buffer view: {why:?}, format {}", words[0]));
                 }
-                self.null(slot, decode::BUFFER);
+                self.nothing(slot, unordered, decode::BUFFER);
             }
         }
     }
@@ -2176,7 +2204,7 @@ impl Views {
     fn own_with(&self, slot: u32, object: usize, shape: &[u32; 14], words: Option<&[u32; 10]>, unordered: bool, mut tex: Option<Arc<Tex>>) {
         self.counts.ours.fetch_add(1, Relaxed);
         if tex.is_none() {
-            let nothing = || self.null(slot, words.map_or(4, |w| w[1].clamp(2, 10)));
+            let nothing = || self.nothing(slot, unordered, words.map_or(4, |w| w[1].clamp(2, 10)));
             if !Self::of_ring(slot) {
                 let turn = self.turn(slot, None);
                 nothing();
@@ -2213,7 +2241,7 @@ impl Views {
                 words.map(|w| &w[..6]),
                 tex.map(|t| (t.title, t.format))
             ));
-            self.null(slot, words.map_or(4, |w| w[1].clamp(2, 10)));
+            self.nothing(slot, unordered, words.map_or(4, |w| w[1].clamp(2, 10)));
         }
     }
 
@@ -2724,6 +2752,29 @@ mod tests {
     use crate::render::testgpu::Gpu;
 
     const NOTHING: Says = Says::Constant { address: 0, size: 0 };
+
+    #[test]
+    fn null_uav_words_match_requested_dimension() {
+        let buf = Views::null_uav_words(decode::BUFFER);
+        assert_eq!((buf[0], buf[1], buf[4], buf[8]), (39, decode::BUFFER, 1, 1));
+        let buf_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&buf);
+        assert_eq!(buf_desc.Format, DXGI_FORMAT_R32_TYPELESS);
+        assert_eq!(buf_desc.ViewDimension, D3D12_UAV_DIMENSION_BUFFER);
+
+        let tex2d = Views::null_uav_words(4);
+        assert_eq!((tex2d[0], tex2d[1], tex2d[4]), (28, 4, 0));
+        let tex2d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex2d);
+        assert_eq!(tex2d_desc.Format, DXGI_FORMAT_R8G8B8A8_UNORM);
+        assert_eq!(tex2d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE2D);
+
+        let tex3d = Views::null_uav_words(8);
+        assert_eq!((tex3d[0], tex3d[1], tex3d[4]), (28, 8, 1));
+        let tex3d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex3d);
+        assert_eq!(tex3d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE3D);
+
+        let unknown = Views::null_uav_words(99);
+        assert_eq!((unknown[0], unknown[1]), (28, 4));
+    }
 
     #[test]
     fn view_deferral_defaults_to_wine_and_accepts_explicit_overrides() {

@@ -170,6 +170,8 @@ These Native changes are enabled by default. Set a switch to `0` before launch t
 | `LARP_INTERIOR_BOUNDS` | An interior that is only half made has bounds that contain nothing instead of ending the game. From PengVIn. |
 | `LARP_EARLY_UPLOAD` | The loading screen uploads nothing before the memory for it is made. From PengVIn. |
 | `LARP_SCRIPT_SHUTDOWN` | As a session ends (another save, for example), what scripts still wait for is let go before their memory is. From PengVIn. |
+| `LARP_ENTITY_COMPONENTS` | A person or a thing that lacks a part (it is only half made, or half gone) counts as inactive, does not writhe on the ground and has its own opacity instead of ending the game. From PengVIn. |
+| `LARP_PAGE_TRANSITIONS` | A menu page that has moved to another screen forgets the animation it played on the last one instead of stopping it where it is gone. From PengVIn. |
 | `LARP_OBJECT_ROOM` | Room for 3,000 objects of the world in full detail and 60,000 things by name instead of 1,500 and 40,000, which have no check in the original. From Darner. |
 | `LARP_LOADING_FPS` | Limit loading and front-end screens to 60 FPS. Use 1 to 1000 to choose a limit or 0 to disable it. Gameplay, the pause menu, benchmarks and scripted runs retain their own pacing. |
 

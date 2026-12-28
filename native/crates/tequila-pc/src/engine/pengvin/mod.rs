@@ -8,9 +8,11 @@ mod async_job_pool;
 mod ccd_pair_lookup;
 mod cull_area;
 mod early_upload;
+mod entity_components;
 mod event_pool;
 mod interior_bounds;
 mod leg_ik_bound;
+mod page_transitions;
 mod photo_flash;
 mod scene_pool;
 mod script_shutdown_gc;
@@ -82,6 +84,12 @@ pub(super) unsafe fn install(build: &str, base: usize) {
         }
         if on("LARP_SCRIPT_SHUTDOWN") {
             script_shutdown_gc::install(base, size);
+        }
+        if on("LARP_ENTITY_COMPONENTS") {
+            entity_components::install(base, size);
+        }
+        if on("LARP_PAGE_TRANSITIONS") {
+            page_transitions::install(base, size);
         }
     }
 }

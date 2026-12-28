@@ -154,6 +154,11 @@ const CHANGED: &[(usize, &str)] = &[
     (0x050E_7329, "an interior without bounds"),
     (0x04E3_10F0, "an upload before its memory"),
     (0x029D_FB69, "the scripts' last clean-up"),
+    (0x0069_AF23, "a component that may be missing"),
+    (0x044F_41A4, "whether a person writhes"),
+    (0x0008_F25B, "where an opacity comes from"),
+    (0x02A2_E99A, "a menu page coming in"),
+    (0x02A2_EBEE, "a menu page going out"),
 ];
 
 #[test]

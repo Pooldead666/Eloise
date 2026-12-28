@@ -121,6 +121,7 @@ pub const MAX_SECONDARY_CAMS: u32 = 6;
 pub const MAX_SAFE_EXTRA: usize = (STACK_DISTANCES_CAP / (MAX_SECONDARY_CAMS as usize + 1)) - 1;
 
 /// Offset of the extra-point capacity (`u32`) on the vehicle detail component.
+#[cfg(test)]
 pub const EXTRA_CAP_OFFSET: usize = 0x4C8;
 /// Offset of the extra-point count (`u32`) on the vehicle detail component.
 pub const EXTRA_COUNT_OFFSET: usize = 0x4CC;

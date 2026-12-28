@@ -1429,7 +1429,7 @@ mod tests {
             fs::write(root.join(name), bytes).unwrap();
         };
         let mine = ["native/render.pack", "native/render.pack.from", "native/eloise.exe", "native/prepared.txt", "mods/some.dll", "dlss/nvngx_dlss.dll", "ultrawide/uw-options.ini", "bindings.ini"];
-        let retired = ["dxil", "cbvs", "srvs", "tsrvs"].map(|ext| format!("shader-replace/7e39ed4b99383eeb.pixel.{ext}"));
+        let retired = ["dxil", "cbvs", "srvs", "tsrvs"].map(|ext| format!("shader-replace/00000000deadbeef.pixel.{ext}"));
         let shipped = crate::native::SHIPPED;
         for name in mine.into_iter().chain(retired.iter().map(String::as_str)).chain(shipped).chain(["eloise.exe"]) {
             put(name, b"old");

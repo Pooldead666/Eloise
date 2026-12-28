@@ -249,6 +249,8 @@ pub(crate) struct Engine {
     pub(crate) resolve: [Resolve; 4],
     /// Looks a graphics pipeline up by the state in the context.
     pub(crate) pipeline: extern "system" fn(*const u8, u8) -> usize,
+    /// One nobody has asked for yet is made then and there (`LARP_PIPELINE_NOW=0`: when the engine says so).
+    pub(crate) pipeline_now: bool,
     /// The variable with the address of the first persistent view record, and with what lies between the processor's and the card's address
     /// of one.
     pub(crate) views: usize,
@@ -435,6 +437,7 @@ impl Engine {
                 take_async: block(rva::TAKE_ASYNC),
                 resolve: rva::RESOLVE.map(|r| std::mem::transmute::<usize, Resolve>(base + r)),
                 pipeline: std::mem::transmute::<usize, extern "system" fn(*const u8, u8) -> usize>(base + rva::PIPELINE),
+                pipeline_now: super::dlss_inputs::says("LARP_PIPELINE_NOW"),
                 views: base + rva::VIEWS,
                 views_delta: base + rva::VIEWS_DELTA,
                 nulls: rva::NULLS.map(|r| base + r),
@@ -535,7 +538,10 @@ impl Engine {
             #[repr(align(16))]
             struct Key([u8; 32]);
             let key = Key(key);
-            (self.pipeline)(key.0.as_ptr(), get::<u8>(ctx + at::PIPELINE_WAIT))
+            // 1: a pipeline nobody has asked for yet is made here and now. With 0, which is what the engine says for nearly all it draws, it only
+            // goes on a list for a thread of the engine's, and until that has come to it nothing is drawn with it: a tree that begins to fade, or
+            // that is shown in full for the first time, was gone for a frame or a few. (Darner d352e16c, GPL-3.0-or-later.)
+            (self.pipeline)(key.0.as_ptr(), if self.pipeline_now { 1 } else { get::<u8>(ctx + at::PIPELINE_WAIT) })
         }
     }
 

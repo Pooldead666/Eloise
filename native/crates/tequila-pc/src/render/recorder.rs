@@ -18,7 +18,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::Location;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Acquire, Ordering::Relaxed, Ordering::Release};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct3D::*;
@@ -651,6 +651,23 @@ impl Renderer {
             n(&c.handed),
             n(&c.trimmed_34fb)
         ) + &self.shelf.line()
+    }
+}
+
+/// How long a draw waits for a pipeline's object that another thread is making. (One takes well under a millisecond. The engine's list may be long.)
+const LONGEST_FOR_ANOTHER: Duration = Duration::from_millis(5);
+
+/// Waits until `there` or for so long; whether it is there.
+fn soon(longest: Duration, there: impl Fn() -> bool) -> bool {
+    let began = Instant::now();
+    loop {
+        if there() {
+            return true;
+        }
+        if began.elapsed() >= longest {
+            return false;
+        }
+        std::thread::yield_now();
     }
 }
 
@@ -2701,6 +2718,10 @@ impl Recorder {
                 while get::<i8>(object + 0x1d) >= 0 && ctx!(self, at::PIPELINE_WAIT, u8) != 0 {
                     std::thread::yield_now();
                 }
+            }
+            if r.engine.pipeline_now && get::<usize>(object + 0x38) == 0 {
+                // Another thread is just making it, or the engine had it put on its list elsewhere.
+                soon(LONGEST_FOR_ANOTHER, || get::<i8>(object + 0x1d) < 0);
             }
             let p = self.program_of(get::<usize>(object + 0x38))?;
             let quad = engine::quad_pixels(ctx!(self, at::QUAD_MASK), p.samples, p.sample_mask);

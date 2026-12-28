@@ -420,7 +420,9 @@ sides such a change costs the card 2.6 us, with the use named 0.5 us, whatever e
 
 `recorder.rs`: one for each context of the engine. It opens a list at the first command, compares the context with what the list has, and sets
 what differs. A draw waits for a pipeline that is not made yet, up to a minute (`LARP_PC_RENDER_WAIT=0` leaves it out instead): the engine draws
-many things once and keeps the result, and a draw that is left out is missing for good. Where the driver has been at one pipeline for more than half a
+many things once and keeps the result, and a draw that is left out is missing for good. The engine's own small object for a pipeline is made there and
+then as well (`LARP_PIPELINE_NOW=0`: when the engine says so): for nearly all it draws the engine would put that on a list for a thread of its own, and
+leave the draw out meanwhile. Where the driver has been at one pipeline for more than half a
 minute, no draw waits for that one any more: it may never be done with it, and every frame would wait for it again. What cannot be drawn is counted
 by reason, and the first of each reason is logged.
 
@@ -1178,6 +1180,7 @@ Milliseconds for the draws of a frame by day, without their pixels (RTX 4080), a
 | `LARP_PANEL_SMALL_DETAIL=0` | the strip without the frame time, the 1% low and the RAM |
 | `LARP_ANISO=<0 to 16>`, `LARP_ANISO_ALL=0` | Slanted surfaces use 16 samples by default, including trilinear samplers. Set `LARP_ANISO_ALL=0` to restrict this to anisotropic samplers or `LARP_ANISO_16=0` to use the engine's settings. |
 | `LARP_PC_RENDER_WAIT=0` | a draw whose pipeline is not made yet is left out instead of waiting up to 60 s |
+| `LARP_PIPELINE_NOW=0` | the engine's own object for a new pipeline is made by a thread of the engine's, and what it draws is left out until then |
 | `LARP_PC_RENDER_RAYS=0` | no structures for rays are built: all are empty |
 | `LARP_PC_RENDER_OVERLAP=0` | Ray Reconstruction and what follows it in a frame run on the engine's queue, not beside the next frame; `says`: the log has all that stands in the way |
 | `LARP_PC_RENDER_OVERLAP_GENERATED=0`, `LARP_PC_RENDER_OVERLAP_NEURAL=0` | not with DLSS's generated pictures; not with neural rendering |

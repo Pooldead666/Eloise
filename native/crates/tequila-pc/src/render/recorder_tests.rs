@@ -212,7 +212,8 @@ extern "system" fn resolve(_: usize, _: usize, object: usize, bytes: usize) -> u
     object
 }
 /// The pipeline's record is what the layout says (its last field here).
-extern "system" fn look_up(key: *const u8, _: u8) -> usize {
+extern "system" fn look_up(key: *const u8, now: u8) -> usize {
+    assert_eq!(now, 1, "made here, not put on the engine's list");
     // SAFETY: the key begins with the layout, one of these tests'.
     unsafe { get::<usize>(key.cast::<usize>().read() + 0x80) }
 }
@@ -324,6 +325,7 @@ impl Desk {
             take_async: take,
             resolve: [resolve; 4],
             pipeline: look_up,
+            pipeline_now: true,
             views: m.of(records as u64),
             views_delta: m.of(0x7000_0000_0000u64),
             nulls: [nulls, nulls + 24, nulls + 56],
@@ -525,6 +527,17 @@ fn persistent(d: &Desk) {
 
 /// Every way a program gets at something, in a dispatch between draws; then what a change costs. Both kinds of programs: those that find
 /// a raw view's shift in a list, and those that find it in the table's word.
+#[test]
+fn a_draw_waits_for_another_threads_pipeline_but_not_for_long() {
+    let asked = std::cell::Cell::new(0);
+    let third = || {
+        asked.set(asked.get() + 1);
+        asked.get() == 3
+    };
+    assert!(soon(Duration::from_secs(5), third) && asked.get() == 3);
+    assert!(!soon(Duration::from_millis(1), || false));
+}
+
 #[test]
 fn a_dispatch_reads_everything_the_engine_bound() {
     for (flags, raw) in [(0, "plain_raw"), (1, "packed_raw")] {

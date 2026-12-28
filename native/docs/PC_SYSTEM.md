@@ -153,6 +153,18 @@ These Native changes are enabled by default. Set a switch to `0` before launch t
 | `LARP_BUFFER_DEADLINE` | Count the save buffer allowance in unpaused milliseconds. The original 100 frames at 30 FPS allow about 3.33 seconds at any frame rate. |
 | `LARP_BVH_LARGE_POOL` | Use the 1,024-entry moving-object pool on cards with at least 10 GiB of dedicated memory. Smaller cards and unknown capacities keep the original allocation. |
 | `LARP_RT_FAR_OBJECTS` | Take moving objects (cars, people) into the ray-traced reflections from 1 degree of apparent size on, at every ray-tracing structure quality. The original is 2 degrees at Low and 1.5 from Medium to Ultra. |
+| `LARP_AIM_MARGIN` | Aiming brings in no extra ring of objects for ten updates. From PengVIn. |
+| `LARP_CULL_AREA` | The area in which nearby things have full detail is worked out in double precision, so none of them drops out for a frame. From PengVIn. |
+| `LARP_ASYNC_JOB_POOL` | An empty pool of asynchronous jobs gives out spare ones instead of stopping the game. From PengVIn. |
+| `LARP_EVENT_POOL` | The pools of events and locks for batches of jobs lose no slot and never give out one they do not have. From PengVIn. |
+| `LARP_VEHICLE_LOD_LIST` | The list of a vehicle's distances stays as long as the place it is copied to, also after a long pause. From PengVIn. |
+| `LARP_TASK_DELETE_SYNC` | No task is deleted while people are being worked on by other threads. From PengVIn. |
+| `LARP_WORLD_CLEAR_SYNC` | The world is cleared (on a teleport, for example) after the ambient entries are complete, not during. From PengVIn. |
+| `LARP_SCENE_QUEUE` | The scene's queue has room for a million entries instead of 47,500, which has no check in the original. From PengVIn. |
+| `LARP_LEG_IK_BOUND` | People whose body is just being reset have no bound for their legs: it is asked first. From PengVIn. |
+| `LARP_SECMO_COLLIDERS` | The tables for hair and clothes are built again when what they point to has moved. From PengVIn. |
+| `LARP_CCD_PAIRS` | A pair of colliding objects may go away while the list is read. From PengVIn. |
+| `LARP_BONE_LOOKUP` | What hangs on a part that breaks off is looked up only among the bones that are there. From PengVIn. |
 | `LARP_LOADING_FPS` | Limit loading and front-end screens to 60 FPS. Use 1 to 1000 to choose a limit or 0 to disable it. Gameplay, the pause menu, benchmarks and scripted runs retain their own pacing. |
 
 ## The trainer

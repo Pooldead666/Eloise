@@ -35,6 +35,7 @@ mod node_wait;
 pub(crate) mod jobs;
 pub(crate) mod order;
 mod patch_pair;
+mod pengvin;
 mod phone_exposure;
 pub mod placement;
 mod poolfull;
@@ -200,6 +201,9 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
     // (Foam and ripples of small waters, on unless `LARP_WATER_DISTURBER_ORDER=0`. It compares the lock `spins` replaces in `finish`.)
     // SAFETY: by contract.
     unsafe { water_order::install(crate::title::BUILD, base) };
+    // (Faults PengVIn's players met. After the others: some of those compare what is here.)
+    // SAFETY: by contract.
+    unsafe { pengvin::install(crate::title::BUILD, base) };
     // (On unless `LARP_WEATHER_FIX=0`, `LARP_RAIN_FIX=0`.)
     weather::install(base);
     rain::install(base, image::BYTES, weather::installed());

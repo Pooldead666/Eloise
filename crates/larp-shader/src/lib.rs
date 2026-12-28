@@ -11,6 +11,7 @@ pub mod dxbc;
 pub mod dxil;
 pub mod emit;
 pub mod gfx10;
+mod hit_sun;
 pub mod io;
 pub mod ir;
 pub mod native;
@@ -146,6 +147,7 @@ pub fn sources() -> &'static [&'static str] {
         include_str!("gfx10/mod.rs"),
         include_str!("gfx10/opcodes.rs"),
         include_str!("gfx10/sp3.rs"),
+        include_str!("hit_sun.rs"),
         include_str!("io.rs"),
         include_str!("ir.rs"),
         include_str!("lib.rs"),
@@ -194,6 +196,8 @@ pub const SWITCHES: &[&str] = &[
     "LARP_HALF_INDEX",
     "LARP_HEAP_FIRST_LANE",
     "LARP_HEAP_NONUNIFORM",
+    "LARP_HIT_SUN_BIAS",
+    "LARP_HIT_SUN_SMOOTH",
     "LARP_INPUT_CASTS",
     "LARP_INTERP_HIGH_HALF",
     "LARP_JOINED_TABLES",

@@ -307,7 +307,7 @@ export default {
   "−2 Levels": "−2 レベル",
   "Which Xbox the game runs as. Series S asks less of the GPU. PS5 Pro applies a tuned 60 FPS RTX preset. With 12 GB of VRAM or more it turns on Max Ray Tracing.": "ゲームがどの Xbox として動作するか。Series S は GPU 負荷が低めです。PS5 Pro は 60 FPS 向けに調整した RTX プリセットを適用します。VRAM が 12 GB 以上なら Max Ray Tracing もオンになります。",
   "Restore previous settings": "以前の設定に戻す",
-  "Tuned RTX graphics for 60 FPS with DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "DLSS 品質と Ray Reconstruction で 60 FPS 向けに調整した RTX グラフィック。現在の設定は先に保存されます。",
+  "Tuned RTX graphics for 60 FPS with DLSS 5, DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "DLSS 5, DLSS 品質と Ray Reconstruction で 60 FPS 向けに調整した RTX グラフィック。現在の設定は先に保存されます。",
   "Share settings": "設定を共有",
   "Save your graphics and launch options to one file, or load a friend's. Resolution, HDR and folders stay on each PC. Your current settings are backed up before an import.": "グラフィック設定と起動オプションを 1 つのファイルに保存するか、友人の設定を読み込みます。解像度、HDR、フォルダーは各 PC に残ります。インポート前に現在の設定はバックアップされます。",
   "Export": "エクスポート",

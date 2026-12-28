@@ -12,7 +12,7 @@
 
 **DLSS 5, set in percent while you play.** In the F10 menu, the strength of DLSS 5 (the whole effect, fine detail, light and dark, skin) is four sliders in percent, and the picture follows at once. F3 turns it on and off to compare. The launcher fetches NVIDIA's file; it is not in this repository.
 
-**Settings that are ready.** A new player on a card of the 12 GB class or above starts with the settings Eloise is played with: the native version, DLSS Balanced with DLSS 5, two pictures shown for each one drawn, and light, shadows, trees, water and fog above what the console draws. Screen size, wide screens, language, processor and graphics card are looked up on each PC. The **Eloise** button in the launcher brings these settings back at any time, and keeps yours aside first. They are described in [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
+**Settings that are ready.** A new player on a card of the 12 GB class or above starts with the settings Eloise is played with: the native version, the **PS5 Pro** picture with DLSS 5 on top, and two pictures shown for each one drawn. Screen size, wide screens, language, processor and graphics card are looked up on each PC. Two buttons in the launcher change the picture at any time and keep your settings aside first: **PS5 Pro** brings this one back, and **Eloise** puts light, shadows, trees, water and fog above what the console draws, for strong cards. They are described in [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
 
 **A launcher of its own**, in Rust, in black, pink and blue: game files, runtimes, settings, mods, trophies, saves, and import from a Tequila folder. Fourteen languages.
 
@@ -96,7 +96,7 @@ Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 - **Code source uniquement** : aucun fichier du jeu, aucune bibliothèque NVIDIA ou Microsoft, aucun programme prêt à lancer. Il faut ta propre copie du jeu.
 - **D'où ça vient** : Eloise est née de [Tequila](https://github.com/recompdev/tequila) 0.8.1 le 28 décembre 2026. Le gros du moteur reste le travail de Tequila et des projets d'avant ([ATTRIBUTION.md](ATTRIBUTION.md)). Eloise a maintenant son nom, son lanceur, ses versions et ses réglages, et suit son propre chemin.
 - **DLSS 5 en direct** : dans le menu F10, quatre curseurs en pourcentage (force totale, détails fins, clair et sombre, peau) ; l'image suit tout de suite. F3 l'allume et l'éteint pour comparer. Le lanceur va chercher le fichier de NVIDIA.
-- **Réglages déjà prêts** : avec une carte de 12 Go ou plus, on démarre avec les réglages avec lesquels Eloise est jouée. L'écran, la langue, le processeur et la carte graphique sont reconnus sur chaque PC. Le bouton **Eloise** du lanceur les remet quand on veut, en gardant les tiens de côté.
+- **Réglages déjà prêts** : avec une carte de 12 Go ou plus, on démarre avec les réglages avec lesquels Eloise est jouée : l'image **PS5 Pro** avec DLSS 5 par-dessus, et deux images affichées pour une dessinée. L'écran, la langue, le processeur et la carte graphique sont reconnus sur chaque PC. Le bouton **PS5 Pro** du lanceur remet cette image quand on veut, le bouton **Eloise** pousse tout au-dessus de la console ; les deux gardent tes réglages de côté.
 - **Son lanceur**, en Rust, en noir, rose et bleu, dans quatorze langues.
 - **Image, fluidité, stabilité** : tableaux plus haut. Chaque correction a son interrupteur : `0` pour l'éteindre.
 - **En venant de Tequila** : la page Config PC du lanceur reprend sauvegardes, réglages, mods et shaders déjà faits.

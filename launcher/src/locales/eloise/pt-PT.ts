@@ -307,7 +307,7 @@ export default {
   "−2 Levels": "−2 níveis",
   "Which Xbox the game runs as. Series S asks less of the GPU. PS5 Pro applies a tuned 60 FPS RTX preset. With 12 GB of VRAM or more it turns on Max Ray Tracing.": "Que Xbox o jogo emula. O Series S exige menos da GPU. A PS5 Pro aplica uma predefinição RTX afinada para 60 FPS. Com 12 GB de VRAM ou mais, ativa o Max Ray Tracing.",
   "Restore previous settings": "Restaurar definições anteriores",
-  "Tuned RTX graphics for 60 FPS with DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "Gráficos RTX afinados para 60 FPS com DLSS Qualidade e Ray Reconstruction. As suas definições atuais são guardadas primeiro.",
+  "Tuned RTX graphics for 60 FPS with DLSS 5, DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "Gráficos RTX afinados para 60 FPS com DLSS 5, DLSS Qualidade e Ray Reconstruction. As suas definições atuais são guardadas primeiro.",
   "Share settings": "Partilhar definições",
   "Save your graphics and launch options to one file, or load a friend's. Resolution, HDR and folders stay on each PC. Your current settings are backed up before an import.": "Guarde as suas definições gráficas e opções de arranque num ficheiro, ou carregue as de um amigo. Resolução, HDR e pastas mantêm-se em cada PC. É feita uma cópia de segurança das suas definições atuais antes de uma importação.",
   "Export": "Exportar",

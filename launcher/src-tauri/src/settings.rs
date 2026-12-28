@@ -150,9 +150,12 @@ pub const DEFAULT: &str = "default";
 
 // Adapted from VK v0.8.0 / larp-more-better v0.7.0, GPL-3.0-or-later.
 // 0.6.0: changes graphics options only (`apply_ps5_pro_preset_for`).
+// Eloise 1.0.0: with DLSS 5 on top, on the cards that run it (`fit_card`).
 const PS5_PRO_PRESET: &[(&str, &str)] = &[
     ("upscaler", "dlss"),
     ("upscaler_mode", "quality"),
+    ("neural_rendering", "on"),
+    ("neural_rendering_scale", "100%"),
     ("ray_reconstruction", "on"),
     ("path_tracing", "off"),
     ("standalone_rtao", "off"),
@@ -225,10 +228,10 @@ const PS5_PRO_PRESET: &[(&str, &str)] = &[
     ("timecycle_quality", "medium"),
 ];
 
-/// Eloise's own picture, and what a new player starts with ([`start_with_eloise`]): DLSS Balanced
-/// with DLSS 5 on top, two pictures shown for each one drawn, and every quality above the console's
+/// Eloise's heavy picture, for the button of that name: DLSS Balanced with DLSS 5 on top, two pictures shown for each one drawn, and every quality above the console's
 /// own. Chosen by playing on a GeForce RTX 5070 Ti (16 GB) at 3440x1440; HDR is the screen's matter
-/// and is not named here. Smaller and other cards get it through [`fit_card`].
+/// and is not named here. Smaller and other cards get it through [`fit_card`]. Its choices that are
+/// no graphics quality are also a new player's ([`starting_values_for`]).
 const ELOISE_PRESET: &[(&str, &str)] = &[
     ("ray_reconstruction", "on"),
     ("reflex", "boost"),
@@ -449,7 +452,7 @@ struct GpuPresetProfile {
 const VENDOR_NVIDIA: u32 = 0x10de;
 const VENDOR_AMD: u32 = 0x1002;
 const VENDOR_INTEL: u32 = 0x8086;
-/// Minimum dedicated VRAM before the PS5 Pro preset enables DLSS Ray Reconstruction
+/// Minimum dedicated VRAM before the PS5 Pro preset enables DLSS 5 and DLSS Ray Reconstruction
 /// automatically (10 GiB floor, aligned with the runtime 9.5 GiB `NEEDS_CARD` guard).
 const RR_PRESET_MIN_VRAM_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Minimum dedicated VRAM before defaulting to Series X (~11 GiB floor covering
@@ -559,18 +562,26 @@ fn ps5_pro_values_for(gpu: Option<GpuPresetProfile>) -> Values {
     fit_card(ps5_pro_values(), gpu)
 }
 
-/// Eloise's own picture for this card. DLSS 5 is NVIDIA's.
+/// Eloise's heavy picture for this card.
 fn eloise_values_for(gpu: Option<GpuPresetProfile>) -> Values {
-    let values = ELOISE_PRESET.iter().map(|&(key, value)| (key.into(), value.into())).collect();
-    let mut values = fit_card(values, gpu);
-    if !gpu.is_some_and(|gpu| gpu.vendor_id == VENDOR_NVIDIA) {
-        values.insert("neural_rendering".into(), "off".into());
-    }
+    fit_card(ELOISE_PRESET.iter().map(|&(key, value)| (key.into(), value.into())).collect(), gpu)
+}
+
+/// What a new player starts with: the PS5 Pro picture with DLSS 5, and Eloise's choices for what is
+/// no graphics quality (two pictures shown for each one drawn, 40 drawn at most, Reflex, sharpening).
+fn starting_values_for(gpu: Option<GpuPresetProfile>) -> Values {
+    let mut values = ps5_pro_values_for(gpu);
+    let graphics: Vec<_> = graphics_options().collect();
+    values.extend(eloise_values_for(gpu).into_iter().filter(|(key, _)| !graphics.contains(&key.as_str())));
     values
 }
 
 fn fit_card(mut values: Values, gpu: Option<GpuPresetProfile>) -> Values {
     let vram_bytes = gpu.map(|g| g.vram_bytes).unwrap_or(0);
+    // DLSS 5 is NVIDIA's, and takes memory a small card needs for the rest.
+    if !gpu.is_some_and(|gpu| gpu.vendor_id == VENDOR_NVIDIA && gpu.vram_bytes >= RR_PRESET_MIN_VRAM_BYTES) {
+        values.insert("neural_rendering".into(), "off".into());
+    }
     if vram_bytes < HIGH_STREAMING_MIN_VRAM_BYTES {
         values.insert("texture_streaming_quality".into(), "medium".into());
     }
@@ -636,6 +647,13 @@ const PICTURE_QUALITY: &[&str] = &[
     "taa",
 ];
 
+fn graphics_options() -> impl Iterator<Item = &'static str> {
+    file_settings()
+        .filter(|def| !def.at_launch)
+        .filter(|def| def.page == Page::Untested || PICTURE_QUALITY.contains(&def.key))
+        .map(|def| def.key)
+}
+
 /// Graphics options of the native version alone: they are in the player's file once chosen in
 /// its menu, and no preset names them.
 const NATIVE_QUALITY: &[&str] = &["rr_preset"];
@@ -658,11 +676,7 @@ fn without_native_quality(text: &str) -> String {
 /// preset or card. Every other line of the file is the player's and is kept.
 fn apply_preset(data_dir: &Path, preset: Values) -> Result<Values> {
     let own = load(data_dir)?;
-    let mut values: Values = file_settings()
-        .filter(|def| !def.at_launch)
-        .filter(|def| def.page == Page::Untested || PICTURE_QUALITY.contains(&def.key))
-        .map(|def| (def.key.into(), DEFAULT.into()))
-        .collect();
+    let mut values: Values = graphics_options().map(|key| (key.into(), DEFAULT.into())).collect();
     values.extend(preset);
     values.retain(|key, _| !PLAYERS_OWN.contains(&key.as_str()) || !own.contains_key(key));
     // "Force on" is on too, and the player's own word on what a small card may do.
@@ -679,14 +693,14 @@ fn apply_ps5_pro_preset_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> R
     apply_preset(data_dir, ps5_pro_values_for(gpu))
 }
 
-/// Gives a player who has no `settings.ini` yet Eloise's own picture, on cards that hold it (the
+/// Gives a player who has no `settings.ini` yet Eloise's starting settings, on cards that hold it (the
 /// 12 GB class, as for Series X). A smaller card starts with the title's own values. Returns
 /// whether the file was written.
 fn start_with_eloise_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> Result<bool> {
     if path(data_dir).try_exists()? || !gpu.is_some_and(|gpu| series_x_for_vram(gpu.vram_bytes)) {
         return Ok(false);
     }
-    atomic_write(&path(data_dir), rewrite("", &eloise_values_for(gpu))?.as_bytes())?;
+    atomic_write(&path(data_dir), rewrite("", &starting_values_for(gpu))?.as_bytes())?;
     Ok(true)
 }
 
@@ -1054,7 +1068,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_player_starts_with_eloises_own_picture_and_nobody_elses_file_is_touched() {
+    fn a_new_player_starts_with_ps5_pro_and_dlss_5_and_nobody_elses_file_is_touched() {
         let card = |vendor_id, gib: u64| Some(GpuPresetProfile { vendor_id, vram_bytes: gib << 30 });
         let changes: Values = ELOISE_PRESET.iter().map(|&(key, value)| (key.into(), value.into())).collect();
         assert_eq!(changes.len(), ELOISE_PRESET.len(), "duplicate preset key");
@@ -1082,7 +1096,20 @@ mod tests {
             assert!(!path(dir).exists(), "a small or unknown card starts with the title's own values");
         }
         assert!(start_with_eloise_for(dir, card(VENDOR_NVIDIA, 16)).unwrap());
-        assert_eq!(load(dir).unwrap(), changes);
+        let started = load(dir).unwrap();
+        for (key, value) in [
+            ("neural_rendering", "on"),
+            ("upscaler_mode", "quality"),
+            ("lighting_quality", "high"),
+            ("frame_generation", "2x"),
+            ("frame_rate", "40"),
+            ("upscaler_sharpening", "0.4"),
+        ] {
+            assert_eq!(started[key], value, "{key}");
+        }
+        // The same as Eloise's heavy picture with the PS5 Pro button pressed after it.
+        atomic_write(&path(dir), rewrite("", &changes).unwrap().as_bytes()).unwrap();
+        assert_eq!(apply_ps5_pro_preset_for(dir, card(VENDOR_NVIDIA, 16)).unwrap(), started);
         // From then on the file is the player's, even an empty one.
         atomic_write(&path(dir), b"").unwrap();
         assert!(!start_with_eloise_for(dir, card(VENDOR_NVIDIA, 16)).unwrap());
@@ -1168,9 +1195,7 @@ mod tests {
             for key in graphics.keys() {
                 assert_eq!(text.lines().filter_map(entry).filter(|(k, _)| k == key).count(), 1, "{key}");
             }
-            for key in ["neural_rendering", "graphics_quality_preset"] {
-                assert!(!text.contains(key), "{key}");
-            }
+            assert!(!text.contains("graphics_quality_preset"));
             assert_eq!(fs::read(backup_path(dir)).unwrap(), stale.as_bytes());
         }
     }
@@ -1187,8 +1212,9 @@ mod tests {
         assert_eq!(nv16["upscaler"], "dlss");
         assert_eq!(nv16["frame_generator"], "dlss");
         assert_eq!(nv16["ray_reconstruction"], "on");
+        assert_eq!((nv16["neural_rendering"].as_str(), nv16["neural_rendering_scale"].as_str()), ("on", "100%"));
 
-        // 8 GB NVIDIA keeps DLSS but turns Ray Reconstruction off
+        // 8 GB NVIDIA keeps DLSS but turns Ray Reconstruction and DLSS 5 off
         let nv8 = ps5_pro_values_for(Some(GpuPresetProfile {
             vendor_id: VENDOR_NVIDIA,
             vram_bytes: 8 * gib,
@@ -1196,6 +1222,7 @@ mod tests {
         assert_eq!(nv8["upscaler"], "dlss");
         assert_eq!(nv8["frame_generator"], "dlss");
         assert_eq!(nv8["ray_reconstruction"], "off");
+        assert_eq!(nv8["neural_rendering"], "off");
 
         // AMD switches to FSR and turns Ray Reconstruction off
         let amd16 = ps5_pro_values_for(Some(GpuPresetProfile {
@@ -1205,6 +1232,7 @@ mod tests {
         assert_eq!(amd16["upscaler"], "fsr");
         assert_eq!(amd16["frame_generator"], "fsr");
         assert_eq!(amd16["ray_reconstruction"], "off");
+        assert_eq!(amd16["neural_rendering"], "off");
 
         // Intel switches to XeSS and turns Ray Reconstruction off
         let intel12 = ps5_pro_values_for(Some(GpuPresetProfile {

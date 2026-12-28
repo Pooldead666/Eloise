@@ -307,7 +307,7 @@ export default {
   "−2 Levels": "−2 단계",
   "Which Xbox the game runs as. Series S asks less of the GPU. PS5 Pro applies a tuned 60 FPS RTX preset. With 12 GB of VRAM or more it turns on Max Ray Tracing.": "게임이 어떤 Xbox로 실행되는지 선택합니다. Series S는 GPU 부담이 적습니다. PS5 Pro는 60 FPS에 맞춘 RTX 프리셋을 적용합니다. VRAM이 12GB 이상이면 Max Ray Tracing도 켜집니다.",
   "Restore previous settings": "이전 설정 복원",
-  "Tuned RTX graphics for 60 FPS with DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "DLSS 품질과 Ray Reconstruction으로 60 FPS에 맞춘 RTX 그래픽. 현재 설정은 먼저 저장됩니다.",
+  "Tuned RTX graphics for 60 FPS with DLSS 5, DLSS Quality and Ray Reconstruction. Your current settings are saved first.": "DLSS 5, DLSS 품질과 Ray Reconstruction으로 60 FPS에 맞춘 RTX 그래픽. 현재 설정은 먼저 저장됩니다.",
   "Share settings": "설정 공유",
   "Save your graphics and launch options to one file, or load a friend's. Resolution, HDR and folders stay on each PC. Your current settings are backed up before an import.": "그래픽 및 실행 옵션을 하나의 파일로 저장하거나 친구의 설정을 불러옵니다. 해상도, HDR, 폴더는 각 PC에 그대로 남습니다. 가져오기 전에 현재 설정이 백업됩니다.",
   "Export": "내보내기",

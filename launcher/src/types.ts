@@ -63,6 +63,7 @@ export interface LaunchOptions {
   weatherFix: boolean
   steadyLight: boolean
   rtFarObjects: boolean
+  aboveConsole: boolean
   sharpShadows: boolean
   dsTriggers: boolean
   dsTriggerStrength: string

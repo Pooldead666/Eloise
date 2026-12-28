@@ -24,7 +24,7 @@ Unicode True
 !endif
 
 !define APP_NAME "ELOISE"
-!define PUBLISHER "recompdev"
+!define PUBLISHER "Pooldead"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 !define APP_KEY "Software\${APP_NAME}"
 

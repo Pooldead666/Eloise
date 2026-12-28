@@ -372,7 +372,7 @@ export default {
   "This folder cannot be read: {0}. Windows says: {1}": "Dieser Ordner lässt sich nicht lesen: {0}. Windows meldet: {1}",
   "Preparing the native version: step {0} of {1}, {2}%": "Native Version wird vorbereitet: Schritt {0} von {1}, {2} %",
   "Preparing · {0}%": "Vorbereitung · {0} %",
-  "Experimental: Native PC renderer": "Experimentell: Nativer PC-Renderer",
+  "Native PC renderer": "Nativer PC-Renderer",
   "A Windows program made from your own copy of the game. Its first start can take half an hour or more.": "Ein Windows-Programm, das aus deiner eigenen Kopie des Spiels erstellt wird. Sein erster Start kann eine halbe Stunde oder länger dauern.",
   "Off: the classic engine, with the same shaders as 0.6.0, so nothing is rebuilt. On: a Windows program made from your own copy of the game. Its first start can take half an hour or more, and if it cannot start, the classic engine does.": "Aus: die klassische Engine, mit denselben Shadern wie 0.6.0, also wird nichts neu erstellt. An: ein Windows-Programm, das aus deiner eigenen Kopie des Spiels erstellt wird. Sein erster Start kann eine halbe Stunde oder länger dauern, und wenn es nicht starten kann, startet die klassische Engine.",
   "Tested for 34 minutes on one PC (RTX 4080 SUPER, 3440×1440, DLSS Quality) without an error: 42 FPS on average, against 30 with the classic engine. AMD, Intel, RTX 50 and low-memory cards are untested.": "34 Minuten lang auf einem PC getestet (RTX 4080 SUPER, 3440×1440, DLSS Quality) ohne Fehler: durchschnittlich 42 FPS, gegenüber 30 mit der klassischen Engine. AMD, Intel, RTX 50 und Karten mit wenig VRAM sind nicht getestet.",

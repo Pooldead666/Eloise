@@ -98,12 +98,12 @@ export const nativeNotes: Record<string, string> = {
 }
 
 /** Options only the native engine reads: greyed out while the classic one is chosen. */
-export const nativeOnlyFields: string[] = ['steadyLight', 'rtFarObjects']
+export const nativeOnlyFields: string[] = ['steadyLight', 'rtFarObjects', 'aboveConsole']
 
 export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'engine',
-    label: 'Experimental: Native PC renderer',
+    label: 'Native PC renderer',
     description: 'Off: the classic engine, with the same shaders as 0.6.0, so nothing is rebuilt. On: a Windows program made from your own copy of the game. Its first start can take half an hour or more, and if it cannot start, the classic engine does.',
     control: 'toggle',
     words: ['classic', 'native'],
@@ -352,6 +352,12 @@ export const launchFields: LaunchFieldMeta[] = [
     key: 'rtFarObjects',
     label: 'Far RT Reflections',
     description: 'Includes cars and pedestrians in ray-traced reflections from farther away (reduces reflection pop-in on wet roads, uses more CPU; applies on next launch).',
+    control: 'toggle',
+  },
+  {
+    key: 'aboveConsole',
+    label: 'Above-console quality',
+    description: 'Lets light, shadows, trees and fog go above what the console draws, where the settings ask for it. Turn it off if you see odd blocks around lamps or missing trees (applies on next launch).',
     control: 'toggle',
   },
   {
@@ -619,6 +625,7 @@ export const graphicsTabFields: string[] = [
   'sharper_textures',
   'steadyLight',
   'rtFarObjects',
+  'aboveConsole',
   'gamma',
   'perfOverlay',
   'hidePipelineBanner',

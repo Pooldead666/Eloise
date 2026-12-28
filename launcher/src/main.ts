@@ -195,6 +195,7 @@ let settingsRequest = 0
 let hasSettingsBackup = false
 let presetBusy = false
 let ps5PresetValues: Values | null = null
+let eloisePresetValues: Values | null = null
 let configQueue: Promise<void> = Promise.resolve()
 let settingsQueue: Promise<boolean> = Promise.resolve(true)
 let pendingSettingWrites: Values = {}
@@ -1664,7 +1665,7 @@ function renderQuickGraphicsInner(): string {
     <div class="quick-grid">
       <div class="quick-item native-switch" data-engine="${native ? 'native' : 'classic'}">
         <div class="quick-copy">
-          <label class="quick-label" for="quick-engine">Experimental: Native PC renderer</label>
+          <label class="quick-label" for="quick-engine">Native PC renderer</label>
           <small class="quick-hint">A Windows program made from your own copy of the game. Its first start can take half an hour or more.</small>
         </div>
         <div class="quick-pair">
@@ -2186,7 +2187,7 @@ function renderPs5ProPill(): string {
   const undo = hasSettingsBackup
     ? `<button type="button" class="ps5-undo" data-action="restore-settings-backup" title="Restore previous settings" aria-label="Restore previous settings"${disabled}>${icons.revert}</button>`
     : ''
-  return `<span class="ps5-sep" aria-hidden="true"></span><button type="button" class="ps5-pill" data-action="apply-ps5-pro-preset" aria-pressed="${active}" title="Tuned RTX graphics for 60 FPS with DLSS Quality and Ray Reconstruction. Your current settings are saved first."${disabled}><span class="ps5-pill-glyph">${icons.spark}</span><span class="ps5-pill-text">PS5 Pro</span></button>${undo}`
+  return `<span class="ps5-sep" aria-hidden="true"></span><button type="button" class="ps5-pill" data-action="apply-eloise-preset" aria-pressed="${presetActive(eloisePresetValues)}" title="Our own picture: DLSS 5, two pictures shown for each one drawn, and everything above the console. Your current settings are saved first."${disabled}><span class="ps5-pill-glyph">${icons.spark}</span><span class="ps5-pill-text">Eloise</span></button><button type="button" class="ps5-pill" data-action="apply-ps5-pro-preset" aria-pressed="${active}" title="Tuned RTX graphics for 60 FPS with DLSS Quality and Ray Reconstruction. Your current settings are saved first."${disabled}><span class="ps5-pill-glyph">${icons.spark}</span><span class="ps5-pill-text">PS5 Pro</span></button>${undo}`
 }
 
 function renderShareSettings(): string {
@@ -4303,7 +4304,7 @@ function handleLaunchInput(target: HTMLInputElement | HTMLSelectElement, key: ke
   setLaunchOptionValue(key, value)
 }
 
-async function replaceSettings(command: 'apply_ps5_pro_preset' | 'apply_console_preset' | 'restore_settings_backup', target?: string): Promise<void> {
+async function replaceSettings(command: 'apply_eloise_preset' | 'apply_ps5_pro_preset' | 'apply_console_preset' | 'restore_settings_backup', target?: string): Promise<void> {
   if (presetDisabled()) return
   const dataDir = config.paths.dataDir
   const applying = command !== 'restore_settings_backup'
@@ -4319,9 +4320,11 @@ async function replaceSettings(command: 'apply_ps5_pro_preset' | 'apply_console_
       ? (target === 'series-x'
         ? 'Series X Preset applied (previous settings backed up to settings-old.ini)'
         : 'Series S Preset applied (previous settings backed up to settings-old.ini)')
-      : applying
-        ? 'PS5 Pro Preset applied (previous settings backed up to settings-old.ini)'
-        : 'Previous settings.ini restored')
+      : command === 'apply_eloise_preset'
+        ? 'Eloise Preset applied (previous settings backed up to settings-old.ini)'
+        : applying
+          ? 'PS5 Pro Preset applied (previous settings backed up to settings-old.ini)'
+          : 'Previous settings.ini restored')
   })
   presetBusy = false
   updateChrome()
@@ -4334,12 +4337,16 @@ async function replaceSettings(command: 'apply_ps5_pro_preset' | 'apply_console_
 type ImportedSettings = { config: Config; values: Values; launchCount: number; settingsCount: number; eloise: string }
 
 async function loadPs5PresetValues(): Promise<void> {
-  if (ps5PresetValues) return
+  if (ps5PresetValues && eloisePresetValues) return
   try {
-    ps5PresetValues = await invoke<Values>('ps5_pro_preset_values')
+    ;[ps5PresetValues, eloisePresetValues] = await Promise.all([
+      invoke<Values>('ps5_pro_preset_values'),
+      invoke<Values>('eloise_preset_values'),
+    ])
     updateQuickGraphics()
   } catch {
     ps5PresetValues = null
+    eloisePresetValues = null
   }
 }
 
@@ -5269,9 +5276,10 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'apply-best-preset':
       applyBestPreset()
       break
+    case 'apply-eloise-preset':
     case 'apply-ps5-pro-preset':
-      await replaceSettings('apply_ps5_pro_preset')
-      // PS5 Pro runs as Series X (its texture pool), as in VK and LMB.
+      await replaceSettings(name === 'apply-eloise-preset' ? 'apply_eloise_preset' : 'apply_ps5_pro_preset')
+      // Both run as Series X (its texture pool), as in VK and LMB.
       if (config.launch.console !== 'series-x') {
         config.launch.console = 'series-x'
         dropNativeOnSeriesS()

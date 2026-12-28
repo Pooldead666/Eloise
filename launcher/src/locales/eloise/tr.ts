@@ -372,7 +372,7 @@ export default {
   "This folder cannot be read: {0}. Windows says: {1}": "Bu klasör okunamıyor: {0}. Windows iletisi: {1}",
   "Preparing the native version: step {0} of {1}, {2}%": "Yerel sürüm hazırlanıyor: adım {0}/{1}, %{2}",
   "Preparing · {0}%": "Hazırlanıyor · %{0}",
-  "Experimental: Native PC renderer": "Deneysel: Yerel PC renderer'ı",
+  "Native PC renderer": "Yerel PC renderer'ı",
   "A Windows program made from your own copy of the game. Its first start can take half an hour or more.": "Kendi oyun kopyanızdan yapılmış bir Windows programı. İlk başlatması yarım saat veya daha fazla sürebilir.",
   "Off: the classic engine, with the same shaders as 0.6.0, so nothing is rebuilt. On: a Windows program made from your own copy of the game. Its first start can take half an hour or more, and if it cannot start, the classic engine does.": "Kapalı: 0.6.0 ile aynı shader'lara sahip klasik motor, bu yüzden hiçbir şey yeniden oluşturulmaz. Açık: kendi oyun kopyanızdan yapılmış bir Windows programı. İlk başlatması yarım saat veya daha fazla sürebilir ve başlatılamazsa klasik motor başlar.",
   "Tested for 34 minutes on one PC (RTX 4080 SUPER, 3440×1440, DLSS Quality) without an error: 42 FPS on average, against 30 with the classic engine. AMD, Intel, RTX 50 and low-memory cards are untested.": "Tek bir PC'de (RTX 4080 SUPER, 3440×1440, DLSS Quality) 34 dakika boyunca hatasız test edildi: ortalama 42 FPS, klasik motorla 30 FPS'e karşı. AMD, Intel, RTX 50 ve düşük bellekli kartlar test edilmedi.",

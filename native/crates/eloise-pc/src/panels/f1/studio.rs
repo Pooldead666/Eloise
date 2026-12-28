@@ -952,7 +952,8 @@ fn entries(s: &State, page: PageId) -> Vec<(String, String)> {
         }
         PageId::About => vec![
             row("Eloise", crate::panels::f1::base::gpu::build_name()),
-            row("Project", "git.gtahub.st/trustno1/tequila"),
+            row("Project", "github.com/Pooldead666/Eloise"),
+            row("Grown from", "Tequila 0.8.1 by recompdev"),
             row("Back", ""),
         ],
         PageId::Rename => vec![row("Profile name", &format!("{}|", u.typing))],

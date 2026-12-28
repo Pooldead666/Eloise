@@ -225,6 +225,94 @@ const PS5_PRO_PRESET: &[(&str, &str)] = &[
     ("timecycle_quality", "medium"),
 ];
 
+/// Eloise's own picture, and what a new player starts with ([`start_with_eloise`]): DLSS Balanced
+/// with DLSS 5 on top, two pictures shown for each one drawn, and every quality above the console's
+/// own. Chosen by playing on a GeForce RTX 5070 Ti (16 GB) at 3440x1440; HDR is the screen's matter
+/// and is not named here. Smaller and other cards get it through [`fit_card`].
+const ELOISE_PRESET: &[(&str, &str)] = &[
+    ("ray_reconstruction", "on"),
+    ("reflex", "boost"),
+    ("frame_warp", "off"),
+    ("upscaler", "dlss"),
+    ("upscaler_mode", "balanced"),
+    ("upscaler_sharpener", "cas"),
+    ("upscaler_sharpening", "0.4"),
+    ("beer_rr", "on"),
+    ("frame_generation", "2x"),
+    ("frame_generator", "dlss"),
+    ("motion_blur", "off"),
+    ("neural_rendering", "on"),
+    ("neural_rendering_scale", "100%"),
+    ("frame_rate", "40"),
+    ("first_person", "off"),
+    ("directional_shadow_quality", "high"),
+    ("global_illumination_quality", "ultra"),
+    ("lighting_quality", "ultra"),
+    ("local_shadow_quality", "high"),
+    ("mirror_quality", "high"),
+    ("particle_quality", "ultra"),
+    ("reflection_quality", "ultra"),
+    ("subsurface_scatter_quality", "ultra"),
+    ("tessellation", "ultra"),
+    ("texture_quality", "high"),
+    ("volumetrics_quality", "high"),
+    ("water_quality", "high"),
+    ("async_compute_enabled", "on"),
+    ("bvh_quality", "ultra"),
+    ("damage_models_enabled", "on"),
+    ("decal_quality", "ultra"),
+    ("decoration_resolution_shift", "0"),
+    ("deepsurface_quality", "high"),
+    ("directional_screen_space_shadow_quality", "3"),
+    ("fur_display_quality", "ultra"),
+    ("hair_gpu_memory_budget", "high"),
+    ("hair_simulation_quality", "ultra"),
+    ("texture_streaming_quality", "ultra"),
+    ("ped_max_texture_quality", "ultra"),
+    ("ped_prop_max_texture_quality", "ultra"),
+    ("pom_quality", "high"),
+    ("rt_directional_shadows", "low"),
+    ("rt_lod_light_shadows", "on"),
+    ("rt_dynamic_shadows", "on"),
+    ("shadow_alpha_shadow_quality", "high"),
+    ("shadow_alpha_tinted_shadows", "on"),
+    ("shadow_grass_shadows", "ultra"),
+    ("shadow_long_shadows", "on"),
+    ("shadow_particle_shadows", "on"),
+    ("shadow_soft_shadows", "ultra"),
+    ("tree_tessellation_enabled", "off"),
+    ("vehicle_max_texture_quality", "ultra"),
+    ("vehicle_hd_count", "4"),
+    ("volumetrics_lighting_quality", "ultra"),
+    ("volumetrics_raymarch_resolution_unclamped", "on"),
+    ("water_lighting_quality", "ultra"),
+    ("water_simulation_quality", "ultra"),
+    ("water_surface_wave_sim_quality", "ultra"),
+    ("weapon_max_texture_quality", "ultra"),
+    ("map_msaa", "on"),
+    ("vrs_enabled", "off"),
+    ("timecycle_quality", "ultra"),
+    ("imposter_quality", "ultra"),
+    ("max_tex_upgrades_per_frame", "40"),
+    ("rt_local_shadows", "high"),
+    ("tex_lod_scale_buildings", "2"),
+    ("tex_lod_scale_hd", "2"),
+    ("tex_lod_scale_lod", "4"),
+    ("tex_lod_scale_mat_high", "0.5"),
+    ("tex_lod_scale_mat_low", "2"),
+    ("tex_lod_scale_mat_med", "1"),
+    ("tex_lod_scale_objects", "2"),
+    ("tex_lod_scale_orphan_hd", "2"),
+    ("tex_lod_scale_slod1", "8"),
+    ("tex_lod_scale_slod2", "16"),
+    ("tex_lod_scale_slod3", "32"),
+    ("tex_lod_scale_slod4", "64"),
+    ("tree_quality", "ultra"),
+    ("vehicle_lod_bias", "-0.5"),
+    ("water_tessellation_quality", "ultra"),
+    ("desired_fps", "40"),
+];
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Definition {
@@ -468,7 +556,20 @@ const HIGH_STREAMING_MIN_VRAM_BYTES: u64 = 14 << 30;
 /// only enabled on NVIDIA GPUs with >= 12 GB class VRAM, and GPUs under 14 GiB
 /// use `texture_streaming_quality = medium` to avoid 12 GB VRAM overflow.
 fn ps5_pro_values_for(gpu: Option<GpuPresetProfile>) -> Values {
-    let mut values = ps5_pro_values();
+    fit_card(ps5_pro_values(), gpu)
+}
+
+/// Eloise's own picture for this card. DLSS 5 is NVIDIA's.
+fn eloise_values_for(gpu: Option<GpuPresetProfile>) -> Values {
+    let values = ELOISE_PRESET.iter().map(|&(key, value)| (key.into(), value.into())).collect();
+    let mut values = fit_card(values, gpu);
+    if !gpu.is_some_and(|gpu| gpu.vendor_id == VENDOR_NVIDIA) {
+        values.insert("neural_rendering".into(), "off".into());
+    }
+    values
+}
+
+fn fit_card(mut values: Values, gpu: Option<GpuPresetProfile>) -> Values {
     let vram_bytes = gpu.map(|g| g.vram_bytes).unwrap_or(0);
     if vram_bytes < HIGH_STREAMING_MIN_VRAM_BYTES {
         values.insert("texture_streaming_quality".into(), "medium".into());
@@ -555,14 +656,14 @@ fn without_native_quality(text: &str) -> String {
 /// Saves the current settings.ini to settings-old.ini, then sets the graphics options: each
 /// one the preset does not name goes back to the title's own, so none stays from another
 /// preset or card. Every other line of the file is the player's and is kept.
-fn apply_ps5_pro_preset_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> Result<Values> {
+fn apply_preset(data_dir: &Path, preset: Values) -> Result<Values> {
     let own = load(data_dir)?;
     let mut values: Values = file_settings()
         .filter(|def| !def.at_launch)
         .filter(|def| def.page == Page::Untested || PICTURE_QUALITY.contains(&def.key))
         .map(|def| (def.key.into(), DEFAULT.into()))
         .collect();
-    values.extend(ps5_pro_values_for(gpu));
+    values.extend(preset);
     values.retain(|key, _| !PLAYERS_OWN.contains(&key.as_str()) || !own.contains_key(key));
     // "Force on" is on too, and the player's own word on what a small card may do.
     if let Some(rr) = values.get_mut("ray_reconstruction").filter(|rr| *rr == "on")
@@ -571,6 +672,26 @@ fn apply_ps5_pro_preset_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> R
         *rr = RR_FORCE.into();
     }
     backup_and_write(data_dir, |text| rewrite(&without_native_quality(text), &values))
+}
+
+#[cfg(test)]
+fn apply_ps5_pro_preset_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> Result<Values> {
+    apply_preset(data_dir, ps5_pro_values_for(gpu))
+}
+
+/// Gives a player who has no `settings.ini` yet Eloise's own picture, on cards that hold it (the
+/// 12 GB class, as for Series X). A smaller card starts with the title's own values. Returns
+/// whether the file was written.
+fn start_with_eloise_for(data_dir: &Path, gpu: Option<GpuPresetProfile>) -> Result<bool> {
+    if path(data_dir).try_exists()? || !gpu.is_some_and(|gpu| series_x_for_vram(gpu.vram_bytes)) {
+        return Ok(false);
+    }
+    atomic_write(&path(data_dir), rewrite("", &eloise_values_for(gpu))?.as_bytes())?;
+    Ok(true)
+}
+
+pub fn start_with_eloise(data_dir: &Path) -> Result<bool> {
+    start_with_eloise_for(data_dir, detect_gpu())
 }
 
 /// Keys a settings file may carry between PCs: every key the launcher
@@ -584,6 +705,11 @@ pub fn valid_choice(key: &str, value: &str) -> bool {
     file_settings()
         .find(|def| def.key == key && !def.at_launch)
         .is_some_and(|def| value == DEFAULT || def.has(value))
+}
+
+/// The same for the options that are given to the game at its start (`Resolution`).
+pub fn launch_choice(key: &str, value: &str) -> bool {
+    file_settings().any(|def| def.key == key && def.at_launch && def.has(value))
 }
 
 /// Saves the current settings.ini to settings-old.ini, then applies `changes`
@@ -664,13 +790,25 @@ pub fn detected_vram() -> u64 {
 /// The graphics options the PS5 Pro preset sets on this PC, as `load` reads them back: the
 /// launcher shows the preset as the active one while the settings have them all.
 pub fn ps5_pro_preset_values() -> Result<Values> {
-    let mut values = ps5_pro_values_for(detect_gpu());
+    shown_values(ps5_pro_values_for(detect_gpu()))
+}
+
+/// The same for Eloise's own picture.
+pub fn eloise_preset_values() -> Result<Values> {
+    shown_values(eloise_values_for(detect_gpu()))
+}
+
+fn shown_values(mut values: Values) -> Result<Values> {
     values.retain(|key, _| !PLAYERS_OWN.contains(&key.as_str()));
     Ok(parse(&rewrite("", &values)?))
 }
 
 pub fn apply_ps5_pro_preset(data_dir: &Path) -> Result<Values> {
-    apply_ps5_pro_preset_for(data_dir, detect_gpu())
+    apply_preset(data_dir, ps5_pro_values_for(detect_gpu()))
+}
+
+pub fn apply_eloise_preset(data_dir: &Path) -> Result<Values> {
+    apply_preset(data_dir, eloise_values_for(detect_gpu()))
 }
 
 pub fn restore_settings_backup(data_dir: &Path) -> Result<Values> {
@@ -913,6 +1051,47 @@ mod tests {
             );
         }
         assert_eq!(parse(&rewrite("", &changes).unwrap()), changes);
+    }
+
+    #[test]
+    fn a_new_player_starts_with_eloises_own_picture_and_nobody_elses_file_is_touched() {
+        let card = |vendor_id, gib: u64| Some(GpuPresetProfile { vendor_id, vram_bytes: gib << 30 });
+        let changes: Values = ELOISE_PRESET.iter().map(|&(key, value)| (key.into(), value.into())).collect();
+        assert_eq!(changes.len(), ELOISE_PRESET.len(), "duplicate preset key");
+        for &(key, value) in ELOISE_PRESET {
+            assert!(valid_choice(key, value), "{key} = {value}");
+        }
+        // The card it was chosen on gets all of it.
+        assert_eq!(eloise_values_for(card(VENDOR_NVIDIA, 16)), {
+            let mut all = changes.clone();
+            all.retain(|_, value| value != DEFAULT);
+            all
+        });
+        let nv12 = eloise_values_for(card(VENDOR_NVIDIA, 12));
+        assert_eq!((nv12["neural_rendering"].as_str(), nv12["texture_streaming_quality"].as_str()), ("on", "medium"));
+        let amd16 = eloise_values_for(card(VENDOR_AMD, 16));
+        assert_eq!(
+            ["upscaler", "frame_generator", "neural_rendering", "ray_reconstruction", "beer_rr", "reflex"].map(|key| amd16[key].as_str()),
+            ["fsr", "fsr", "off", "off", "off", "off"]
+        );
+
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        for none in [None, card(VENDOR_NVIDIA, 8)] {
+            assert!(!start_with_eloise_for(dir, none).unwrap());
+            assert!(!path(dir).exists(), "a small or unknown card starts with the title's own values");
+        }
+        assert!(start_with_eloise_for(dir, card(VENDOR_NVIDIA, 16)).unwrap());
+        assert_eq!(load(dir).unwrap(), changes);
+        // From then on the file is the player's, even an empty one.
+        atomic_write(&path(dir), b"").unwrap();
+        assert!(!start_with_eloise_for(dir, card(VENDOR_NVIDIA, 16)).unwrap());
+        assert_eq!(fs::read(path(dir)).unwrap(), b"");
+        // The button puts it back, the screen's settings kept.
+        atomic_write(&path(dir), b"[picture]\nhdr = on\ntree_quality = low\n").unwrap();
+        let applied = apply_preset(dir, eloise_values_for(card(VENDOR_NVIDIA, 16))).unwrap();
+        assert_eq!((applied["hdr"].as_str(), applied["tree_quality"].as_str()), ("on", "ultra"));
+        assert_eq!(restore_settings_backup(dir).unwrap()["tree_quality"], "low");
     }
 
     #[test]

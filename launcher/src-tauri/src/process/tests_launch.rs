@@ -12,6 +12,7 @@ fn auto_ultrawide_leaves_the_native_display_size_to_the_game() {
     cfg.paths.larp_exe = root.join("eloise.exe");
     cfg.paths.cache_dir = root.join("cache");
     cfg.paths.data_dir = root.join("data");
+    cfg.launch.engine = "classic".into();
     cfg.launch.prepare_mode = "balanced".into();
     for console in ["series-s", "series-x"] {
         cfg.launch.console = console.into();

@@ -14,7 +14,7 @@ pub const GAME_EXE: &str = "game_scarlett_master.exe";
 pub const ENGINE_NATIVE: &str = "native";
 pub const ENGINE_CLASSIC: &str = "classic";
 /// What new profiles, and those from before the choice, start with.
-pub const DEFAULT_ENGINE: &str = ENGINE_CLASSIC;
+pub const DEFAULT_ENGINE: &str = ENGINE_NATIVE;
 
 /// LARP_BINDINGS_COMPAT=0 restores strict parsing without changing the player's bindings.
 pub fn third_party_bindings() -> bool {
@@ -133,6 +133,8 @@ pub struct LaunchOptions {
     /// Cars and pedestrians enter ray-traced reflections from farther away (`LARP_RT_FAR_OBJECTS`). Opt-in, native only.
     #[serde(default)]
     pub rt_far_objects: bool,
+    /// Native: the qualities the engine holds at the console's own may go above it.
+    pub above_console: bool,
     /// The dynamic weather fix (`LARP_WEATHER_FIX`), on by default from 0.4.4.
     pub weather_fix: bool,
     /// Opt-in sharp sun (CSM) and nighttime local shadows (`LARP_SHADOW_FIX=1`, Peacerabbit).
@@ -256,11 +258,11 @@ impl Default for LaunchOptions {
             mip_bias: None,
             mip_bias_mode: "stable".into(),
             prepare_mode: "fast".into(),
-            cpu_profile: "custom".into(),
+            cpu_profile: "auto".into(),
             subrender_workers: 0, // Auto. Keep explicit 5..=8 choices in existing profiles.
             workers_reviewed: true,
             lazy_pipelines: false,
-            perf_overlay: false,
+            perf_overlay: true,
             hide_pipeline_banner: false,
             trophies: true,
             trophy_size: TROPHY_SIZES[0].into(),
@@ -271,9 +273,10 @@ impl Default for LaunchOptions {
             allow_tearing: true,
             vsync: false,
             async_compute: true,
-            steady_light: false,
+            steady_light: true,
             steady_light_reviewed: true,
-            rt_far_objects: false,
+            rt_far_objects: true,
+            above_console: true,
             weather_fix: true,
             sharp_shadows: false,
             weather_fix_reviewed: true,
@@ -286,14 +289,30 @@ impl Default for LaunchOptions {
             ds_speaker: "off".into(),
             ds_speaker_reviewed: true,
             ds_ps5_feel: "auto".into(),
-            ds_haptics_gain_db: None,
+            ds_haptics_gain_db: Some(12),
             ds_speaker_gain_db: None,
             ds_haptics_log: false,
-            dstorage_cache_gb: None,
+            dstorage_cache_gb: Some(40),
             use_mfg_unlocker: true,
             mfg_unlocker: PathBuf::new(),
             fg_camera: FG_CAMERA_REAL.into(),
         }
+    }
+}
+
+impl LaunchOptions {
+    /// A new player's options: the picture at the screen's own size where the game can take it, and
+    /// the wide picture on a screen wider than 16:9.
+    fn for_screen(display: Option<(u32, u32)>) -> Self {
+        let mut launch = Self::default();
+        if let Some((width, height)) = display {
+            let size = format!("{width}x{height}");
+            if settings::launch_choice("resolution", &size) {
+                launch.resolution = size;
+                launch.ultrawide = width * 9 > height * 16;
+            }
+        }
+        launch
     }
 }
 
@@ -406,6 +425,7 @@ impl Config {
                 cache_dir: from_env("LARP_CACHE_DIR").unwrap_or_else(|| base.join("cache")),
                 shader_replace: from_env("LARP_SHADER_REPLACE").unwrap_or_default(),
             },
+            launch: LaunchOptions::for_screen(crate::hardware::primary_display()),
             ..Self::default()
         }
     }
@@ -1223,7 +1243,6 @@ mod tests {
         assert!(!old.launch.steady_light_reviewed);
         assert!(review_steady_light(&mut old.launch));
         assert_eq!((old.launch.steady_light, old.launch.steady_light_reviewed), (false, true));
-        assert!(!old.launch.rt_far_objects);
         // A later explicit choice to turn it back on survives save and reload.
         old.launch.steady_light = true;
         let saved = serde_json::to_string(&old).unwrap();
@@ -1233,11 +1252,10 @@ mod tests {
     }
 
     #[test]
-    fn cpu_profile_defaults_to_custom_and_rejects_unknown_ids() {
-        // A 0.4.0 file has no cpuProfile: it stays on the manual settings.
+    fn cpu_profile_defaults_to_auto_and_rejects_unknown_ids() {
         let mut cfg: Config =
             serde_json::from_str(r#"{"launch":{"subrenderWorkers":5}}"#).unwrap();
-        assert_eq!(cfg.launch.cpu_profile, "custom");
+        assert_eq!(cfg.launch.cpu_profile, "auto");
         assert_eq!(cfg.launch.subrender_workers, 5);
         cfg.validate().unwrap();
         for id in ["auto", "x3d", "hybrid", "safe", "custom"] {
@@ -1247,7 +1265,25 @@ mod tests {
         cfg.launch.cpu_profile = "turbo".into();
         assert!(cfg.validate().is_err());
         let saved = serde_json::to_string(&Config::default()).unwrap();
-        assert!(saved.contains("\"cpuProfile\":\"custom\""));
+        assert!(saved.contains("\"cpuProfile\":\"auto\""));
+    }
+
+    #[test]
+    fn a_new_player_gets_the_screens_own_size_where_the_game_can_take_it() {
+        let start = |display| {
+            let launch = LaunchOptions::for_screen(display);
+            (launch.resolution, launch.ultrawide)
+        };
+        assert_eq!(start(Some((3440, 1440))), ("3440x1440".into(), true));
+        assert_eq!(start(Some((2560, 1440))), ("2560x1440".into(), false));
+        assert_eq!(start(Some((1920, 1200))), ("1920x1200".into(), false));
+        for unknown in [None, Some((1234, 567))] {
+            assert_eq!(start(unknown), (DEFAULT.into(), false));
+        }
+        let launch = LaunchOptions::for_screen(None);
+        assert_eq!(launch.engine, ENGINE_NATIVE);
+        assert!(launch.steady_light && launch.rt_far_objects && launch.above_console && launch.perf_overlay);
+        assert_eq!((launch.ds_haptics_gain_db, launch.dstorage_cache_gb), (Some(12), Some(40)));
     }
 
     #[test]
@@ -1422,7 +1458,7 @@ mod tests {
         assert_eq!(launch.dlss_preset, DEFAULT);
         assert_eq!(launch.dlss_int8, "off");
         assert_eq!((launch.mip_bias, launch.mip_bias_mode.as_str()), (None, "stable"));
-        assert_eq!(launch.cpu_profile, "custom");
+        assert_eq!(launch.cpu_profile, defaults.cpu_profile);
         assert_eq!(launch.fg_camera, FG_CAMERA_REAL);
         assert_eq!([&launch.trophy_size, &launch.trophy_place, &launch.trophy_volume], ["normal", "top", "normal"]);
         assert_eq!((&launch.texture_policy, &launch.rain_barriers), (&None, &None));

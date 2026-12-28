@@ -528,11 +528,21 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
 /// Any other `LARP_*` variable is a user's diagnostic or tuning override and passes through.
 fn is_managed_larp_env(upper_name: &str) -> bool {
     MANAGED_LARP_ENV_KEYS.contains(&upper_name)
+        || ABOVE_CONSOLE.contains(&upper_name)
         || SETTINGS
             .iter()
             .filter_map(|def| def.env)
             .any(|key| key.eq_ignore_ascii_case(upper_name))
 }
+
+/// Lets qualities go above the console's own in the native version (its `settings/held.rs`).
+const ABOVE_CONSOLE: [&str; 5] = [
+    "LARP_RT_GI_ULTRA",
+    "LARP_SSS_ABOVE_OFF",
+    "LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL",
+    "LARP_TREES_ABOVE_RETAIL",
+    "LARP_VOLUMETRICS_UNCLAMPED_ALLOW",
+];
 
 const RAW_MOUSE_THREAD: &str = "LARP_MOUSE_RAW_THREAD";
 
@@ -869,6 +879,9 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         child
             .env("LARP_STEADY_INDIRECT_LIGHT", if launch.steady_light { "1" } else { "0" })
             .env("LARP_RT_FAR_OBJECTS", if launch.rt_far_objects { "1" } else { "0" });
+        if launch.above_console {
+            child.envs(ABOVE_CONSOLE.map(|key| (key, "1")));
+        }
     }
     // DualSense: left unset when on, so they turn on only while a PlayStation
     // pad is connected (`1` would force the PS5 rumble curve on Xbox pads too).
@@ -2285,6 +2298,7 @@ mod tests {
         let root = tmp.path();
         fs::write(root.join(GAME_EXE), b"exe").unwrap();
         let mut cfg = Config::default();
+        cfg.launch.engine = "classic".into();
         cfg.paths.game_dir = root.into();
         cfg.paths.larp_exe = root.join("eloise.exe");
         cfg.paths.cache_dir = root.join("cache");
@@ -2337,6 +2351,7 @@ mod tests {
             },
             ..Default::default()
         };
+        config.launch.cpu_profile = "custom".into();
         for (count, expected) in [(0, "auto"), (5, "5"), (8, "8")] {
             for enabled in [true, false] {
                 config.launch.subrender_workers = count;
@@ -2513,11 +2528,18 @@ mod tests {
         config.launch.engine = "classic".into();
         assert_eq!(told(&config, "LARP_STEADY_INDIRECT_LIGHT"), None);
         assert_eq!(told(&config, "LARP_RT_FAR_OBJECTS"), None);
+        assert!(ABOVE_CONSOLE.iter().all(|key| told(&config, key).is_none()));
         config.launch.engine = "native".into();
+        assert!(ABOVE_CONSOLE.iter().all(|key| told(&config, key).as_deref() == Some("1")));
+        config.launch.above_console = false;
+        config.launch.steady_light = false;
+        config.launch.rt_far_objects = false;
+        assert!(ABOVE_CONSOLE.iter().all(|key| told(&config, key).is_none()));
         assert_eq!(told(&config, "LARP_STEADY_INDIRECT_LIGHT").as_deref(), Some("0"));
         assert_eq!(told(&config, "LARP_RT_FAR_OBJECTS").as_deref(), Some("0"));
         config.launch.steady_light = true;
         config.launch.rt_far_objects = true;
+        config.launch.above_console = true;
         assert_eq!(told(&config, "LARP_STEADY_INDIRECT_LIGHT").as_deref(), Some("1"));
         assert_eq!(told(&config, "LARP_RT_FAR_OBJECTS").as_deref(), Some("1"));
         config.launch.steady_light = false;

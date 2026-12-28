@@ -762,6 +762,7 @@ mod tests {
         fs::create_dir_all(&logs).unwrap();
         let mut config = Config::default();
         config.paths.larp_exe = temp.path().join("eloise.exe");
+        config.launch.engine = "classic".into();
         assert!(native_section(&config, &logs).is_none());
         let folder = temp.path().join("native");
         fs::create_dir_all(&folder).unwrap();

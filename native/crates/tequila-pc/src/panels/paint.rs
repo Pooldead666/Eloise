@@ -95,7 +95,7 @@ impl Canvas {
 
     fn words(&mut self, from: [f32; 2], to: [f32; 2], text: &str, height: f32, how: &How) {
         let wide: Vec<u16> = text.encode_utf16().collect();
-        // (Windows reads the first letter even if it is told that there is none, and an empty Vec points nowhere.)
+        // Windows DrawTextW reads the first UTF-16 unit even when len is 0, and an empty Vec points nowhere.
         if wide.is_empty() {
             return;
         }
@@ -239,7 +239,6 @@ mod tests {
         assert!(drawn(80..160, 50..60) > 50 && left == 0 && right == 0, "{left} {right}");
     }
 
-    /// Windows DrawTextW reads at address 2 for an empty Vec<u16> pointer, crashing F10.
     #[test]
     fn a_text_of_no_letters_draws_nothing() {
         let with = |how: Option<How>| {

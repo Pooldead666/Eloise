@@ -387,13 +387,17 @@ impl Guards {
 
 /// How long work that is done only once waits for a texture whose bytes are on their way ([`Views::bring`]).
 const BRING: Duration = Duration::from_millis(50);
+/// And how long for one the title writes again and again (a film's picture, its own small map of depths): the slot shows the one before, which
+/// is a frame old, and the next frame has it.
+const BRING_AGAIN: Duration = Duration::from_millis(8);
 
 /// What a slot waits for ([`Views::waits`]): a texture of the files is on its way to it, that is worth waiting for (nobody has in vain), and it is one
-/// the title writes itself. Above these the slot counts what came to it.
+/// the title writes itself, or has written [`COUNTED`] times since the slot shows it. Above these the slot counts what came to it.
 const COMING: u8 = 1;
 const WORTH: u8 = 2;
 const WRITTEN: u8 = 4;
-const CAME: u8 = 8;
+const OFTEN: u8 = 8;
+const CAME: u8 = 16;
 const COUNTED: u8 = u8::MAX / CAME + 1;
 
 /// A slot that shows a texture of the files' kind.
@@ -920,7 +924,29 @@ impl Views {
         unsafe { self.device.CopyDescriptorsSimple(SLOTS, self.visible.seen.at(0), self.plain.at(0), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV) };
     }
 
-    /// A slot of ours that shows nothing.
+    /// A slot that shows nothing, for programs that read it as a view of this kind, or write to it.
+    fn nothing(&self, slot: u32, unordered: bool, dimension: u32) {
+        if !unordered {
+            return self.null(slot, dimension.clamp(1, 10));
+        }
+        self.says(slot, 0, 0, 0, 0);
+        let mut w = [0u32; 10];
+        (w[0], w[1]) = (28, dimension);
+        match dimension {
+            decode::BUFFER => (w[0], w[4], w[8]) = (39, 1, 1),
+            3 | 5 | 8 => w[4] = 1,
+            2 | 4 => {}
+            _ => w[1] = 4,
+        }
+        let desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&w);
+        // SAFETY: a view of nothing in our own heap.
+        self.write(slot, |at| unsafe { self.device.CreateUnorderedAccessView(None, None, Some(&desc), at) });
+        if let Some(g) = &self.guards {
+            g.replace(slot, None);
+        }
+    }
+
+    /// A slot of ours that shows nothing (for programs that only read it).
     pub(crate) fn null(&self, slot: u32, dimension: u32) {
         self.says(slot, 0, 0, 0, 0);
         let mut w = [0u32; 10];
@@ -935,34 +961,6 @@ impl Views {
         let desc = as_desc::<D3D12_SHADER_RESOURCE_VIEW_DESC, 10>(&w);
         // SAFETY: a view of nothing in our own heap.
         self.write(slot, |at| unsafe { self.device.CreateShaderResourceView(None, Some(&desc), at) });
-        if let Some(g) = &self.guards {
-            g.replace(slot, None);
-        }
-    }
-
-    /// Builds the descriptor words for a null unordered-access view of the requested dimension.
-    fn null_uav_words(dimension: u32) -> [u32; 10] {
-        let mut w = [0u32; 10];
-        (w[0], w[1]) = (28, dimension);
-        match dimension {
-            decode::BUFFER => (w[0], w[4], w[8]) = (39, 1, 1),
-            3 | 5 | 8 => w[4] = 1,
-            2 | 4 => {}
-            _ => w[1] = 4,
-        }
-        w
-    }
-
-    /// A slot that shows nothing, for programs that read it as a view of this kind, or write to it. The kind has to be right: what a
-    /// program finds in a view of another is not said in Direct3D.
-    fn nothing(&self, slot: u32, unordered: bool, dimension: u32) {
-        if !unordered {
-            return self.null(slot, dimension.clamp(1, 10));
-        }
-        self.says(slot, 0, 0, 0, 0);
-        let desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&Self::null_uav_words(dimension));
-        // SAFETY: a view of nothing in our own heap.
-        self.write(slot, |at| unsafe { self.device.CreateUnorderedAccessView(None, None, Some(&desc), at) });
         if let Some(g) = &self.guards {
             g.replace(slot, None);
         }
@@ -1804,7 +1802,7 @@ impl Views {
                         if resource.object != 0 {
                             self.why_of("a view of an object that is gone", || format!("slot {slot}: {:#x} as {desc:?}", resource.object));
                         }
-                        self.nothing(slot, matches!(r, Says::Unordered { .. }), desc.as_ref().map_or(4, |d| d[1]));
+                        self.nothing(slot, unordered, desc.map_or(4, |d| d[1]));
                     }
                 }
             }
@@ -2241,7 +2239,7 @@ impl Views {
                 words.map(|w| &w[..6]),
                 tex.map(|t| (t.title, t.format))
             ));
-            self.nothing(slot, unordered, words.map_or(4, |w| w[1].clamp(2, 10)));
+            self.null(slot, words.map_or(4, |w| w[1].clamp(2, 10)));
         }
     }
 
@@ -2264,7 +2262,8 @@ impl Views {
             return;
         }
         let turn = self.turns[slot as usize].fetch_add(1, Relaxed) + 1;
-        self.waits[slot as usize].fetch_and(!WRITTEN, Release);
+        // (What came is counted anew: another texture, as a rule.)
+        self.waits[slot as usize].fetch_and(COMING | WORTH, Release);
         self.whose[slot as usize].store(handle, Release);
         let now = self.files.view(handle, slot, turn, words);
         if matches!(now, Seen::Here { what: None, .. }) {
@@ -2288,7 +2287,8 @@ impl Views {
         let waits = &self.waits[slot as usize];
         let w = waits.load(Relaxed);
         let came = (w / CAME + 1) % COUNTED * CAME;
-        waits.store(came | if coming { COMING | WORTH | w & WRITTEN } else { 0 }, Release);
+        let often = if came == 0 && w & WRITTEN != 0 { OFTEN } else { w & OFTEN };
+        waits.store(came | often | if coming { COMING | WORTH | w & WRITTEN } else { 0 }, Release);
     }
 
     /// A view of a texture the title fills itself, in memory of its own.
@@ -2329,17 +2329,19 @@ impl Views {
 
     /// The view in `slot` is about to be read by work the engine may do only once: it copies a tile of a map out of a texture it has just loaded, and
     /// lets go of that one. (On the console the bytes are there by then; here they go to the card first.) So a texture whose bytes are on their way
-    /// is waited for, up to [`BRING`] and by one alone; one that is not there at all is not.
+    /// is waited for, up to [`BRING`] and by one alone; one that is not there at all is not. One the title keeps writing is no such work: it is waited
+    /// for no longer than [`BRING_AGAIN`].
     pub(crate) fn bring(&self, slot: u32) {
         let began = Instant::now();
         let waits = &self.waits[slot as usize];
-        let first = waits.load(Acquire) / CAME;
+        let now = waits.load(Acquire);
+        let (first, limit) = (now / CAME, if now & OFTEN != 0 { BRING_AGAIN } else { BRING });
         // (One the title writes itself may be written faster than it is brought. The next to come may have been read before the last write, the one
         // behind it was not: nobody waits for a third.)
         let there = |w: u8| w & COMING == 0 || w & WRITTEN != 0 && (w / CAME + COUNTED - first) % COUNTED >= 2;
         // (What makes it finer may be held for a later frame, and that frame may begin only after this.)
         let hurried = self.files.hurry(self.whose[slot as usize].load(Acquire));
-        let came = self.files.wait(BRING, || there(waits.load(Acquire)));
+        let came = self.files.wait(limit, || there(waits.load(Acquire)));
         drop(hurried);
         let took = began.elapsed().as_micros() as u64;
         let c = &self.counts;
@@ -2752,29 +2754,6 @@ mod tests {
     use crate::render::testgpu::Gpu;
 
     const NOTHING: Says = Says::Constant { address: 0, size: 0 };
-
-    #[test]
-    fn null_uav_words_match_requested_dimension() {
-        let buf = Views::null_uav_words(decode::BUFFER);
-        assert_eq!((buf[0], buf[1], buf[4], buf[8]), (39, decode::BUFFER, 1, 1));
-        let buf_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&buf);
-        assert_eq!(buf_desc.Format, DXGI_FORMAT_R32_TYPELESS);
-        assert_eq!(buf_desc.ViewDimension, D3D12_UAV_DIMENSION_BUFFER);
-
-        let tex2d = Views::null_uav_words(4);
-        assert_eq!((tex2d[0], tex2d[1], tex2d[4]), (28, 4, 0));
-        let tex2d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex2d);
-        assert_eq!(tex2d_desc.Format, DXGI_FORMAT_R8G8B8A8_UNORM);
-        assert_eq!(tex2d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE2D);
-
-        let tex3d = Views::null_uav_words(8);
-        assert_eq!((tex3d[0], tex3d[1], tex3d[4]), (28, 8, 1));
-        let tex3d_desc = as_desc::<D3D12_UNORDERED_ACCESS_VIEW_DESC, 10>(&tex3d);
-        assert_eq!(tex3d_desc.ViewDimension, D3D12_UAV_DIMENSION_TEXTURE3D);
-
-        let unknown = Views::null_uav_words(99);
-        assert_eq!((unknown[0], unknown[1]), (28, 4));
-    }
 
     #[test]
     fn view_deferral_defaults_to_wine_and_accepts_explicit_overrides() {
@@ -3628,6 +3607,24 @@ mod tests {
         assert_eq!((v.is_coming(54), counts()), (true, [2, 0]));
         files.settle();
         assert_eq!((v.is_coming(54), reads(54)), (false, row(0)));
+        // One written again and again is waited for a short time only, and the slot shows the one before.
+        let often = || v.waits[54].load(Acquire) & OFTEN != 0;
+        assert!(!often());
+        for _ in 0..COUNTED {
+            files.memory_written(at);
+            files.settle();
+        }
+        assert!(often());
+        files.memory_written(at);
+        let began = Instant::now();
+        v.bring(54);
+        assert!((BRING_AGAIN..BRING).contains(&began.elapsed()), "{:?}", began.elapsed());
+        assert_eq!((v.is_coming(54), counts(), reads(54)), (false, [2, 1], row(0)));
+        files.settle();
+        // Another texture in its place: from the beginning.
+        v.describe(54, &record(at, 1));
+        files.settle();
+        assert_eq!((often(), reads(54)), (false, row(1)));
         // It becomes ours while the engine writes another view into a slot that shows it: the engine's stays.
         let other = brought(2);
         files.settle();

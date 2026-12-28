@@ -152,7 +152,8 @@ These Native changes are enabled by default. Set a switch to `0` before launch t
 | `LARP_PHONE_EXPOSURE` | Keep exposure adaptation running when the phone opens or closes. Other modifiers retain their reset. |
 | `LARP_BUFFER_DEADLINE` | Count the save buffer allowance in unpaused milliseconds. The original 100 frames at 30 FPS allow about 3.33 seconds at any frame rate. |
 | `LARP_BVH_LARGE_POOL` | Use the 1,024-entry moving-object pool on cards with at least 10 GiB of dedicated memory. Smaller cards and unknown capacities keep the original allocation. |
-| `LARP_RT_FAR_OBJECTS` | Take moving objects (cars, people) into the ray-traced reflections from 1 degree of apparent size on, at every ray-tracing structure quality. The original is 2 degrees at Low and 1.5 from Medium to Ultra. |
+| `LARP_RT_FAR_OBJECTS` | Opt-in (`1`; off by default from 0.8.1). Take moving objects (cars, people) into the ray-traced reflections from 1 degree of apparent size on, at every ray-tracing structure quality. The original is 2 degrees at Low and 1.5 from Medium to Ultra. |
+| `LARP_RT_ROOM` | More room for ray-tracing structures. At Low (what Series S has), a frame has room for as many corners of moving objects as at Medium: 3,145,728 instead of 1,048,576, for 40 MiB of the card's memory. Without it, cars can leave the ray-traced reflections while others are near the camera. At Medium and High, cards with at least 9 GiB get the pool Ultra has. |
 | `LARP_AIM_MARGIN` | Aiming brings in no extra ring of objects for ten updates. From PengVIn. |
 | `LARP_CULL_AREA` | The area in which nearby things have full detail is worked out in double precision, so none of them drops out for a frame. From PengVIn. |
 | `LARP_ASYNC_JOB_POOL` | An empty pool of asynchronous jobs gives out spare ones instead of stopping the game. From PengVIn. |
@@ -172,7 +173,6 @@ These Native changes are enabled by default. Set a switch to `0` before launch t
 | `LARP_SCRIPT_SHUTDOWN` | As a session ends (another save, for example), what scripts still wait for is let go before their memory is. From PengVIn. |
 | `LARP_ENTITY_COMPONENTS` | A person or a thing that lacks a part (it is only half made, or half gone) counts as inactive, does not writhe on the ground and has its own opacity instead of ending the game. From PengVIn. |
 | `LARP_PAGE_TRANSITIONS` | A menu page that has moved to another screen forgets the animation it played on the last one instead of stopping it where it is gone. From PengVIn. |
-| `LARP_OBJECT_ROOM` | Room for 3,000 objects of the world in full detail and 60,000 things by name instead of 1,500 and 40,000, which have no check in the original. From Darner. |
 | `LARP_LOADING_FPS` | Limit loading and front-end screens to 60 FPS. Use 1 to 1000 to choose a limit or 0 to disable it. Gameplay, the pause menu, benchmarks and scripted runs retain their own pacing. |
 
 ## The trainer

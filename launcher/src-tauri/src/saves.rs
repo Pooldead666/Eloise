@@ -204,6 +204,8 @@ fn kind(path: &Path) -> Option<&'static str> {
         Some("Whiskey")
     } else if s.contains("eloise") {
         Some("Eloise")
+    } else if s.contains("tequila") {
+        Some("Tequila")
     } else if ["larp", "lmb", "americas", "gta"]
         .iter()
         .any(|k| s.contains(k))
@@ -639,7 +641,7 @@ mod tests {
         fixture(&vk.join("profile"), b"VK");
         fs::write(vk.join("launcher-config.json"), r#"{"dataDir":"profile"}"#).unwrap();
         let lmb = fixture(&ports.join("LMB"), b"lmb");
-        fixture(&ports.join("Eloise-old/data"), b"eloise");
+        fixture(&ports.join("Tequila-old/data"), b"tequila");
 
         let found = scan(&data, &exe, &[lmb], []).unwrap();
         assert_eq!(found.sources.len(), 3);

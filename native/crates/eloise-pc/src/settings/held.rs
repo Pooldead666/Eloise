@@ -47,7 +47,6 @@ const RULES: &[Rule] = &[
 static TREES: AtomicBool = AtomicBool::new(false);
 
 /// The engine's code is changed so that trees above its own level stay. (Before the engine makes its first settings current.)
-#[allow(dead_code)]
 pub(crate) fn trees_mended() {
     TREES.store(true, Release);
 }

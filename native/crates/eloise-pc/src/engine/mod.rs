@@ -57,6 +57,7 @@ pub mod shapes;
 mod small;
 mod spins;
 mod split;
+mod steady_areas;
 mod tables;
 mod textures;
 pub mod threads;
@@ -167,6 +168,7 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         first_person::install(base, hooks)?;
         view_angle::install(base)?;
         crowds::install(base, hooks)?;
+        steady_areas::install(crate::title::BUILD, base);
         color_filter::install(crate::title::BUILD, base);
         rain_range::install(base, hooks)?;
         weathers::install(base)?;
@@ -176,7 +178,9 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
     ultra::install(base);
     hair::install(base, image::BYTES);
     // SAFETY: by contract.
-    unsafe { tree_quality::install(crate::title::BUILD, base) }?;
+    if unsafe { tree_quality::install(crate::title::BUILD, base) }? {
+        crate::settings::trees_mended();
+    }
     // (Two ends of the game Darner's players met, kept from happening.)
     record_guard::install(crate::title::BUILD, base);
     record_room::install(crate::title::BUILD, base);

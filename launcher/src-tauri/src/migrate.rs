@@ -628,23 +628,38 @@ const ELOISE_ROOT_MOD_FILES: &[&str] = &[
 
 const ELOISE_ROOT_MOD_DIRS: &[&str] = &["plugins", "scripts", "packages", "profiles", "ultrawide"];
 
-/// Default previous `%APPDATA%\app.eloise.launcher` profile if present and distinct from `current_base`.
-fn default_eloise_dir(current_base: &Path) -> Option<PathBuf> {
+/// Eloise, and Tequila it comes from: the same files under another name, so a player's data can be taken over from either.
+const FAMILY: [&str; 2] = ["eloise", "tequila"];
+
+/// Whether `dir` has `<name><end>` for one of [`FAMILY`].
+fn has_family_file(dir: &Path, end: &str) -> bool {
+    FAMILY.iter().any(|name| dir.join(format!("{name}{end}")).is_file())
+}
+
+/// `%APPDATA%\app.<name>.launcher\<sub>` of the first of `names` that has it.
+fn family_profile(names: &[&str], sub: &str) -> Option<PathBuf> {
     let appdata = env::var_os("APPDATA").map(PathBuf::from)?;
-    let candidate = appdata.join("app.eloise.launcher");
-    if candidate.is_dir() && canonical_or_owned(&candidate) != canonical_or_owned(current_base) {
-        Some(candidate)
-    } else {
-        None
-    }
+    names.iter().map(|name| appdata.join(format!("app.{name}.launcher")).join(sub)).find(|dir| dir.is_dir())
+}
+
+/// The profile folders the two launchers use, for an install root that keeps its data there: its own first.
+fn install_profile(install: &Path, sub: &str) -> Option<PathBuf> {
+    let own = if install.join("tequila.exe").is_file() && !install.join("eloise.exe").is_file() { "tequila" } else { "eloise" };
+    family_profile(&[own], sub)
+}
+
+/// Default previous `%APPDATA%` profile (Eloise's, else Tequila's) if present and distinct from `current_base`.
+fn default_eloise_dir(current_base: &Path) -> Option<PathBuf> {
+    let current = canonical_or_owned(current_base);
+    FAMILY.iter().filter_map(|name| family_profile(&[name], "")).find(|dir| canonical_or_owned(dir) != current)
 }
 
 fn is_eloise_install_root(dir: &Path) -> bool {
-    dir.join("eloise.exe").is_file()
-        || dir.join("eloise-launcher.exe").is_file()
+    has_family_file(dir, ".exe")
+        || has_family_file(dir, "-launcher.exe")
         || dir.join("mods").is_dir()
         || dir.join("native").join("render.pack").is_file()
-        || dir.join("eloise-portable.txt").is_file()
+        || has_family_file(dir, "-portable.txt")
 }
 
 fn resolve_eloise_layout(input: &Path) -> (PathBuf, Option<PathBuf>, PathBuf, Option<Config>) {
@@ -672,10 +687,8 @@ fn resolve_eloise_layout(input: &Path) -> (PathBuf, Option<PathBuf>, PathBuf, Op
     } else if input.join("data").is_dir() {
         input.join("data")
     } else if is_install
-        && !input.join("eloise-portable.txt").is_file()
-        && let Some(appdata_data) = env::var_os("APPDATA")
-            .map(|a| PathBuf::from(a).join("app.eloise.launcher").join("data"))
-            .filter(|p| p.is_dir())
+        && !has_family_file(input, "-portable.txt")
+        && let Some(appdata_data) = install_profile(input, "data")
     {
         appdata_data
     } else if input.join(DEFAULT_TITLE).is_dir() {
@@ -838,10 +851,8 @@ fn resolve_eloise_cache_dir(input: &Path, teq_cfg: Option<&Config>) -> PathBuf {
         return direct;
     }
     if is_eloise_install_root(input)
-        && !input.join("eloise-portable.txt").is_file()
-        && let Some(appdata_cache) = env::var_os("APPDATA")
-            .map(|a| PathBuf::from(a).join("app.eloise.launcher").join("cache"))
-            .filter(|p| p.is_dir())
+        && !has_family_file(input, "-portable.txt")
+        && let Some(appdata_cache) = install_profile(input, "cache")
     {
         return appdata_cache;
     }
@@ -1705,18 +1716,18 @@ mod tests {
     }
 
     #[test]
-    fn eloise_portable_import_copies_data_and_mods_without_touching_core_files() {
+    fn tequila_portable_import_copies_data_and_mods_without_touching_core_files() {
         let tmp = tempfile::tempdir().unwrap();
-        let old_teq = tmp.path().join("eloise-0.7.1");
+        let old_teq = tmp.path().join("tequila-0.8.1");
         let old_data = old_teq.join("data");
         let old_game = tmp.path().join("GameDir");
         fs::create_dir_all(&old_game).unwrap();
         fs::create_dir_all(&old_teq).unwrap();
-        fs::write(old_teq.join("eloise-portable.txt"), b"").unwrap();
-        fs::write(old_teq.join("eloise.exe"), b"OLD-CORE-EXE").unwrap();
+        fs::write(old_teq.join("tequila-portable.txt"), b"").unwrap();
+        fs::write(old_teq.join("tequila.exe"), b"OLD-CORE-EXE").unwrap();
         fs::write(old_teq.join("SDL3.dll"), b"OLD-SDL3").unwrap();
         fs::create_dir_all(old_teq.join("native")).unwrap();
-        fs::write(old_teq.join("native").join("eloise_native.dll"), b"OLD-NATIVE-DLL").unwrap();
+        fs::write(old_teq.join("native").join("tequila_native.dll"), b"OLD-NATIVE-DLL").unwrap();
         fs::create_dir_all(old_teq.join("mods")).unwrap();
         fs::write(old_teq.join("mods").join("trainer.asi"), b"TRAINER").unwrap();
         fs::create_dir_all(old_teq.join("native").join("mods")).unwrap();
@@ -1737,7 +1748,7 @@ mod tests {
         let old_cfg = Config {
             paths: Paths {
                 game_dir: old_game.clone(),
-                larp_exe: old_teq.join("eloise.exe"),
+                larp_exe: old_teq.join("tequila.exe"),
                 data_dir: old_data.clone(),
                 cache_dir: old_teq.join("cache"),
                 bindings: old_teq.join("bindings.ini"),
@@ -1819,6 +1830,7 @@ mod tests {
         assert_eq!(fs::read(new_teq.join("bindings.ini")).unwrap(), fs::read(old_teq.join("bindings.ini")).unwrap());
         // Core runtimes untouched!
         assert_eq!(fs::read(new_teq.join("eloise.exe")).unwrap(), b"NEW-CORE-EXE");
+        assert!(!new_teq.join("tequila.exe").exists() && !new_teq.join("native").join("tequila_native.dll").exists());
         assert_eq!(fs::read(new_teq.join("SDL3.dll")).unwrap(), b"NEW-SDL3");
         assert_eq!(fs::read(new_teq.join("native").join("eloise_native.dll")).unwrap(), b"NEW-NATIVE-DLL");
         // Identity preserved!

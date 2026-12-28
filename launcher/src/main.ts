@@ -7,7 +7,7 @@ import eloiseLogoUrl from './assets/eloise-logo.png'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
-import { LAUNCHER_LANGUAGES, getLanguagePreference, readLanguagePreference, setLanguage, watchDom } from './i18n'
+import { LAUNCHER_LANGUAGES, getLanguagePreference, readLanguagePreference, setLanguage, t, watchDom } from './i18n'
 import { initPicker } from './picker/picker'
 import { maxRtLoss } from './max-rt'
 import { askAboutMaxRt } from './max-rt-dialog'
@@ -994,7 +994,7 @@ function getPageTitleHtml(): string {
   if (gameRuns()) return 'Playing'
   if (process?.active && process.kind === 'shaders') return 'Preparing <b>shaders</b>'
   if (!ready) return 'Set up <b>ELOISE</b>'
-  return 'Ready to <b>play</b>'
+  return t('Ready to play').replace(/\S+$/, '<b>$&</b>')
 }
 
 function getTopbarSubtitle(): string {
@@ -1709,7 +1709,7 @@ function renderQuickGraphicsInner(): string {
       )}
       <div class="quick-item quick-item-engine">
         <div class="quick-copy">
-          <span class="quick-label">Eloise Engine Optimizations</span>
+          <span class="quick-label">Engine optimizations</span>
           <small class="quick-hint">Hybrid P/E-core scheduling · Zero-freeze RR · RAM PSO cache · Fat LTO AVX2</small>
         </div>
         <div class="quick-pair">
@@ -3039,7 +3039,7 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label-row">
-                <span class="setting-label">Import from Previous ELOISE</span>
+                <span class="setting-label">Import from Tequila / ELOISE</span>
               </div>
               <p class="setting-desc">Copy saves, mods, VISE plugins, settings, <code>bindings.ini</code>, and game paths/options from another ELOISE folder (copy-only, automatic backup, keeps core runtimes &amp; theme).</p>
             </div>
@@ -4877,7 +4877,7 @@ function renderEloiseMigration(): string {
 
   const sourceLine = p?.sourceDir
     ? esc(p.sourceDir)
-    : 'Pick your previous ELOISE install folder (or %APPDATA%\\app.eloise.launcher) to import.'
+    : 'Pick your previous Tequila / ELOISE install folder (or %APPDATA%\\app.eloise.launcher) to import.'
 
   const bodyHtml = !p
     ? `<div class="empty-state">Looking for a previous ELOISE profile…</div>`
@@ -4955,7 +4955,7 @@ function renderEloiseMigration(): string {
     <section class="runtimes-header-bar" id="eloise-migrate-section">
       <div class="runtimes-summary">
         <div class="runtimes-summary-top">
-          <span class="card-title">Import from Previous ELOISE</span>
+          <span class="card-title">Import from Tequila / ELOISE</span>
           ${statusPill}
         </div>
         <div class="runtimes-dir"><span class="runtimes-dir-text">${sourceLine}</span></div>
@@ -4965,7 +4965,7 @@ function renderEloiseMigration(): string {
         <button type="button" class="btn sm" data-action="eloise-browse"${eloiseImporting ? ' disabled' : ''}>${icons.folder}<span>Pick ELOISE folder</span></button>
       </div>
     </section>
-    <section class="card vk-migrate-card" aria-label="Import from Previous ELOISE">
+    <section class="card vk-migrate-card" aria-label="Import from Tequila / ELOISE">
       ${bodyHtml}
       ${feedbackHtml}
     </section>`
@@ -5494,7 +5494,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       if (tab === 'Setup') renderPane()
       break
     case 'eloise-browse': {
-      const chosen = await open({ title: 'Select your previous ELOISE folder (install folder or %APPDATA%\\app.eloise.launcher)', directory: true, multiple: false })
+      const chosen = await open({ title: 'Select your previous Tequila / ELOISE folder (install folder or %APPDATA%\\app.eloise.launcher)', directory: true, multiple: false })
       if (typeof chosen === 'string') {
         eloiseCustomDir = chosen
         eloisePreview = null

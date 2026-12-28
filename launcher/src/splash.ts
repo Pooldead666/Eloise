@@ -2,9 +2,8 @@
  * Opening film of the launcher, about three seconds.
  *
  * Solid chrome when the graphics card can draw it (logo3d.ts): it ends exactly
- * on the logo of the page. Where WebGL2 is missing, the same logo is written by
- * hand, one stroke after the other, with SVG masks over the flat picture. With
- * reduced motion the flat logo stays still and only fades.
+ * on the logo of the page. Where WebGL2 is missing, a slanted mask uncovers the
+ * flat picture from left to right, like a spray can. With reduced motion the flat logo stays still and only fades.
  *
  * Any click or key ends it from the very first millisecond. It is gone at once
  * when a game starts or when the window is hidden.
@@ -114,7 +113,7 @@ function open(host: HTMLElement, logoUrl: string, backdropUrl?: string): void {
 
   const write = (): void => {
     splash.dataset.mode = 'ink'
-    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}${handwriting(logoUrl)}`)
+    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}${spray(logoUrl)}`)
     timer = window.setTimeout(() => leave('is-leaving', 380), 2050)
   }
 
@@ -172,36 +171,18 @@ function scenery(backdropUrl?: string): string {
   return `<div class="teq-splash-backdrop"${picture}></div><div class="teq-splash-vignette"></div>`
 }
 
-/** Strokes in the order a hand writes them; each one uncovers its part of the picture. */
-const STROKES: readonly (readonly [name: string, width: number, path: string])[] = [
-  ['t-bar', 28, 'M 10 120 Q 106 82 208 58'],
-  ['t-stem', 26, 'M 110 92 Q 74 170 36 254'],
-  ['e', 28, 'M 108 168 Q 146 154 152 134 Q 154 118 134 128 Q 96 152 102 186 Q 108 206 146 184 L 170 164'],
-  ['q', 26, 'M 228 116 Q 204 108 182 142 Q 166 172 186 178 Q 208 172 242 108'],
-  ['q-stem', 16, 'M 244 106 Q 211 178 188 256'],
-  ['u', 28, 'M 280 98 L 258 152 Q 256 170 280 150 L 324 92 L 306 144 Q 308 158 342 126'],
-  ['i', 28, 'M 372 84 L 352 132 Q 356 148 394 114'],
-  ['l', 30, 'M 394 114 Q 424 62 448 16 L 400 124 Q 402 140 438 112'],
-  ['a', 28, 'M 490 68 Q 466 64 446 106 Q 440 126 462 118 L 498 76 L 488 114 Q 496 124 538 86'],
-  ['underline', 22, 'M 74 262 C 190 218 332 174 440 168 Q 484 168 484 206'],
-]
-
-function handwriting(logoUrl: string): string {
-  const strokes = STROKES.map(([name, width, path]) =>
-    `<path class="sig-stroke sig-${name}" d="${path}" stroke-width="${width}" pathLength="100" />`).join('')
+function spray(logoUrl: string): string {
   return `
     <div class="teq-splash-stage">
       <div class="teq-splash-glow" aria-hidden="true"></div>
       <svg class="teq-splash-svg" viewBox="0 0 560 276" role="img" aria-label="Eloise">
         <defs>
-          <mask id="teq-sig-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="276">
-            <rect width="560" height="276" fill="black" />
-            <g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">${strokes}</g>
-            <circle class="sig-i-dot" cx="386" cy="56" r="22" fill="white" />
-            <rect class="sig-final-fill" width="560" height="276" fill="white" />
+          <filter id="teq-spray-edge" x="-20%" width="140%"><feGaussianBlur stdDeviation="14 0" /></filter>
+          <mask id="teq-spray-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="276">
+            <path class="teq-spray" d="M -900 0 H 0 L -70 276 H -900 Z" fill="white" filter="url(#teq-spray-edge)" />
           </mask>
         </defs>
-        <image href="${logoUrl}" width="560" height="276" mask="url(#teq-sig-mask)" />
+        <image href="${logoUrl}" width="560" height="276" mask="url(#teq-spray-mask)" />
       </svg>
     </div>`
 }

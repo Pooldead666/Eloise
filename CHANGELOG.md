@@ -1,4 +1,6 @@
-# Changelog — Tequila
+# Changelog — Eloise and Tequila
+
+Eloise has no version numbers of its own yet: what it adds to Tequila v0.8.0 is listed in [README.md](README.md), and each change is a commit of its own after `v0.8.0`. What follows is Tequila's changelog.
 
 ## v0.8.0 (2026-12-28) — Smoother native version, Marketplace, new picture options, sound settings and settings search
 

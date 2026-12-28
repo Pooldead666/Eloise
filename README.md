@@ -1,135 +1,85 @@
-# Tequila
+# Eloise
 
-**[💬 Join Tequila on Fluxer](https://fluxer.gg/bRXXJq3X)** · **[☕ Support on Buy Me a Coffee](https://buymeacoffee.com/recompdev)**
+**GTA VI (Xbox Series build) on a Windows PC: [Tequila v0.8.0](https://github.com/recompdev/tequila/tree/v0.8.0) with more of the game's own faults fixed.**
 
-**Tequila v0.8.0** is a Windows D3D12 compatibility runtime with its own desktop launcher, focused on clean visuals, smooth frame pacing, and stability on NVIDIA RTX GPUs (8 GB to 16 GB+) and modern multi-core CPUs.
+*[En français plus bas](#en-français).*
 
-> **GPU support: NVIDIA RTX recommended.** AMD Radeon and Intel Arc are supported since v0.8 as **early support**: it does not work on every card yet.
+Eloise is a personal build of **Tequila** by recompdev and its contributors. Nearly everything here is their work: this repository keeps their whole history and adds a layer of fixes gathered from the other open projects around the game. If you are looking for the main project, its launcher, its releases and its community, go to **[recompdev/tequila](https://github.com/recompdev/tequila)**.
 
-> **Free and open-source, GPL-3.0-or-later** ([LICENSE](LICENSE)). Tequila builds on earlier open-source projects: where the code comes from and who made what is in [ATTRIBUTION.md](ATTRIBUTION.md).  
-> **No game files, copyrighted assets, or proprietary NVIDIA/AMD/Intel runtime DLLs are distributed in this repository or its releases.**
+- **Source code only.** No game file, no NVIDIA, AMD, Intel or Microsoft library and no ready-made program is distributed here. You need your own copy of the game.
+- **The native version** is what Eloise is about. The Classic version is Tequila's, as it is.
+- **Free software**, GPL-3.0-or-later ([LICENSE](LICENSE)). Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-## Community & Support
+## What Eloise adds to Tequila v0.8.0
 
-- **Chat, updates & support:** [Tequila on Fluxer](https://fluxer.gg/bRXXJq3X)
-- **Support development:** [Buy Me a Coffee](https://buymeacoffee.com/recompdev)
+**Picture**
 
----
+| What | Switch |
+| --- | --- |
+| The sun's shadows seen in reflections: smooth edges, no squares | `LARP_HIT_SUN_BIAS`, `LARP_HIT_SUN_SMOOTH` |
+| Walls seen in reflections are no longer black where no light probe sees them (in most of the programs that draw them) | `LARP_HIT_PROBES` |
+| Glass seen from under water shows what is behind it instead of black | `LARP_UNDERWATER_GLASS` |
+| Photos taken with the phone have no white veil above 30 FPS | `LARP_PHOTO_FLASH` |
+| Things nearby keep their full detail from one frame to the next | `LARP_CULL_AREA` |
+| With Max Ray Tracing, rough, small and thin things keep the engine's own reflections, without grain | `LARP_RR_RAW_ROUGH`, `LARP_RR_RAW_ALIKE` |
 
-## What's New in v0.8
+**Smoothness**
 
-- **Smoother native version:** more is compiled before play, textures arrive sooner, and frame times are steadier.
-- **Marketplace:** add your own mod sources, then browse, install and update mods in the launcher. It comes without any source.
-- **Search settings** over all tabs with Ctrl+K, and a **Sound** page for the native version.
-- **Sharp Sun & Night Shadows** by Peacerabbit, off by default.
-- **RenoDX HDR** next to HDR10, a **Yellow filter** for the game's warm tint, and four levels for DLSS 5 neural rendering.
-- **Steadier indirect light** and **ray-traced reflections that reach farther** in the native version.
-- **Ray Reconstruction: Off, On or Force on,** in the launcher and in the game.
-- **More mods in the native version,** such as Homestead, TrueKeys and GameInput mods.
-- **Report a problem:** one click makes an anonymized .zip for a bug report. Nothing is sent on its own.
-- **A start that fails says why,** and a new folder plays without a visit to Runtimes.
-- **Coming from v0.7?** Your prepared shaders are used again.
+| What | Switch |
+| --- | --- |
+| Aiming brings in no extra ring of objects | `LARP_AIM_MARGIN` |
+| The 1% lows shown by the overlay count the frames in play again | |
 
-## What's New in v0.7
+**Fewer crashes and freezes**
 
-No shader rebuild: your shader cache is kept.
+| What | Switch |
+| --- | --- |
+| Room for 3,000 objects of the world in full detail and 60,000 things by name (1,500 and 40,000 before) | `LARP_OBJECT_ROOM` |
+| A script that reads or writes something that is gone goes on | `LARP_SCRIPT_NULL` |
+| Pools of jobs, events and locks, and the scene's queue, have places to spare | `LARP_ASYNC_JOB_POOL`, `LARP_EVENT_POOL`, `LARP_SCENE_QUEUE` |
+| Tasks, the world's entries and pairs of colliding objects stay while another thread still reads them | `LARP_TASK_DELETE_SYNC`, `LARP_WORLD_CLEAR_SYNC`, `LARP_CCD_PAIRS` |
+| Vehicles after a long pause; legs, hair, clothes and parts that break off | `LARP_VEHICLE_LOD_LIST`, `LARP_LEG_IK_BOUND`, `LARP_SECMO_COLLIDERS`, `LARP_BONE_LOOKUP` |
+| Interiors that are only half made, uploads before their memory, the end of a session | `LARP_INTERIOR_BOUNDS`, `LARP_EARLY_UPLOAD`, `LARP_SCRIPT_SHUTDOWN` |
+| Four ends of the game: as it starts, on the title screen, after slow frames and in scripts | `LARP_TITLE_BREAKS`, `LARP_KIND_LOOKUP_GUARD`, `LARP_SCRIPT_GUARD` |
+| Twice the room for the textures' sets; F10 with an empty text; memory given back beside pinned pages; empty views that can be written | |
 
-- **v0.7.2:** trophies with a page of their own in the launcher, black shadows fixed in Series S mode, sharp roads and walls at flat angles, a new Mods page, and Prepare Shaders for the native version.
-- **Native PC version (experimental, off by default):** made on your PC from your own copy of the game. See [The Native Version](#the-native-version-optional).
-- **Textures arrive faster,** with a limit per frame so that they do not cause hitches.
-- **FPS caps above 60 without Frame Generation:** 80, 100, 120, 144 and 240.
-- **New launcher:** redesigned in its four themes, with a 3D chrome intro and nothing running behind the game.
-- **Smoother Frame Generation 3× and 4×** on RTX 40.
-- **Mods load once the game is ready,** and the icons on the ultrawide pause map are no longer stretched.
-- **Shader progress** shows its speed and the time left.
+Every fix is **on** by default. Set its switch to `0` before starting to turn it off (`LARP_RR_RAW_ROUGH` wants `off`); a change of the first two rows makes the shader pack anew, which takes about ten minutes. What changes the engine first compares the bytes it relies on with the game's program (1.0.2.1) and stays out if they differ.
 
-## What's New in v0.6.0
+## What was checked, and what was not
 
-Shaders are rebuilt once. If you use a preset, press it again once.
+- Every change of the engine was laid on a copy of the game's real program, together with all the others: they fit.
+- The 664 shader programs changed for the reflections were translated and passed Microsoft's validator.
+- Of the 3,000 or so tests of the crates concerned, one fails, and it fails the same way in Tequila v0.8.0 on this PC: the NVIDIA driver writes a new random number into each pipeline it saves, and the test expects the same bytes twice.
+- **Little play so far.** An earlier build on Tequila v0.7.2, with about two thirds of these fixes, was played for a few minutes, without a crash. What was added since has not been seen in the game yet.
+- **One PC only:** Ryzen 7 5800X3D, GeForce RTX 5070 Ti, Windows 11, 3440×1440 HDR. AMD and Intel graphics cards were not tried.
 
-- **Max Ray Tracing:** sharper ray traced reflections with DLSS Ray Reconstruction (Beer RR by larp-more-better). The **PS5 Pro** preset turns it on for cards with 12 GB or more.
-- **Smoother:** fewer stutters, none after the pause menu and black screens, less input lag with Frame Generation 2x, less work for the graphics card, less video memory, faster loading.
-- **Intel P+E processors:** better performance in busy scenes with the "Intel P+E cores" profile.
-- **Picture:** draw distance now moves objects too, steadier shadows from the sun and from lamps, and a cleaner interface with Frame Generation.
-- **DualSense:** PS5 haptics and the controller's speaker over USB and Bluetooth; lights of GameSir and other RGB controllers.
-- **Photo Mode pictures** saved to your Pictures folder, and **Discord Rich Presence** (can be turned off).
-- **F9 alerts** only when something is really wrong, and F11 dismisses them.
+## Building it
 
-## What's New in v0.5.2
-
-Hotfix, no shader rebuild: your shader cache is kept.
-
-- **Less grain on shadows** on and around characters (street lamps, car lights and other local lights).
-- **Less lighting, car and texture flicker** with Frame Generation or when VRAM is full (notably on 8 GB cards).
-- **Phone selfie preview** no longer stays black.
-- **Fewer streaming freezes** and less RAM growth in long sessions.
-- **No more missing ground** when VRAM runs out.
-- **Correct VRAM figures** in the F9 overlay.
-
-## What's New in v0.5.0
-
-- **Smoother:** fewer frame hitches (deferred list translation off by default), distant building lights and road textures stream in on time, and the driver shader cache is trimmed while RAM is tight.
-- **Cleaner launcher:** new launcher and in-game overlay design, Unbounded display type, no outlines, new F9 frame-time graph, new background art. F10 now works with the mouse.
-- **Launcher in 14 languages:** pick one in Appearance → Language, or leave it on Auto.
-- **Share settings:** export your graphics and launch options to a file and import a friend's; PS5 Pro preset beside Series S / X.
-- **Visual fixes:** black squares in the sky and with DLSS below Native, flickering textures on RTX 50, moving light on foliage at night, weather stuck on one cycle.
-- **Stability & frame generation:** gym crash/hang fixed, scope/binocular FPS drop fixed, XeSS Frame Generation with proper pacing, DLSS 5 no longer paused by the phone, overlay windows no longer taken for the game window.
-- **Lighter on the CPU:** Intel CPUs no longer take thousands of exceptions a second on a console instruction, per-block global table lock, Reflex pacing that follows CPU load, faster audio, V-Cache CCD pinning on dual-CCD Ryzen.
-- **Memory:** less VRAM used on 8 and 12 GB cards, smaller RT slabs under 10 GB, idle DLSS/RR/FG buffers released, about thirty shaders tuned.
-
-Full release history: [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Recommended Hardware
-
-| Component | Entry (8–10 GB VRAM) | Recommended (12 GB VRAM) | High-End (16 GB+ VRAM) |
-|---|---|---|---|
-| **GPU** (NVIDIA RTX only) | RTX 20/30/40/50 with 8–10 GB | RTX 4070 / 4070 SUPER / 5070 | RTX 4080 / 4090 / 5070 Ti+ |
-| **CPU** | 6C/12T with AVX2 (`x86-64-v3`) | 8C/16T (Ryzen X3D or Intel Hybrid) | 8C–16C X3D / Intel 13th–14th Gen |
-| **RAM** | 16 GB *(disable pipeline RAM retention if tight)* | 32 GB | 32 GB+ |
-| **Storage** | SSD / NVMe SSD | NVMe SSD | PCIe 4.0 NVMe SSD |
-| **OS** | Windows 10/11 64-bit | Windows 11 64-bit, HAGS + VRR | Windows 11 64-bit, HAGS + VRR |
-
----
-
-## Quick Start & Updating
-
-- **Updating from an earlier Tequila release:** open **`tequila-launcher.exe`** and click the version button at the top right for a 1-click update, or extract **`tequila-win64.zip`** into a fresh folder. Your saves and `settings.ini` are preserved.
-- **Fresh install:** download **`tequila-win64.zip`** from **Releases**, extract it, run **`tequila-launcher.exe`**, select your game folder, and install the official runtimes from the **Runtimes** tab.
-- **First launch:** shaders are compiled once on a fresh install; later launches are fast. Updating from 0.6.0 keeps them.
-- **Mods & advanced tuning:** see [docs/mods.md](docs/mods.md), [docs/frame-warp.md](docs/frame-warp.md), and [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
-
----
-
-## The Native Version (optional)
-
-Tequila can also run the game as a Windows program of its own, made on your PC from your own copy of the game. The classic version stays the default, and it starts by itself whenever the native one cannot.
-
-- **Turn it on:** launcher → **Play** → **Experimental: Native PC renderer** (off by default). Saves, `settings.ini`, key bindings and mods are the same for both.
-- **The first start prepares the game once.** The **Play** tab shows both steps and the time left:
-  1. *Converting the game's shaders*, about 10 minutes on a fast processor.
-  2. *Building pipelines*, a few minutes up to half an hour. **Play now** starts the game and leaves the rest for after you close it.
-- **You can stop at any time** with **Cancel**. What is made is kept, and the next start goes on from there. Later starts have nothing to prepare.
-- **After an update** the shaders are converted again only if the new Tequila makes them differently. **Play now** uses the old ones for that session.
-- **Space:** 7.5 GB free on the drive with Tequila for the first start, of which about 1.5 GB stay in use, and up to 3 GB for pipelines in the cache folder.
-- **Where it is:** everything lies in the `native` folder beside `tequila.exe`. Nothing is written to the game's folder. `native\render.pack` and `native\tequila.exe` are made from your game: do not share them.
-- **Options without effect there:** Kept mips, Texture streaming policy, LOD fade variants, Rain streak barrier fix, Shader Preparation and Lazy Pipeline Compilation belong to parts only the classic version has. The launcher says so at each of them.
-- **If it does not start,** the reason is in the launcher's **Console**; its log is `tequila-native.log` behind **Open Logs Folder** there.
-
-The native version comes from Hustler, Darner and LarpSandwich Native; see [ATTRIBUTION.md](ATTRIBUTION.md).
-
----
-
-## Building from Source (Windows x64)
-
-Requirements: Rust toolchain (`x86_64-pc-windows-msvc`), LLVM/Clang, Windows SDK, `dxc.exe`, and Node.js 22+ (for the launcher frontend).
+The same as Tequila: Rust (the version in `rust-toolchain.toml`), the Windows SDK for DXC, Node and pnpm for the launcher, and Microsoft's `D3D12Core.dll` of the Agility SDK 1.620.2.
 
 ```powershell
-$env:TEQUILA_BUILD_ID = "0.8.0"
-$env:RUSTFLAGS = "-C target-cpu=x86-64-v3 -C lto=fat -C codegen-units=1"
-cargo build --release --locked -p larp --bin tequila
+.\scripts\build-release.ps1 -Lto thin -SkipInstaller -D3D12Core C:\path\to\D3D12Core.dll
 ```
-portwatch-verify-rdcogir2tawp
 
-The compiled engine binary is output to `target\release\tequila.exe`. It has the classic version alone; `scripts\build-release.ps1` builds the whole package with the native version (`native/`, a workspace of its own).
+The script is Tequila's and was not run for Eloise. What was built here is the native version without the launcher: the script's `cargo build` steps for `native` and for `larp` with `--features native-pack`.
+
+`scripts\get-runtimes.ps1` fetches the runtimes from their makers. The rest of the documentation is Tequila's: [its README](https://github.com/recompdev/tequila/blob/v0.8.0/README.md) and [`docs/`](docs).
+
+## Thanks
+
+To **recompdev**, **Xmarc** and everyone in Tequila; to **Sebastiannnnnnnnnnnnnnnn** (#177, #182, #183), **ardu01** (#163) and **Elinchi** (#132) for proposals that wait at Tequila; and to the people of **PengVIn**, **Darner**, **Vodka Continued**, **mythical-larp** and **VIne-xmem**, who found most of these faults first.
+
+Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
+
+---
+
+## En français
+
+**Eloise**, c'est [Tequila v0.8.0](https://github.com/recompdev/tequila) pour jouer à GTA VI (version Xbox Series) sur PC, avec une couche de corrections en plus, reprises des autres projets libres autour du jeu.
+
+- Presque tout le travail est celui de Tequila et de ses contributeurs. Pour le projet principal, son lanceur et sa communauté : [recompdev/tequila](https://github.com/recompdev/tequila).
+- **Code source uniquement** : aucun fichier du jeu, aucune bibliothèque NVIDIA ou Microsoft, aucun programme prêt à lancer. Il faut ta propre copie du jeu.
+- **Image** : ombres nettes et murs éclairés dans les reflets, vitres correctes vues sous l'eau, photos du téléphone sans voile blanc, détails proches stables.
+- **Stabilité** : une vingtaine de causes connues de plantage ou de blocage évitées, et deux fois plus de place pour les objets du monde.
+- Chaque correction a son interrupteur (tableaux plus haut) : `0` pour l'éteindre.
+- **Encore peu joué**, et sur **un seul PC** (5800X3D, RTX 5070 Ti) : deux parties de quelques minutes sur la version précédente, sans plantage. Les dernières corrections n'ont pas encore été vues en jeu.

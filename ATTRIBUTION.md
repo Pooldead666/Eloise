@@ -1,5 +1,16 @@
 # Third-Party & Upstream Attribution
 
+## Eloise
+
+**Eloise** (`Pooldead666/Eloise`, GPL-3.0-or-later) is a modified version of **Tequila v0.8.0** by **recompdev**, **Xmarc** and its contributors, changed since 2026-12-28. Everything below this section is Tequila's own list and holds for Eloise as well. What Eloise adds comes from:
+
+- **Proposals that wait at Tequila:** **Sebastiannnnnnnnnnnnnnnn** (#177: pages given back beside pinned ones; #182: F10 with an empty text; #183: empty views that can be written), **ardu01** (#163: rough, small and thin things with Max Ray Tracing), **Elinchi** (#132: the 1% lows). Their commits are kept with their names.
+- **PengVIn** 0.3.3 (`868b0c8`, Radicle `rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`, GPL-3.0-or-later): the seventeen fixes of `native/crates/tequila-pc/src/engine/pengvin/`, the sun's shadows in reflections (`crates/larp-shader/src/hit_sun.rs`) and the light of the hits no probe sees (`crates/larp-shader/src/hit_probes.rs`). PengVIn names **mythical-larp** and **VIne-xmem** as the origin of `interior_bounds.rs` and `early_upload.rs`.
+- **Darner** by TrustNo1 (`git.gtahub.st/TrustNo1/Darner`, GPL-3.0-or-later): room for the world's objects (`object_room.rs`, `b20897c7`, `bc59b57d`), fields of objects that are not there (`script_null.rs`, `07804768`), and the origin of two of the guards below (`94172d25ee`, `973d06ffa8`, `e9f9f3601c`).
+- **Vodka Continued** 1.1.3 (GPL-3.0-or-later), by **Sanjxz** (`2bfc2617`), **hombx** (`38f85f85`) and **ClemEsBot1** (`fcfc2c5f`): the four ends of the title in `title_breaks.rs`, `script_list.rs`, `kind_lookup_guard.rs` and `guards.rs`, and the room for the textures' sets (`texture_sets.rs`).
+
+## Tequila
+
 Tequila is free and open-source software distributed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)).
 In addition to Tequila's own development (**recompdev**, **Xmarc**), Tequila builds upon and adapts code and fixes from the following upstream open-source projects and community contributors:
 

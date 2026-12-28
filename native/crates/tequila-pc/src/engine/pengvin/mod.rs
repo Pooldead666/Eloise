@@ -7,12 +7,17 @@ mod aim_margin;
 mod async_job_pool;
 mod ccd_pair_lookup;
 mod cull_area;
+mod early_upload;
 mod event_pool;
+mod interior_bounds;
 mod leg_ik_bound;
+mod photo_flash;
 mod scene_pool;
+mod script_shutdown_gc;
 mod secmo_colliders;
 mod skeleton_bone_lookup;
 mod task_delete_sync;
+mod underwater_glass;
 mod vehicle_lod_distances;
 mod world_clear_sync;
 
@@ -31,6 +36,12 @@ pub(super) unsafe fn install(build: &str, base: usize) {
         }
         if on("LARP_CULL_AREA") {
             cull_area::apply(base, size);
+        }
+        if on("LARP_UNDERWATER_GLASS") {
+            underwater_glass::apply(base, size);
+        }
+        if on("LARP_PHOTO_FLASH") {
+            photo_flash::apply(base, size);
         }
         // What ends the game.
         if on("LARP_ASYNC_JOB_POOL") {
@@ -62,6 +73,15 @@ pub(super) unsafe fn install(build: &str, base: usize) {
         }
         if on("LARP_BONE_LOOKUP") {
             skeleton_bone_lookup::install(base, size);
+        }
+        if on("LARP_INTERIOR_BOUNDS") {
+            interior_bounds::install(base, size);
+        }
+        if on("LARP_EARLY_UPLOAD") {
+            early_upload::install(base, size);
+        }
+        if on("LARP_SCRIPT_SHUTDOWN") {
+            script_shutdown_gc::install(base, size);
         }
     }
 }

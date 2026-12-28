@@ -165,6 +165,12 @@ These Native changes are enabled by default. Set a switch to `0` before launch t
 | `LARP_SECMO_COLLIDERS` | The tables for hair and clothes are built again when what they point to has moved. From PengVIn. |
 | `LARP_CCD_PAIRS` | A pair of colliding objects may go away while the list is read. From PengVIn. |
 | `LARP_BONE_LOOKUP` | What hangs on a part that breaks off is looked up only among the bones that are there. From PengVIn. |
+| `LARP_UNDERWATER_GLASS` | Glass seen from under water shows what is behind it instead of black. From PengVIn. |
+| `LARP_PHOTO_FLASH` | The phone's photo is taken once its flash has faded, at any frame rate: above 30 FPS photos kept a white veil. From PengVIn. |
+| `LARP_INTERIOR_BOUNDS` | An interior that is only half made has bounds that contain nothing instead of ending the game. From PengVIn. |
+| `LARP_EARLY_UPLOAD` | The loading screen uploads nothing before the memory for it is made. From PengVIn. |
+| `LARP_SCRIPT_SHUTDOWN` | As a session ends (another save, for example), what scripts still wait for is let go before their memory is. From PengVIn. |
+| `LARP_OBJECT_ROOM` | Room for 3,000 objects of the world in full detail and 60,000 things by name instead of 1,500 and 40,000, which have no check in the original. From Darner. |
 | `LARP_LOADING_FPS` | Limit loading and front-end screens to 60 FPS. Use 1 to 1000 to choose a limit or 0 to disable it. Gameplay, the pause menu, benchmarks and scripted runs retain their own pacing. |
 
 ## The trainer

@@ -147,6 +147,13 @@ const CHANGED: &[(usize, &str)] = &[
     (0x051C_3608, "a list of colliding pairs, the last place"),
     (0x0131_A8B8, "a bone of a part broken off"),
     (0x0131_A930, "a bone of a part broken off, the last place"),
+    (0x05BB_10E0, "room for the world's objects"),
+    (0x05DC_1020, "room for things by name"),
+    (0x0020_5046, "glass under water"),
+    (0x017C_1B25, "the phone's photo"),
+    (0x050E_7329, "an interior without bounds"),
+    (0x04E3_10F0, "an upload before its memory"),
+    (0x029D_FB69, "the scripts' last clean-up"),
 ];
 
 #[test]

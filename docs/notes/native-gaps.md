@@ -314,6 +314,7 @@ Same: `crates/larp-shader` makes the pack too (`crates/larp-pack`), with the sam
 * `larp-shader/emit/sites/derive.rs`: SITES_DERIVE_ALL_OUTPUTS SITES_DERIVE_DUMP SITES_DERIVE_DUMP_AFTER SITES_DERIVE_WHY SITES_WRITE_LISTED
 * `larp-shader/emit/sites/local.rs`: SITES_LOCAL SITES_WRITE TEST_LOCAL_SITES
 * `larp-shader/emit/tile_balance.rs`: TILE_BALANCE_CLAMP
+* `larp-shader/hit_probes.rs`: HIT_PROBES (light for the hits of reflections that no light probe sees, black in the original. On unless 0; the pack is made anew when it changes)
 * `larp-shader/hit_sun.rs`: HIT_SUN_BIAS HIT_SUN_SMOOTH (what a reflection shows of the sun's shadows: a wider bias, and four lookups for one. On unless 0; the pack is made anew when one changes)
 * `larp-shader/lib.rs`: PAIRED_SHADOWS PROMOTED_CBV_SHIFT
 * `larp-shader/tests/sort_ray_tiles.rs`: TEST_LDS_RACE_DIR

@@ -27,7 +27,7 @@ const SMOOTH: &str = "LARP_HIT_SUN_SMOOTH";
 
 /// Offset of the most the sloped bias may be, for the four maps, as the second word of an `s_buffer_load`.
 const CAPS: u32 = 0xfa00_0130;
-/// The programs that shade a hit look the sun up this often, and no other does.
+/// The programs that shade a hit look the sun up this often.
 const LOOKUPS: usize = 3;
 /// The one of them for what a reflection shows.
 const REFLECTED: usize = 1;
@@ -37,7 +37,7 @@ const QUARTER: u32 = 0x3e80_0000;
 const MORE: f32 = 1.25;
 const SIGN: u32 = 1 << 31;
 
-fn on(name: &str) -> bool {
+pub(crate) fn on(name: &str) -> bool {
     match std::env::var(name).ok().as_deref().map(str::trim) {
         Some(s) => !(s == "0" || s.eq_ignore_ascii_case("off") || s.eq_ignore_ascii_case("false")),
         None => true,
@@ -123,8 +123,17 @@ fn takes_farthest(i: &Instruction, wave64: bool) -> bool {
         && matches!(i.fields(wave64), Fields::Valu(v) if v.src.first() == Some(&EIGHT) && v.src.get(1).copied().and_then(vgpr) == v.dst.and_then(vgpr))
 }
 
+fn may_shade(code: &[u8]) -> bool {
+    code.as_chunks::<4>().0.iter().filter(|w| **w == CAPS.to_le_bytes()).count() >= LOOKUPS
+}
+
+/// Whether this is a program of 32 lanes that shades a hit.
+pub(crate) fn shades_a_hit(code: &[u8]) -> bool {
+    may_shade(code) && crate::gfx10::decode(code).is_ok_and(|list| lookups(&list, false).is_some())
+}
+
 fn patch(stage: HwStage, wave64: bool, vgprs: u16, code: &mut Vec<u8>, bias: bool, smooth: bool) -> bool {
-    if stage != HwStage::Cs || wave64 || code.as_chunks::<4>().0.iter().filter(|w| **w == CAPS.to_le_bytes()).count() < LOOKUPS {
+    if stage != HwStage::Cs || wave64 || !may_shade(code) {
         return false;
     }
     let Ok(list) = crate::gfx10::decode(code) else { return false };

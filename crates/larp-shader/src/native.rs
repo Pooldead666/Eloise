@@ -176,6 +176,7 @@ impl NativeProgram {
         let mut code = self.code.clone();
         crate::emit::by_hash::replace_code(&mut code);
         crate::tile_alloc::patch_on(self.stage, self.wave64, &mut code);
+        crate::hit_probes::patch_on(self.stage, self.wave64, &mut code);
         crate::hit_sun::patch_on(self.stage, self.wave64, self.vgprs, &mut code);
         if let StageIo::Ps { patches, .. } = &self.io {
             for p in patches {

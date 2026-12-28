@@ -2257,7 +2257,7 @@ function renderDlssRuntimeCallouts(): string {
   const gpu = hardware?.gpu ?? ''
   const features = [
     { enabled: settingValue('frame_warp') === 'on', id: 'dlss-latewarp', label: 'Reflex 2 Frame Warp' },
-    { enabled: nr && /RTX\s*50\d\d/i.test(gpu), id: 'dlss-nr', label: 'signed DLSS 5 Neural Rendering' },
+    { enabled: wantsSignedDlss5(), id: 'dlss-nr', label: 'signed DLSS 5 Neural Rendering' },
     { enabled: nr && /RTX\s*[234]0\d\d/i.test(gpu), id: 'dlss-nr-compat', label: 'unsigned openNR for DLSS 5' },
     { enabled: wantsXess, id: 'xess', label: 'Intel XeSS 3.0.2' },
     { enabled: dlssAvailable && isRayReconstructionOn(settingValue('ray_reconstruction')), id: 'dlss-rr', label: 'DLSS Ray Reconstruction' },
@@ -3275,9 +3275,16 @@ function renderRuntimeBadgeHtml(status: string): string {
   return `<span class="dot hollow"></span><span>Missing</span>`
 }
 
-// Both NR variants are explicit installs. A missing optional package is normal.
+// NVIDIA's own DLSS 5 file goes with the rest where the settings ask for it. The unsigned one for
+// older cards stays an explicit install, and so does Frame Warp, whose download is gone.
+function wantsSignedDlss5(): boolean {
+  return settingValue('neural_rendering') === 'on' && /RTX\s*50\d\d/i.test(hardware?.gpu ?? '')
+}
+
 function standardRuntimes(): Package[] {
-  return packages.filter(pkg => pkg.id !== 'dlss-nr' && pkg.id !== 'dlss-nr-compat')
+  return packages.filter(pkg => pkg.id === 'dlss-nr'
+    ? wantsSignedDlss5()
+    : pkg.id !== 'dlss-nr-compat' && pkg.id !== 'dlss-latewarp')
 }
 
 function renderRuntimes(): string {
@@ -4204,6 +4211,9 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
       act === 'import'
         ? await invoke<Package[]>('import_runtime', { larpExe, id, files })
         : await invoke<Package[]>('install_runtimes', { larpExe, id: act === 'all' ? null : act })
+    if (act === 'all' && wantsSignedDlss5()) {
+      packages = await invoke<Package[]>('install_runtimes', { larpExe, id: 'dlss-nr' })
+    }
     runtimesChecked = true
     setNotice(act === 'import' ? 'Verified and imported runtime files.' : 'Runtime installation complete.')
   } catch (error) {

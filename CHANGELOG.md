@@ -8,6 +8,7 @@ Eloise grew out of Tequila v0.8.1 and now has its own name, launcher, settings a
 - **DLSS 5 in percent, while you play:** the F10 menu has four sliders for it (the whole effect, fine detail, light and dark, skin), and the picture follows at once.
 - **Our settings from the start:** a new player on a card of the 12 GB class or above starts with the settings Eloise is played with (the PS5 Pro picture with DLSS 5, two pictures shown for each one drawn), fitted to the card, the screen and the processor. The launcher's **Eloise** button puts everything above the console instead. See [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
 - **The PS5 Pro button turns DLSS 5 on** (NVIDIA cards of 10 GB or more). It used to turn it off.
+- **"Install all" brings DLSS 5 along** on RTX 50 cards, when the settings ask for it. It leaves Frame Warp out: the place it was downloaded from is gone.
 - **The native version is the default.** The classic one still starts where the native one cannot.
 - **Black, pink and blue:** own lettering, icon, opening film and backdrops, in the launcher and in the menus of the game.
 - **Import from Tequila:** the launcher takes over saves, settings and mods from a Tequila folder, and leaves that folder as it was.

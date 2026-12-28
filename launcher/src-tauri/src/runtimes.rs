@@ -673,8 +673,10 @@ fn install_one(
     commit(&dir, staged)
 }
 
+/// What "install all" takes by itself. The page adds DLSS 5 where the card and the settings want it;
+/// Frame Warp is left out, as its only source was taken down.
 fn bulk_packages() -> impl Iterator<Item = &'static Package> {
-    PACKAGES.iter().filter(|p| !p.is_nr())
+    PACKAGES.iter().filter(|p| !p.is_nr() && p.id != "dlss-latewarp")
 }
 
 pub fn install(app: &AppHandle, root: &Path, id: Option<&str>) -> Result<()> {
@@ -755,7 +757,7 @@ mod tests {
         assert_eq!(member.name, "nvngx_latewarp.dll");
         assert_eq!(member.size_limit(), MAX_MEMBER);
         assert_eq!(package.download_limit(), MAX_DOWNLOAD);
-        assert!(bulk_packages().any(|p| p.id == package.id));
+        assert!(!bulk_packages().any(|p| p.id == package.id));
         let temp = tempfile::tempdir().unwrap();
         assert!(stage(&b"invalid"[..], temp.path(), member).is_err());
         assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 0);

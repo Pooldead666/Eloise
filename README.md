@@ -21,6 +21,7 @@ Eloise is a personal build of **Tequila** by recompdev and its contributors. Nea
 | Glass seen from under water shows what is behind it instead of black | `LARP_UNDERWATER_GLASS` |
 | Photos taken with the phone have no white veil above 30 FPS | `LARP_PHOTO_FLASH` |
 | Things nearby keep their full detail from one frame to the next | `LARP_CULL_AREA` |
+| What is drawn for the first time (a tree that begins to fade, for example) is there at once, not a frame or a few later | `LARP_PIPELINE_NOW` |
 | With Max Ray Tracing, rough, small and thin things keep the engine's own reflections, without grain | `LARP_RR_RAW_ROUGH`, `LARP_RR_RAW_ALIKE` |
 
 **Smoothness**
@@ -39,7 +40,9 @@ Eloise is a personal build of **Tequila** by recompdev and its contributors. Nea
 | Pools of jobs, events and locks, and the scene's queue, have places to spare | `LARP_ASYNC_JOB_POOL`, `LARP_EVENT_POOL`, `LARP_SCENE_QUEUE` |
 | Tasks, the world's entries and pairs of colliding objects stay while another thread still reads them | `LARP_TASK_DELETE_SYNC`, `LARP_WORLD_CLEAR_SYNC`, `LARP_CCD_PAIRS` |
 | Vehicles after a long pause; legs, hair, clothes and parts that break off | `LARP_VEHICLE_LOD_LIST`, `LARP_LEG_IK_BOUND`, `LARP_SECMO_COLLIDERS`, `LARP_BONE_LOOKUP` |
-| Interiors that are only half made, uploads before their memory, the end of a session | `LARP_INTERIOR_BOUNDS`, `LARP_EARLY_UPLOAD`, `LARP_SCRIPT_SHUTDOWN` |
+| Interiors, people and things that are only half made or half gone | `LARP_INTERIOR_BOUNDS`, `LARP_ENTITY_COMPONENTS` |
+| Menu pages that moved to another screen | `LARP_PAGE_TRANSITIONS` |
+| Uploads before their memory, the end of a session | `LARP_EARLY_UPLOAD`, `LARP_SCRIPT_SHUTDOWN` |
 | Four ends of the game: as it starts, on the title screen, after slow frames and in scripts | `LARP_TITLE_BREAKS`, `LARP_KIND_LOOKUP_GUARD`, `LARP_SCRIPT_GUARD` |
 | Twice the room for the textures' sets; F10 with an empty text; memory given back beside pinned pages; empty views that can be written | |
 
@@ -49,7 +52,7 @@ Every fix is **on** by default. Set its switch to `0` before starting to turn it
 
 - Every change of the engine was laid on a copy of the game's real program, together with all the others: they fit.
 - The 664 shader programs changed for the reflections were translated and passed Microsoft's validator.
-- Of the 3,000 or so tests of the crates concerned, one fails, and it fails the same way in Tequila v0.8.0 on this PC: the NVIDIA driver writes a new random number into each pipeline it saves, and the test expects the same bytes twice.
+- The 6,800 or so tests of the crates concerned pass, but for one that fails on some runs. It fails the same way in Tequila v0.8.0 on this PC: the NVIDIA driver writes a new random number into each pipeline it saves, and the test expects the same bytes twice.
 - **Little play so far.** An earlier build on Tequila v0.7.2, with about two thirds of these fixes, was played for a few minutes, without a crash. What was added since has not been seen in the game yet.
 - **One PC only:** Ryzen 7 5800X3D, GeForce RTX 5070 Ti, Windows 11, 3440×1440 HDR. AMD and Intel graphics cards were not tried.
 
@@ -79,7 +82,7 @@ Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 
 - Presque tout le travail est celui de Tequila et de ses contributeurs. Pour le projet principal, son lanceur et sa communauté : [recompdev/tequila](https://github.com/recompdev/tequila).
 - **Code source uniquement** : aucun fichier du jeu, aucune bibliothèque NVIDIA ou Microsoft, aucun programme prêt à lancer. Il faut ta propre copie du jeu.
-- **Image** : ombres nettes et murs éclairés dans les reflets, vitres correctes vues sous l'eau, photos du téléphone sans voile blanc, détails proches stables.
-- **Stabilité** : une vingtaine de causes connues de plantage ou de blocage évitées, et deux fois plus de place pour les objets du monde.
+- **Image** : ombres nettes et murs éclairés dans les reflets, vitres correctes vues sous l'eau, photos du téléphone sans voile blanc, détails proches stables, objets dessinés dès leur première image.
+- **Stabilité** : plus de vingt causes connues de plantage ou de blocage évitées, et deux fois plus de place pour les objets du monde.
 - Chaque correction a son interrupteur (tableaux plus haut) : `0` pour l'éteindre.
 - **Encore peu joué**, et sur **un seul PC** (5800X3D, RTX 5070 Ti) : deux parties de quelques minutes sur la version précédente, sans plantage. Les dernières corrections n'ont pas encore été vues en jeu.

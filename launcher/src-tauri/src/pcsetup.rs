@@ -451,10 +451,10 @@ fn check_gpu(facts: &Facts) -> Check {
             "gpu",
             title,
             Status::Warn,
-            format!("{vram}. TEQUILA is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build."),
+            format!("{vram}. ELOISE is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build."),
         )
         .fix("Open LarpCity releases", false, false),
-        _ => Check::new("gpu", title, Status::Warn, format!("{vram}. TEQUILA is tuned and tested on NVIDIA only.")),
+        _ => Check::new("gpu", title, Status::Warn, format!("{vram}. ELOISE is tuned and tested on NVIDIA only.")),
     }
 }
 
@@ -527,7 +527,7 @@ fn check_nvprofile(facts: &Facts, exe: &Path, root: &Path) -> Option<Check> {
     let title = "NVIDIA shader cache profile";
     let code = within(command(exe).current_dir(root).arg("nvprofile"), HELPER_LIMIT).ok()?.code();
     Some(match code {
-        Some(0) => Check::new("nvprofile", title, Status::Ok, "The driver's shader heap is raised for tequila.exe (fewer 0x887A0005 device resets)."),
+        Some(0) => Check::new("nvprofile", title, Status::Ok, "The driver's shader heap is raised for eloise.exe (fewer 0x887A0005 device resets)."),
         Some(2) => Check::new("nvprofile", title, Status::Warn, "The driver's shader heap is at its default 512 MB: 8 GB cards can hit 0x887A0005 device resets.")
             .fix("Apply NVIDIA profile", true, false),
         _ => Check::new("nvprofile", title, Status::Info, "Could not be checked."),
@@ -538,7 +538,7 @@ fn gpu_pref_value(exe: &Path) -> Option<String> {
     reg_value(GPU_PREFS_KEY, &exe.to_string_lossy())
 }
 
-/// The programs Windows keeps a GPU preference for: `tequila.exe`, and the native version's own.
+/// The programs Windows keeps a GPU preference for: `eloise.exe`, and the native version's own.
 fn gpu_programs(config: &Config) -> Vec<PathBuf> {
     let exe = &config.paths.larp_exe;
     let native = crate::native::folder(exe)
@@ -547,7 +547,7 @@ fn gpu_programs(config: &Config) -> Vec<PathBuf> {
     [Some(exe.clone()), native].into_iter().flatten().collect()
 }
 
-/// Room for what the native version makes, and whether it was made. (`tequila.exe` writes the programs it needs itself.)
+/// Room for what the native version makes, and whether it was made. (`eloise.exe` writes the programs it needs itself.)
 fn check_native(config: &Config) -> Option<Check> {
     if !crate::native::chosen(config) {
         return None;
@@ -608,7 +608,7 @@ fn check_gpu_preference(facts: &Facts, exes: &[PathBuf]) -> Option<Check> {
     if facts.adapters < 2 || !exes.first()?.is_file() {
         return None;
     }
-    let title = "GPU used by tequila.exe";
+    let title = "GPU used by eloise.exe";
     Some(if exes.iter().all(|exe| gpu_pref_value(exe).is_some_and(|v| v.contains("GpuPreference=2"))) {
         Check::new("gpupref", title, Status::Ok, "Set to High performance.")
     } else {
@@ -796,7 +796,7 @@ pub(crate) fn release_shader_name(name: &str) -> bool {
 }
 
 // #2623. Hash sorted (relative name, NUL, binary SHA-256) records from
-// TEQUILA's release pack. The flat release and the build with the guarded
+// ELOISE's release pack. The flat release and the build with the guarded
 // NVIDIA variant have distinct manifests. Refresh both pins when shipping
 // changed replacements. A mismatch disables automatic repairs.
 const SHADOW_OD: &str = "nvidia-od/191ecaed66eea3b1.compute.dxil";
@@ -1329,14 +1329,14 @@ pub(crate) fn repair_bundled_sidecars(config: &Config, dir: &Path) -> Result<usi
         let path = &config.paths.larp_exe;
         let id = crate::updater::installed_build_id(path);
         let reason = match id.as_deref() {
-            Some(env!("TEQUILA_BUILD_ID")) => return Ok(()),
+            Some(env!("ELOISE_BUILD_ID")) => return Ok(()),
             Some(_) => "is from an older or different release",
             None => "has no readable release ID and may be from an older or different release",
         };
         anyhow::bail!(
-            "The configured tequila.exe ({}) {reason}. Missing declarations were not restored. \
-             Re-extract the full tequila-win64.zip for this launcher, including shader-replace/, \
-             into a new folder and select the matching tequila.exe from that folder.",
+            "The configured eloise.exe ({}) {reason}. Missing declarations were not restored. \
+             Re-extract the full eloise-win64.zip for this launcher, including shader-replace/, \
+             into a new folder and select the matching eloise.exe from that folder.",
             path.display()
         )
     };
@@ -1348,10 +1348,10 @@ pub(crate) fn repair_bundled_sidecars(config: &Config, dir: &Path) -> Result<usi
     repair_bundled_sidecars_checked(dir, check_runtime, pin)
 }
 
-/// Summary of files inside `shader-replace/` compared against TEQUILA's own shipped list.
+/// Summary of files inside `shader-replace/` compared against ELOISE's own shipped list.
 #[derive(Debug, Default)]
 pub struct ShaderPackAudit {
-    pub tequila_files: usize,
+    pub eloise_files: usize,
     missing: std::collections::BTreeSet<&'static str>,
     pub foreign_files: Vec<PathBuf>,
     pub foreign_dxil: usize,
@@ -1376,7 +1376,7 @@ pub fn resolve_shader_replace_dir(config: &Config, root: &Path) -> Option<PathBu
 }
 
 /// Audits `dir` for foreign shader-pack files (e.g. Victory/ReVictory or LarpCity packs
-/// mixed into TEQUILA's `shader-replace/`).
+/// mixed into ELOISE's `shader-replace/`).
 pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
     let mut audit = ShaderPackAudit::default();
     let Ok(entries) = fs::read_dir(dir) else {
@@ -1390,7 +1390,7 @@ pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
     // Dev checkouts pointing directly at `shaders/replace` contain `.hlsl` sources.
     if files.iter().any(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("hlsl"))) {
         audit.is_source_tree = true;
-        audit.tequila_files = files.len();
+        audit.eloise_files = files.len();
         return audit;
     }
     audit.missing.extend(release_shaders());
@@ -1400,7 +1400,7 @@ pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
         };
         let lower = name.to_ascii_lowercase();
         if SHIPPED_SHADERS.binary_search(&lower.as_str()).is_ok() {
-            audit.tequila_files += 1;
+            audit.eloise_files += 1;
             audit.missing.remove(name);
         } else if lower == ".shader-pack-version" || release_shader_name(&lower) {
             if lower == ".shader-pack-version" {
@@ -1423,7 +1423,7 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
             "shaders",
             title,
             Status::Bad,
-            "Missing shader-replace folder next to tequila.exe. Extract the full tequila-win64.zip archive (including shader-replace) into one folder.",
+            "Missing shader-replace folder next to eloise.exe. Extract the full eloise-win64.zip archive (including shader-replace) into one folder.",
         );
     };
     // An explicit override can be a deliberately partial custom pack.
@@ -1448,7 +1448,7 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
             )
         } else {
             format!(
-                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only TEQUILA's shipped shaders remain."
+                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only ELOISE's shipped shaders remain."
             )
         };
         let status = if audit.has_victory_marker || audit.foreign_dxil > 0 {
@@ -1458,18 +1458,18 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
         };
         return Check::new("shaders", title, status, detail).fix("Remove foreign shaders", false, false);
     }
-    if audit.tequila_files == 0 && !audit.is_source_tree {
+    if audit.eloise_files == 0 && !audit.is_source_tree {
         return Check::new(
             "shaders",
             title,
             Status::Bad,
-            "The shader-replace folder has no TEQUILA shader files. Re-extract shader-replace from tequila-win64.zip.",
+            "The shader-replace folder has no ELOISE shader files. Re-extract shader-replace from eloise-win64.zip.",
         );
     }
     if bundled && !audit.is_source_tree && !audit.missing.is_empty() {
         let missing = audit.missing.len();
         let names = audit.missing.into_iter().collect::<Vec<_>>().join(", ");
-        let mut detail = format!("Incomplete TEQUILA shader pack ({missing} missing).");
+        let mut detail = format!("Incomplete ELOISE shader pack ({missing} missing).");
         if let Some(error) = repair_error {
             detail.push_str(&format!(" {error}"));
         } else {
@@ -1487,7 +1487,7 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
         "shaders",
         title,
         Status::Ok,
-        format!("Clean ({} TEQUILA shader files, no foreign shader packs).", audit.tequila_files),
+        format!("Clean ({} ELOISE shader files, no foreign shader packs).", audit.eloise_files),
     )
 }
 
@@ -1518,7 +1518,7 @@ fn check_controllers(procs: &[String]) -> Check {
             "remappers",
             title,
             Status::Ok,
-            "None running. If buttons still feel swapped, turn off Steam Input for TEQUILA (when added to Steam) and the controller's own remap app (e.g. SCUF).",
+            "None running. If buttons still feel swapped, turn off Steam Input for ELOISE (when added to Steam) and the controller's own remap app (e.g. SCUF).",
         )
     } else {
         Check::new(
@@ -1526,7 +1526,7 @@ fn check_controllers(procs: &[String]) -> Check {
             title,
             Status::Warn,
             format!(
-                "{} running: it can swap triggers and bumpers or send each button twice. Close it while playing (TEQUILA reads Xbox, PlayStation and most pads directly).",
+                "{} running: it can swap triggers and bumpers or send each button twice. Close it while playing (ELOISE reads Xbox, PlayStation and most pads directly).",
                 found.join(", ")
             ),
         )
@@ -1659,7 +1659,7 @@ pub fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
                     bail!("Windows refused the GPU preference.");
                 }
             }
-            Ok("tequila.exe now runs on the High performance GPU.".into())
+            Ok("eloise.exe now runs on the High performance GPU.".into())
         }
         "shaders" => {
             let dir = resolve_shader_replace_dir(config, root)
@@ -1802,7 +1802,7 @@ pub fn import_saves(source: &Path, data_dir: &Path) -> Result<String> {
         let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let backup = title.join(format!("saves-backup-{stamp}"));
         fs::rename(&to, &backup).with_context(|| format!("Backing up {}", to.display()))?;
-        note = format!(" Your previous TEQUILA saves were kept in {}.", backup.display());
+        note = format!(" Your previous ELOISE saves were kept in {}.", backup.display());
     }
     let copied = copy_tree(&from, &to).context("Copying the saves")?;
     Ok(format!("Imported {copied} save files.{note}"))
@@ -2100,13 +2100,13 @@ mod tests {
         let games = temp.path().join("games");
         let whole = games.join("vi");
         game_in(&whole);
-        for wrong in [whole.join("bin"), games.clone(), games.join("TEQUILA"), games.join("not there")] {
+        for wrong in [whole.join("bin"), games.clone(), games.join("ELOISE"), games.join("not there")] {
             let _ = (wrong != games.join("not there")).then(|| fs::create_dir_all(&wrong));
             assert_eq!(check_game_files(&wrong).folder.as_deref(), Some(&*whole), "{}", wrong.display());
         }
         // Not one that lacks a file itself, nor any further away.
         fs::remove_file(whole.join("appdata0.rpf")).unwrap();
-        assert_eq!(game_nearby(&games.join("TEQUILA")), None);
+        assert_eq!(game_nearby(&games.join("ELOISE")), None);
         game_in(&whole);
         assert_eq!(game_nearby(temp.path()), None);
     }
@@ -2134,8 +2134,8 @@ mod tests {
         let text = "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\...\\GraphicsDrivers\r\n    HwSchMode    REG_DWORD    0x2\r\n\r\n";
         assert_eq!(parse_reg_value(text, "HwSchMode").as_deref(), Some("0x2"));
         assert_eq!(dword("0x2"), Some(2));
-        let text = "    F:\\Games\\tequila.exe    REG_SZ    GpuPreference=2;\r\n";
-        assert_eq!(parse_reg_value(text, "F:\\Games\\tequila.exe").as_deref(), Some("GpuPreference=2;"));
+        let text = "    F:\\Games\\eloise.exe    REG_SZ    GpuPreference=2;\r\n";
+        assert_eq!(parse_reg_value(text, "F:\\Games\\eloise.exe").as_deref(), Some("GpuPreference=2;"));
     }
 
     #[test]
@@ -2154,18 +2154,18 @@ mod tests {
         let slot = larp.join(TITLE).join("saves").join("0009000000000001").join("t").join("SARC0001~x").join("v1");
         fs::create_dir_all(&slot).unwrap();
         fs::write(slot.join("0"), b"save").unwrap();
-        let tequila = temp.path().join("tequila");
-        let own = tequila.join(TITLE).join("saves").join("old");
+        let eloise = temp.path().join("eloise");
+        let own = eloise.join(TITLE).join("saves").join("old");
         fs::create_dir_all(&own).unwrap();
 
-        let found = find_saves(&tequila, Some(&larp));
+        let found = find_saves(&eloise, Some(&larp));
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].slots, 1);
 
-        let message = import_saves(&larp, &tequila).unwrap();
+        let message = import_saves(&larp, &eloise).unwrap();
         assert!(message.contains("Imported 1"), "{message}");
-        assert!(tequila.join(TITLE).join("saves").join("0009000000000001").is_dir());
-        let backups = fs::read_dir(tequila.join(TITLE)).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("saves-backup-")).count();
+        assert!(eloise.join(TITLE).join("saves").join("0009000000000001").is_dir());
+        let backups = fs::read_dir(eloise.join(TITLE)).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("saves-backup-")).count();
         assert_eq!(backups, 1);
     }
 
@@ -2177,10 +2177,10 @@ mod tests {
         let missing = dir.join(SIDECARS[0].0);
         fs::write(missing.with_extension("dxil"), b"fixture").unwrap();
         let mut cfg = Config::default();
-        cfg.paths.larp_exe = root.path().join("tequila.exe");
+        cfg.paths.larp_exe = root.path().join("eloise.exe");
         fs::write(
             &cfg.paths.larp_exe,
-            b"MZ...TEQUILA-BUILD-ID:000000abcdef-20260101000000;",
+            b"MZ...ELOISE-BUILD-ID:000000abcdef-20260101000000;",
         )
         .unwrap();
 
@@ -2188,9 +2188,9 @@ mod tests {
         assert_eq!(check.status, Status::Warn);
         assert!(check.detail.contains(&cfg.paths.larp_exe.display().to_string()));
         assert!(check.detail.contains("is from an older or different release"));
-        assert!(check.detail.contains("tequila-win64.zip"));
+        assert!(check.detail.contains("eloise-win64.zip"));
         assert!(check.detail.contains("including shader-replace/"));
-        assert!(check.detail.contains("select the matching tequila.exe"));
+        assert!(check.detail.contains("select the matching eloise.exe"));
         assert!(!missing.exists());
     }
 
@@ -2299,7 +2299,7 @@ mod tests {
         let dir = temp.path().join("shader-replace");
         fs::create_dir_all(&dir).unwrap();
         let shipped = SHIPPED_SHADERS[0];
-        fs::write(dir.join(shipped), b"tequila").unwrap();
+        fs::write(dir.join(shipped), b"eloise").unwrap();
 
         let mut cfg = Config::default();
         cfg.paths.shader_replace = dir.clone();
@@ -2316,7 +2316,7 @@ mod tests {
 
         let msg = apply("shaders", &cfg, temp.path()).unwrap();
         assert!(msg.contains("Removed 2"), "{msg}");
-        assert!(dir.join(shipped).is_file(), "TEQUILA's shipped file must remain");
+        assert!(dir.join(shipped).is_file(), "ELOISE's shipped file must remain");
         assert!(!dir.join(".shader-pack-version").exists());
         assert!(!dir.join("a53a7977fe762268.compute.dxil").exists());
 

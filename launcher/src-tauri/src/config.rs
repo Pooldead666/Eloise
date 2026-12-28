@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::settings::{self, DEFAULT, SETTINGS};
 
 pub const GAME_EXE: &str = "game_scarlett_master.exe";
-/// The game as a Windows program of its own (`native.rs`), or the console's program run by `tequila.exe`.
+/// The game as a Windows program of its own (`native.rs`), or the console's program run by `eloise.exe`.
 /// The words `LARP_ENGINE` takes.
 pub const ENGINE_NATIVE: &str = "native";
 pub const ENGINE_CLASSIC: &str = "classic";
@@ -307,7 +307,7 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Self {
-            preset: "sunset".into(),
+            preset: "eloise".into(),
             colors: Default::default(),
         }
     }
@@ -321,7 +321,7 @@ pub struct DiscordRpc {
     /// build-time or server-provided ID).
     pub client_id: String,
     /// Optional HTTPS URL returning `{ "clientId": "...", "largeImage": "...", "largeText": "..." }`.
-    /// When blank, uses `TEQUILA_DISCORD_CONFIG_URL` or the repository's `discord-rpc.json`.
+    /// When blank, uses `ELOISE_DISCORD_CONFIG_URL` or the repository's `discord-rpc.json`.
     pub config_url: String,
     pub show_activity: bool,
 }
@@ -371,8 +371,8 @@ impl Config {
             .filter(|dir| !dir.as_os_str().is_empty())
             .flat_map(|dir| {
                 [
-                    dir.join("tequila.exe"),
-                    dir.join("bin").join("tequila.exe"),
+                    dir.join("eloise.exe"),
+                    dir.join("bin").join("eloise.exe"),
                     dir.join("vodka.exe"),
                     dir.join("bin").join("vodka.exe"),
                     dir.join("larp.exe"),
@@ -424,12 +424,12 @@ impl Config {
                     && follow_matching_engine(
                         &mut config.paths,
                         dir,
-                        env!("TEQUILA_BUILD_ID"),
+                        env!("ELOISE_BUILD_ID"),
                         crate::updater::installed_build_id,
                     )
                 {
                     eprintln!(
-                        "launcher: the saved tequila.exe is from another release; using the one beside this launcher ({})",
+                        "launcher: the saved eloise.exe is from another release; using the one beside this launcher ({})",
                         config.paths.larp_exe.display()
                     );
                     dirty = true;
@@ -750,7 +750,7 @@ fn dstorage_supported(amount: u64) -> bool {
 }
 
 fn theme_preset_supported(value: &str) -> bool {
-    matches!(value, "sunset" | "ember" | "obsidian" | "paper" | "zinc" | "chalk")
+    matches!(value, "eloise" | "ember" | "obsidian" | "paper" | "zinc" | "chalk")
 }
 
 fn theme_color_supported(key: &str, value: &str) -> bool {
@@ -820,7 +820,7 @@ pub fn is_launcher_exe(path: &Path) -> bool {
         .file_name()
         .and_then(|n| n.to_str())
         .is_some_and(|n| {
-            n.eq_ignore_ascii_case("tequila-launcher.exe")
+            n.eq_ignore_ascii_case("eloise-launcher.exe")
                 || n.eq_ignore_ascii_case("vodka-launcher.exe")
                 || n.eq_ignore_ascii_case("larp-launcher.exe")
         });
@@ -855,11 +855,11 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Select the TEQUILA executable (tequila.exe)"
+                "Select the ELOISE executable (eloise.exe)"
             );
             ensure!(
                 !is_launcher_exe(path),
-                "That is the launcher itself (tequila-launcher.exe). Select tequila.exe instead."
+                "That is the launcher itself (eloise-launcher.exe). Select eloise.exe instead."
             );
         }
         "dataDir" => {
@@ -899,7 +899,7 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        let sibling = parent.join("tequila.exe");
+        let sibling = parent.join("eloise.exe");
         if sibling.is_file() {
             paths.larp_exe = sibling;
             return true;
@@ -908,9 +908,9 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        let beside_tequila = dir.join("tequila.exe");
-        if beside_tequila.is_file() {
-            paths.larp_exe = beside_tequila;
+        let beside_eloise = dir.join("eloise.exe");
+        if beside_eloise.is_file() {
+            paths.larp_exe = beside_eloise;
             return true;
         }
     }
@@ -919,7 +919,7 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
 
 /// A release extracted into a new folder and started from its own launcher
 /// kept running the engine of the old folder, whose path was saved. When the
-/// `tequila.exe` beside this launcher is from this launcher's release and the
+/// `eloise.exe` beside this launcher is from this launcher's release and the
 /// saved one is not, the saved path moves to it. An engine of the same
 /// release elsewhere, or one beside that is from another release, is kept.
 pub fn follow_matching_engine(
@@ -928,7 +928,7 @@ pub fn follow_matching_engine(
     own_id: &str,
     read_id: impl Fn(&Path) -> Option<String>,
 ) -> bool {
-    let candidate = beside.join("tequila.exe");
+    let candidate = beside.join("eloise.exe");
     if !candidate.is_file() || paths.larp_exe == candidate {
         return false;
     }
@@ -943,9 +943,9 @@ pub fn follow_matching_engine(
 }
 
 /// Profiles imported from VK before 0.5 adopted VK's cache folder
-/// (`%APPDATA%\app.skuza.vodka\cache`), so Tequila wrote its shaders into
+/// (`%APPDATA%\app.skuza.vodka\cache`), so Eloise wrote its shaders into
 /// VK's profile and clearing one cache cleared the other. Such a path goes
-/// back to Tequila's own `<base>\cache`. Returns whether the path changed.
+/// back to Eloise's own `<base>\cache`. Returns whether the path changed.
 pub fn migrate_vk_cache_dir(paths: &mut Paths, base: &Path) -> bool {
     let in_vk_profile = paths.cache_dir.components().any(|c| {
         c.as_os_str()
@@ -1429,7 +1429,7 @@ mod tests {
         assert_eq!((launch.stream_budget, launch.card_budget, launch.dstorage_cache_gb), (None, None, None));
         // What was right stays.
         assert_eq!((launch.kept_mips_mb, launch.skip_intro), (Some(512), false));
-        assert_eq!(loaded.theme.preset, "sunset");
+        assert_eq!(loaded.theme.preset, "eloise");
         assert_eq!(loaded.theme.colors.iter().collect::<Vec<_>>(), [(&"bg".to_owned(), &"#123abc".to_owned())]);
         // The repair is in the file, and no copy was needed: the file did read.
         let text = std::fs::read_to_string(&path).unwrap();
@@ -1485,8 +1485,8 @@ mod tests {
         let new_dir = tmp.path().join("new");
         fs::create_dir_all(&old_dir).unwrap();
         fs::create_dir_all(&new_dir).unwrap();
-        let old = old_dir.join("tequila.exe");
-        let new = new_dir.join("tequila.exe");
+        let old = old_dir.join("eloise.exe");
+        let new = new_dir.join("eloise.exe");
         fs::write(&old, b"old").unwrap();
         fs::write(&new, b"new").unwrap();
         let ids = |p: &Path| Some(if p.starts_with(&new_dir) { "NEW".to_owned() } else { "OLD".to_owned() });
@@ -1521,26 +1521,26 @@ mod tests {
         assert_eq!(Config::load(dir.path()).unwrap().paths.cache_dir, dir.path().join("cache"));
 
         let mut own = Paths {
-            cache_dir: PathBuf::from(r"D:\shaders\tequila-cache"),
+            cache_dir: PathBuf::from(r"D:\shaders\eloise-cache"),
             ..Paths::default()
         };
         assert!(!migrate_vk_cache_dir(&mut own, dir.path()));
-        assert_eq!(own.cache_dir, PathBuf::from(r"D:\shaders\tequila-cache"));
+        assert_eq!(own.cache_dir, PathBuf::from(r"D:\shaders\eloise-cache"));
     }
 
     #[test]
-    fn migrates_legacy_larp_exe_to_tequila_exe() {
+    fn migrates_legacy_larp_exe_to_eloise_exe() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let tequila = dir.path().join("tequila.exe");
+        let eloise = dir.path().join("eloise.exe");
         fs::write(&legacy, b"old").unwrap();
-        fs::write(&tequila, b"new").unwrap();
+        fs::write(&eloise, b"new").unwrap();
         let mut paths = Paths {
             larp_exe: legacy,
             ..Paths::default()
         };
         assert!(migrate_core_exe(&mut paths, None));
-        assert_eq!(paths.larp_exe, tequila);
+        assert_eq!(paths.larp_exe, eloise);
     }
 
     #[test]

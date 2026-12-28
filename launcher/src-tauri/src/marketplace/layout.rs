@@ -1,12 +1,12 @@
 //! Opens a mod's file and decides where each part of it goes, all from the
-//! folder of `tequila.exe`:
+//! folder of `eloise.exe`:
 //!
 //! - `mods\`: `.dll` and `.asi` mods with what they need, by the same rules as
 //!   "Add files…" on the Mods page (`mods/install.rs`), and what a loader reads there.
 //! - `scripts\`, `plugins\`, `packages\`: what a mod loader reads. A lone `.luau` or
 //!   `.lua` file is a script.
 //!
-//! Nothing can go anywhere else, so neither Tequila's own files nor the game's
+//! Nothing can go anywhere else, so neither Eloise's own files nor the game's
 //! are within reach. Everything is checked before anything is written.
 
 use std::{
@@ -29,7 +29,7 @@ use crate::mods::{
     pe,
 };
 
-/// The folders beside `tequila.exe` that mod loaders read.
+/// The folders beside `eloise.exe` that mod loaders read.
 pub const LOADER_FOLDERS: &[&str] = &["scripts", "plugins", "packages"];
 const SCRIPTS: &[&str] = &["luau", "lua"];
 const ARCHIVES: &[&str] = &["zip", "7z", "rar"];
@@ -58,12 +58,12 @@ pub fn unpack(path: &Path, name: &str) -> Result<Unpacked> {
         un7z(path, name, &mut budget)?
     } else if start.starts_with(b"Rar!") {
         bail!(
-            "{name} is a .rar archive, which Tequila cannot open. Extract it with another program, then add the folder on the Mods page"
+            "{name} is a .rar archive, which Eloise cannot open. Extract it with another program, then add the folder on the Mods page"
         );
     } else {
         ensure!(
             mod_kind(Path::new(name)).is_some() || has_extension(name, SCRIPTS),
-            "{name} is not an archive or a mod that Tequila can install"
+            "{name} is not an archive or a mod that Eloise can install"
         );
         let rel = safe_path(name).with_context(|| format!("{name} cannot be installed"))?;
         let mut unpacked = arrange(
@@ -114,7 +114,7 @@ fn un7z(source: &Path, name: &str, budget: &mut Limits) -> Result<TempDir> {
     }
 
     let folder = tempfile::Builder::new()
-        .prefix("tequila-mod-")
+        .prefix("eloise-mod-")
         .tempdir()
         .context("Creating a temporary folder")?;
     let mut failed = None;
@@ -185,7 +185,7 @@ fn arrange(name: &str, files: Vec<Item>) -> Result<Unpacked> {
             && !is_document(file_part(&item.rel))
             && !has_extension(&item.rel, PROGRAMS)
     };
-    // The folder that stands for tequila.exe's, if there is one.
+    // The folder that stands for eloise.exe's, if there is one.
     let mut roots: Vec<&str> = files
         .iter()
         .filter(useful)
@@ -250,10 +250,10 @@ fn arrange(name: &str, files: Vec<Item>) -> Result<Unpacked> {
 }
 
 fn nothing_in(name: &str) -> anyhow::Error {
-    anyhow!("{name} holds nothing that Tequila can install (no .dll, .asi or .luau file)")
+    anyhow!("{name} holds nothing that Eloise can install (no .dll, .asi or .luau file)")
 }
 
-/// A package made to be unpacked beside `tequila.exe`: each folder to its place.
+/// A package made to be unpacked beside `eloise.exe`: each folder to its place.
 fn split(
     name: &str,
     root: &str,
@@ -317,7 +317,7 @@ fn split(
             let first = item.rel.split('/').next().unwrap_or_default();
             ensure!(
                 !is_reserved(first),
-                "{name}: Tequila uses the name mods/{first} itself"
+                "{name}: Eloise uses the name mods/{first} itself"
             );
             plan.files.push(item);
         }
@@ -395,7 +395,7 @@ pub fn check_place(rel: &str) -> Result<()> {
     );
     ensure!(
         folder != "mods" || !is_reserved(inside.split('/').next().unwrap_or_default()),
-        "Tequila uses the name {rel} itself"
+        "Eloise uses the name {rel} itself"
     );
     Ok(())
 }
@@ -469,7 +469,7 @@ pub mod tests {
     }
 
     #[test]
-    fn loader_packages_go_beside_tequila_exe() {
+    fn loader_packages_go_beside_eloise_exe() {
         assert_eq!(
             places(&["scripts/smart_trunk.luau", "readme.md"]).unwrap(),
             ["scripts/smart_trunk.luau"]
@@ -580,10 +580,10 @@ pub mod tests {
             check_place(good).unwrap();
         }
         for bad in [
-            "tequila.exe",
+            "eloise.exe",
             "native/render.pack",
             "mods",
-            "mods/../tequila.exe",
+            "mods/../eloise.exe",
             "mods/load-order.txt",
             "mods/removed/a.asi",
             "scripts\\a.luau",

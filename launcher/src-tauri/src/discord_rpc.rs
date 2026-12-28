@@ -3,11 +3,12 @@
 //! Talks directly to Discord's local IPC named pipe (`\\.\pipe\discord-ipc-0..9`)
 //! with no extra crate dependencies. Resolves the Discord Application ID in order:
 //! 1. Local override in `launcher-config.json` (`discord.clientId`)
-//! 2. Build-time default via `TEQUILA_DISCORD_APP_ID`
+//! 2. Build-time default via `ELOISE_DISCORD_APP_ID`
 //! 3. Server-side HTTPS JSON config (`discord.configUrl`, build-time
-//!    `TEQUILA_DISCORD_CONFIG_URL`, or the repository's `discord-rpc.json`),
+//!    `ELOISE_DISCORD_CONFIG_URL`, or the repository's `discord-rpc.json`),
 //!    cached locally in `<base>/discord-rpc-cache.json` for offline launches.
-//! 4. Hardcoded built-in fallback (`DEFAULT_APP_ID`).
+//!
+//! Eloise ships none: without one of these the presence waits for an ID.
 
 use std::{
     fs,
@@ -36,12 +37,11 @@ const RECONNECT_BACKOFF: Duration = Duration::from_secs(8);
 const REMOTE_REFRESH_INTERVAL: Duration = Duration::from_secs(30 * 60);
 const REMOTE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_REMOTE_CONFIG_BYTES: u64 = 64 * 1024;
-const DEFAULT_APP_ID: &str = "1584837218353283114";
 const DEFAULT_LARGE_IMAGE: &str = "gta6";
 const DEFAULT_LARGE_TEXT: &str = "Grand Theft Auto VI";
 
-const BUILD_APP_ID: Option<&str> = option_env!("TEQUILA_DISCORD_APP_ID");
-const BUILD_CONFIG_URL: Option<&str> = option_env!("TEQUILA_DISCORD_CONFIG_URL");
+const BUILD_APP_ID: Option<&str> = option_env!("ELOISE_DISCORD_APP_ID");
+const BUILD_CONFIG_URL: Option<&str> = option_env!("ELOISE_DISCORD_CONFIG_URL");
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
@@ -161,14 +161,6 @@ fn resolve_app(config: &DiscordConfig, remote: Option<&RemoteConfig>) -> Option<
         return Some(ResolvedApp {
             client_id: remote_id.to_owned(),
             source: "server",
-            large_image,
-            large_text,
-        });
-    }
-    if is_valid_app_id(DEFAULT_APP_ID) {
-        return Some(ResolvedApp {
-            client_id: DEFAULT_APP_ID.to_owned(),
-            source: "built-in",
             large_image,
             large_text,
         });
@@ -400,13 +392,13 @@ fn build_launcher_presence(
     match active_job {
         Some((process::Kind::Shaders, started_at)) => PresencePayload {
             details: "Preparing shaders".into(),
-            state: "Tequila Launcher".into(),
+            state: "Eloise Launcher".into(),
             started_at,
             pid,
         },
         Some((process::Kind::Profile, started_at)) => PresencePayload {
             details: "Configuring GPU profile".into(),
-            state: "Tequila Launcher".into(),
+            state: "Eloise Launcher".into(),
             started_at,
             pid,
         },
@@ -465,7 +457,7 @@ impl DiscordRpcService {
         let inner = Arc::new((Mutex::new(Shared::new(initial, initial_status)), Condvar::new()));
         let worker_inner = Arc::clone(&inner);
         thread::Builder::new()
-            .name("tequila-discord-rpc".into())
+            .name("eloise-discord-rpc".into())
             .spawn(move || run_loop(app, base, regions_file, launcher_started_at, worker_inner))
             .ok();
         Self { inner }
@@ -708,7 +700,7 @@ fn run_loop(
             last_payload = None;
             (
                 "needs-app-id",
-                "No Discord Application ID configured yet (server or custom override)".to_owned(),
+                "No Discord Application ID yet: enter yours below".to_owned(),
             )
         };
 
@@ -1151,9 +1143,7 @@ mod tests {
         let mut local = DiscordConfig::default();
         let empty_remote = parse_remote_config(br#"{"clientId":""}"#).unwrap();
         assert_eq!(empty_remote.client_id, "");
-        let fallback = resolve_app(&local, Some(&empty_remote)).unwrap();
-        assert_eq!(fallback.client_id, DEFAULT_APP_ID);
-        assert_eq!(fallback.source, "built-in");
+        assert_eq!(resolve_app(&local, Some(&empty_remote)), None);
 
         let remote = parse_remote_config(
             br#"{"clientId":"123456789012345678","largeImage":"custom_art","largeText":"GTA VI"}"#,

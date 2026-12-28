@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TEQUILA",
-  "version": "0.8.1",
-  "identifier": "app.tequila.launcher",
+  "productName": "ELOISE",
+  "version": "1.0.0",
+  "identifier": "app.eloise.launcher",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,14 +13,14 @@
     "windows": [{
       "label": "main",
       "create": false,
-      "title": "TEQUILA",
+      "title": "ELOISE",
       "decorations": false,
       "center": true,
       "width": 1280,
       "height": 720,
       "minWidth": 1024,
       "minHeight": 576,
-      "backgroundColor": "#080c1d"
+      "backgroundColor": "#07060c"
     }],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' market-img: http://market-img.localhost; connect-src ipc: http://ipc.localhost"

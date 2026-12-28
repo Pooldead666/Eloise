@@ -1,10 +1,10 @@
 //! High-DPI antialiased 2D software canvas and supersampled TrueType text
-//! rasterizer for the Tequila F10 In-Game Menu.
+//! rasterizer for the Eloise F10 In-Game Menu.
 //!
 //! Draws premultiplied RGBA surfaces using analytical signed-distance-field
 //! (SDF) primitives (rounded rectangles, multi-stop gradients, radial ambient
 //! glass glows, top-lit specular glass borders, pill switches, tactile sliders,
-//! vector chevrons, and the geometric Tequila emblem) paired with 4×
+//! vector chevrons, and the geometric Eloise emblem) paired with 4×
 //! supersampled Windows GDI TrueType text (`Segoe UI`, `Bahnschrift SemiBold`,
 //! `Consolas`) and a deterministic Scale2x bitmap fallback when GDI is not
 //! available.
@@ -515,7 +515,7 @@ impl Canvas {
     }
 
     /// Multi-stop horizontal gradient clipped to a rounded rectangle (used for
-    /// Tequila's signature top Sunset Horizon Beam).
+    /// Eloise's own beam on top).
     pub(crate) fn fill_rounded_rect_stops_h(
         &mut self,
         rect: Rect,
@@ -826,8 +826,8 @@ impl Canvas {
         self.fill_line_aa(cx + dx, cy, cx - dx, cy + dy, thickness, color);
     }
 
-    /// Bilinearly-filtered (2×2 supersampled when downscaling) Porter-Duff
-    /// source-over blit of a premultiplied RGBA sprite into `rect`.
+    /// Bilinearly-filtered Porter-Duff source-over blit of a premultiplied RGBA
+    /// sprite into `rect`. Drawn smaller, a pixel is the mean of all it covers.
     pub(crate) fn draw_premul_rgba_bilinear(
         &mut self,
         rect: Rect,
@@ -890,8 +890,11 @@ impl Canvas {
             ]
         };
 
-        // 2×2 box supersampling when downscaling > 1.5× keeps chrome outlines & sparkles silky.
-        let supersample = (sw / rect.w) > 1.5 || (sh / rect.h) > 1.5;
+        // One tap reads two pixels of the sprite each way: enough of them that none
+        // is skipped, or thin outlines break up in a small logo.
+        let taps = |ratio: f32| if ratio > 1.5 { (ratio * 0.5).ceil().clamp(2.0, 16.0) as u32 } else { 1 };
+        let (across, down) = (taps(sw / rect.w), taps(sh / rect.h));
+        let share = 1.0 / (across * down) as f32;
         let inv_w = 1.0 / rect.w;
         let inv_h = 1.0 / rect.h;
 
@@ -906,24 +909,17 @@ impl Canvas {
                 if px < rect.x || px > rect.right() {
                     continue;
                 }
-                let s_px = if supersample {
-                    let du = 0.25 * inv_w;
-                    let dv = 0.25 * inv_h;
-                    let u = (px - rect.x) * inv_w;
-                    let v = (py - rect.y) * inv_h;
-                    let a = sample((u - du).clamp(0.0, 1.0), (v - dv).clamp(0.0, 1.0));
-                    let b = sample((u + du).clamp(0.0, 1.0), (v - dv).clamp(0.0, 1.0));
-                    let c = sample((u - du).clamp(0.0, 1.0), (v + dv).clamp(0.0, 1.0));
-                    let d = sample((u + du).clamp(0.0, 1.0), (v + dv).clamp(0.0, 1.0));
-                    [
-                        (a[0] + b[0] + c[0] + d[0]) * 0.25,
-                        (a[1] + b[1] + c[1] + d[1]) * 0.25,
-                        (a[2] + b[2] + c[2] + d[2]) * 0.25,
-                        (a[3] + b[3] + c[3] + d[3]) * 0.25,
-                    ]
-                } else {
-                    sample((px - rect.x) * inv_w, (py - rect.y) * inv_h)
-                };
+                let mut s_px = [0.0f32; 4];
+                for j in 0..down {
+                    let v = (py - rect.y - 0.5 + (j as f32 + 0.5) / down as f32) * inv_h;
+                    for i in 0..across {
+                        let u = (px - rect.x - 0.5 + (i as f32 + 0.5) / across as f32) * inv_w;
+                        let tap = sample(u.clamp(0.0, 1.0), v.clamp(0.0, 1.0));
+                        for (sum, part) in s_px.iter_mut().zip(tap) {
+                            *sum += part * share;
+                        }
+                    }
+                }
                 if s_px[3] <= 0.5 {
                     continue;
                 }
@@ -937,72 +933,6 @@ impl Canvas {
                     (s_px[3] + f32::from(dst[3]) * inv).round().clamp(0.0, 255.0) as u8,
                 ];
             }
-        }
-    }
-
-    /// Original Tequila geometric sunset emblem (rounded square badge with
-    /// glowing sunset sun disc sliced by crisp horizon bands).
-    #[cfg(test)]
-    pub(crate) fn draw_tequila_emblem(&mut self, rect: Rect, theme: &GlassTheme) {
-        let r = rect.h * 0.28;
-        // Sunset diagonal gradient badge
-        self.fill_rounded_rect_grad_diag(
-            rect,
-            r,
-            [
-                theme.active_tab_start[0],
-                theme.active_tab_start[1],
-                theme.active_tab_start[2],
-                255,
-            ],
-            [
-                theme.active_tab_end[0],
-                theme.active_tab_end[1],
-                theme.active_tab_end[2],
-                255,
-            ],
-        );
-        self.stroke_glass_rect(
-            rect,
-            r,
-            1.0,
-            [255, 255, 255, 58],
-            [255, 255, 255, 130],
-        );
-        // Sun disc in upper-center of the badge
-        let cx = rect.x + rect.w * 0.5;
-        let cy = rect.y + rect.h * 0.48;
-        let sun_r = rect.h * 0.27;
-        // Clip sun disc to top half & draw stylized horizon bars below
-        self.push_clip(Rect::new(rect.x, rect.y, rect.w, rect.h * 0.57));
-        self.fill_circle(
-            cx,
-            cy,
-            sun_r,
-            [theme.accent_warm[0], theme.accent_warm[1], theme.accent_warm[2], 245],
-        );
-        self.fill_circle(cx, cy - sun_r * 0.22, sun_r * 0.62, [255, 255, 255, 165]);
-        self.pop_clip();
-
-        // Three crisp horizon shimmer bars beneath the sun
-        let bar_h = (rect.h * 0.065).max(1.2);
-        for (i, (y_frac, w_frac, alpha)) in [
-            (0.62f32, 0.58f32, 235u8),
-            (0.73, 0.44, 195),
-            (0.83, 0.28, 150),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let bw = rect.w * w_frac;
-            let bx = cx - bw * 0.5;
-            let by = rect.y + rect.h * y_frac;
-            let c = if i == 0 {
-                [255, 255, 255, alpha]
-            } else {
-                [theme.accent_warm[0], theme.accent_warm[1], theme.accent_warm[2], alpha]
-            };
-            self.fill_rounded_rect(Rect::new(bx, by, bw, bar_h), bar_h * 0.5, c);
         }
     }
 
@@ -1768,7 +1698,7 @@ mod text_engine {
             ) -> *mut c_void;
         }
 
-        /// Tequila's own display face, private to this process: Unbounded
+        /// Eloise's own display face, private to this process: Unbounded
         /// for headings, tags and the big numbers (SIL OFL 1.1, see
         /// `overlay/fonts`). Body text stays in Segoe UI.
         const SIGN_HEAVY: &str = "Unbounded ExtraBold";

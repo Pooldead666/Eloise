@@ -1,7 +1,7 @@
 /**
- * The Tequila wordmark as solid chrome, drawn with plain WebGL2.
+ * The Eloise wordmark as solid chrome, drawn with plain WebGL2.
  *
- * The seven outlines at the end of this file follow `tequila-logo.png` to a
+ * The seven outlines at the end of this file follow `eloise-logo.png` to a
  * tenth of a pixel. They are swept along a bevel profile (lip, chamfer, fillet,
  * wall) into a real solid, set in a dark studio with a soft light of dusk behind
  * it, and orbited by a camera whose last position is the one the picture was drawn

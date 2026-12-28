@@ -1,6 +1,6 @@
 // Launcher translations, adapted from VK 0.8.1 (launcher/src/i18n.ts, GPL-3.0).
 // The key is the English text itself. VK's catalogs (locales/*.ts) are kept
-// as shipped; Tequila-only texts live in locales/tequila/*.ts and win on clashes.
+// as shipped; Eloise-only texts live in locales/eloise/*.ts and win on clashes.
 // The launcher renders plain English HTML; translateDom() swaps text nodes and a
 // few attributes for their translation, so main.ts does not need t() everywhere.
 
@@ -38,23 +38,23 @@ const merge = async (base: Promise<{ default: Messages }>, extra: Promise<{ defa
 // Load only the language the player needs.
 const catalogs: Record<Locale, () => Promise<Messages>> = {
   en: async () => ({}),
-  'ar': () => merge(import('./locales/ar'), import('./locales/tequila/ar')),
-  'zh-CN': () => merge(import('./locales/zh-CN'), import('./locales/tequila/zh-CN')),
-  'zh-TW': () => merge(import('./locales/zh-TW'), import('./locales/tequila/zh-TW')),
-  'es': () => merge(import('./locales/es'), import('./locales/tequila/es')),
-  'pt-BR': () => merge(import('./locales/pt-BR'), import('./locales/tequila/pt-BR')),
-  'pt-PT': () => merge(import('./locales/pt-PT'), import('./locales/tequila/pt-PT')),
-  'fr': () => merge(import('./locales/fr'), import('./locales/tequila/fr')),
-  'de': () => merge(import('./locales/de'), import('./locales/tequila/de')),
-  'ru': () => merge(import('./locales/ru'), import('./locales/tequila/ru')),
-  'it': () => merge(import('./locales/it'), import('./locales/tequila/it')),
-  'pl': () => merge(import('./locales/pl'), import('./locales/tequila/pl')),
-  'tr': () => merge(import('./locales/tr'), import('./locales/tequila/tr')),
-  'ja': () => merge(import('./locales/ja'), import('./locales/tequila/ja')),
-  'ko': () => merge(import('./locales/ko'), import('./locales/tequila/ko')),
+  'ar': () => merge(import('./locales/ar'), import('./locales/eloise/ar')),
+  'zh-CN': () => merge(import('./locales/zh-CN'), import('./locales/eloise/zh-CN')),
+  'zh-TW': () => merge(import('./locales/zh-TW'), import('./locales/eloise/zh-TW')),
+  'es': () => merge(import('./locales/es'), import('./locales/eloise/es')),
+  'pt-BR': () => merge(import('./locales/pt-BR'), import('./locales/eloise/pt-BR')),
+  'pt-PT': () => merge(import('./locales/pt-PT'), import('./locales/eloise/pt-PT')),
+  'fr': () => merge(import('./locales/fr'), import('./locales/eloise/fr')),
+  'de': () => merge(import('./locales/de'), import('./locales/eloise/de')),
+  'ru': () => merge(import('./locales/ru'), import('./locales/eloise/ru')),
+  'it': () => merge(import('./locales/it'), import('./locales/eloise/it')),
+  'pl': () => merge(import('./locales/pl'), import('./locales/eloise/pl')),
+  'tr': () => merge(import('./locales/tr'), import('./locales/eloise/tr')),
+  'ja': () => merge(import('./locales/ja'), import('./locales/eloise/ja')),
+  'ko': () => merge(import('./locales/ko'), import('./locales/eloise/ko')),
 }
 
-const STORAGE_KEY = 'tequila.language'
+const STORAGE_KEY = 'eloise.language'
 
 let language: Locale = 'en'
 let preference: Language = 'auto'
@@ -136,7 +136,7 @@ export async function setLanguage(value: string): Promise<void> {
   missCache = new Set()
   language = next
   document.documentElement.lang = next
-  // The Tequila layout is not mirrored for right-to-left; Arabic text still
+  // The Eloise layout is not mirrored for right-to-left; Arabic text still
   // reads correctly inside each element.
   document.documentElement.dir = 'ltr'
   translateDom(document.body)

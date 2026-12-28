@@ -43,7 +43,7 @@ fn make_results_dir(dir: &Path) -> Result<PathBuf> {
     Ok(results)
 }
 
-/// Makes `child` a benchmark run. `root` is the folder of the game's `tequila.exe`, whose own `mods` folder can turn
+/// Makes `child` a benchmark run. `root` is the folder of the game's `eloise.exe`, whose own `mods` folder can turn
 /// every mod off.
 pub fn prepare(child: &mut Command, root: &Path, native: bool) -> Result<()> {
     prepare_in(child, &exe_dir()?, root, native)
@@ -74,9 +74,9 @@ fn prepare_in(child: &mut Command, dir: &Path, root: &Path, native: bool) -> Res
         .env(
             "VIRAGE_LABEL",
             if native {
-                "tequila-0.7-native"
+                "eloise-0.7-native"
             } else {
-                "tequila-0.7-classic"
+                "eloise-0.7-classic"
             },
         );
     Ok(())
@@ -210,9 +210,9 @@ mod tests {
 
     #[test]
     fn a_benchmark_start_loads_the_plugin_in_both_engines() {
-        for (native, label) in [(true, "tequila-0.7-native"), (false, "tequila-0.7-classic")] {
+        for (native, label) in [(true, "eloise-0.7-native"), (false, "eloise-0.7-classic")] {
             let dir = with_plugin();
-            let mut child = Command::new("tequila.exe");
+            let mut child = Command::new("eloise.exe");
             child.env("LARP_NO_MODS", "1");
             prepare_in(&mut child, dir.path(), dir.path(), native).unwrap();
             assert_eq!(
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn a_missing_plugin_or_mods_turned_off_stop_the_start() {
         let empty = tempfile::tempdir().unwrap();
-        let mut child = Command::new("tequila.exe");
+        let mut child = Command::new("eloise.exe");
         assert!(!available(empty.path()));
         let error = prepare_in(&mut child, empty.path(), empty.path(), true).unwrap_err();
         assert!(error.to_string().contains(PLUGIN));

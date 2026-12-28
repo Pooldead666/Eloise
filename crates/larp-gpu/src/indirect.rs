@@ -597,12 +597,12 @@ const RECORD_WORK: u32 = 1 << 26;
 /// far inside 32 bits for the clamp's sums.
 const MOST_HEADROOM: u32 = 3;
 
-/// Tequila default for [`headroom`] since 0.3.0 (the extended draw distance).
+/// Eloise default for [`headroom`] since 0.3.0 (the extended draw distance).
 const DEFAULT_HEADROOM: u32 = 1;
 
 /// `LARP_INDIRECT_HEADROOM=N` (default 1, 0 = off, at most 3): the list's
 /// budget ([`BUDGET`]) and a draw record's vertex instances
-/// ([`RECORD_WORK`]) times 2^N. Tequila WP-B: with an extended draw
+/// ([`RECORD_WORK`]) times 2^N. Eloise WP-B: with an extended draw
 /// distance an instanced vegetation list could reach the bounds, which cut
 /// its last records or instances (`LARP_CULL_TRACE` counts the runs that
 /// spent the whole budget). A list of garbage records runs up to 2^N times

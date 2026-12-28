@@ -147,7 +147,7 @@ mod tests {
     }
 
     fn with_test_window(name: &str, f: impl FnOnce(*mut c_void)) {
-        let class_name: Vec<u16> = format!("tequila-launcher-icon-test-{name}-{}\0", std::process::id())
+        let class_name: Vec<u16> = format!("eloise-launcher-icon-test-{name}-{}\0", std::process::id())
             .encode_utf16()
             .collect();
         let title: Vec<u16> = "test\0".encode_utf16().collect();

@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import tequilaLogoUrl from './assets/tequila-logo.png'
+import eloiseLogoUrl from './assets/eloise-logo.png'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
@@ -102,15 +102,15 @@ import type {
   VkImportOptions,
   VkImportReport as BaseImportReport,
   VkProfilePreview,
-  TequilaImportOptions,
-  TequilaImportReport as BaseTequilaImportReport,
-  TequilaInstallPreview,
+  EloiseImportOptions,
+  EloiseImportReport as BaseEloiseImportReport,
+  EloiseInstallPreview,
   SupportBundle,
 } from './types'
 import './theme.css'
 import './style.css'
 import './shell.css'
-import './tequila-ui.css'
+import './eloise-ui.css'
 import './mods/mods.css'
 import { createModsPage } from './mods/mods'
 import './marketplace/marketplace.css'
@@ -123,7 +123,7 @@ import { createSettingsSearch, SETTING_ROWS } from './settings-search'
 type Config = Omit<BaseConfig, 'launch'> & { launch: LaunchOptions }
 type Bootstrap = Omit<BaseBootstrap, 'config' | 'defaultLaunch'> & { config: Config; defaultLaunch: LaunchOptions }
 type VkImportReport = Omit<BaseImportReport, 'config'> & { config: Config }
-type TequilaImportReport = Omit<BaseTequilaImportReport, 'config'> & { config: Config }
+type EloiseImportReport = Omit<BaseEloiseImportReport, 'config'> & { config: Config }
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'Play', label: 'Play', icon: icons.play },
@@ -857,12 +857,12 @@ function scheduleColorSave(): void {
 const runtime = { told: false, workers: 0, async: 'waiting', direct: false, ahead: false, cpuDetile: false }
 /** Whether the line says any of it. (Those of the native engine do not.) */
 function observeRuntime(text: string): boolean {
-  if (!/Tequila runtime |on larp-submit-ahead|LARP_(?:REBAR_FAST_PATH|(?:HEAP|OBJECT)_DIRECT)/.test(text)) return false
-  if (text.includes('Tequila runtime ')) runtime.told = true
-  const workers = text.match(/Tequila runtime workers=([5-8])\b/)
+  if (!/Eloise runtime |on larp-submit-ahead|LARP_(?:REBAR_FAST_PATH|(?:HEAP|OBJECT)_DIRECT)/.test(text)) return false
+  if (text.includes('Eloise runtime ')) runtime.told = true
+  const workers = text.match(/Eloise runtime workers=([5-8])\b/)
   if (workers) runtime.workers = Number(workers[1])
-  if (text.includes('Tequila runtime async_work=disabled')) runtime.async = 'off'
-  if (text.includes('Tequila runtime async_work=observed')) runtime.async = 'active'
+  if (text.includes('Eloise runtime async_work=disabled')) runtime.async = 'off'
+  if (text.includes('Eloise runtime async_work=observed')) runtime.async = 'active'
   if (text.includes('title queue calls run in order on larp-submit-ahead')) runtime.ahead = true
   if (/LARP_REBAR_FAST_PATH:.*cpu_detile=true/.test(text)) runtime.cpuDetile = true
   if (/LARP_(HEAP|OBJECT)_DIRECT=1.*?\b(?!0+(?:\.0+)? %)[0-9.]+ % in place/.test(text)) runtime.direct = true
@@ -993,7 +993,7 @@ function getPageTitleHtml(): string {
   if (tab !== 'Play') return esc(tab)
   if (gameRuns()) return 'Playing'
   if (process?.active && process.kind === 'shaders') return 'Preparing <b>shaders</b>'
-  if (!ready) return 'Set up <b>TEQUILA</b>'
+  if (!ready) return 'Set up <b>ELOISE</b>'
   return 'Ready to <b>play</b>'
 }
 
@@ -1001,8 +1001,8 @@ function getTopbarSubtitle(): string {
   switch (tab) {
     case 'Play':
       return ready
-        ? `TEQUILA v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`
-        : 'Two steps: point TEQUILA at the game and at tequila.exe. Everything else is set up for you.'
+        ? `ELOISE v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`
+        : 'Two steps: point ELOISE at the game and at eloise.exe. Everything else is set up for you.'
     case 'Setup':
       return 'Checks your PC for the usual causes of crashes and low FPS, and fixes them in one click.'
     case 'Settings':
@@ -1528,7 +1528,7 @@ function renderFirstRunSetup(): string {
         <li class="setup-step ${step2Done ? 'done' : step1Done ? 'now' : ''}">
           <span class="step-num">${step2Done ? icons.check : '2'}</span>
           <div class="step-copy">
-            <strong>Locate tequila.exe</strong>
+            <strong>Locate eloise.exe</strong>
             <small class="${pathStates.larpExe.state === 'error' ? 'bad' : ''}">${esc(
               step2Done ? config.paths.larpExe : pathStates.larpExe.state === 'error' ? pathStates.larpExe.detail : 'Found automatically when placed beside the launcher',
             )}</small>
@@ -1709,7 +1709,7 @@ function renderQuickGraphicsInner(): string {
       )}
       <div class="quick-item quick-item-engine">
         <div class="quick-copy">
-          <span class="quick-label">Tequila Engine Optimizations</span>
+          <span class="quick-label">Eloise Engine Optimizations</span>
           <small class="quick-hint">Hybrid P/E-core scheduling · Zero-freeze RR · RAM PSO cache · Fat LTO AVX2</small>
         </div>
         <div class="quick-pair">
@@ -2545,12 +2545,12 @@ function renderDiscordRpcSection(): string {
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label-row">
-                <span class="setting-label">Discord Application ID (optional override)</span>
+                <span class="setting-label">Discord Application ID</span>
               </div>
-              <p class="setting-desc">Automatically fetched from the server config (<code>discord-rpc.json</code>) or build-time default. Leave blank unless you want to use your own Discord Developer app.</p>
+              <p class="setting-desc">Discord needs the number of an application: create one on its portal, then paste it here.</p>
             </div>
             <div class="setting-control-cell" style="display:flex;gap:8px;align-items:center;">
-              <input id="dc-client-id" class="input" type="text" data-discord="clientId" value="${esc(dc.clientId)}" placeholder="Server default" spellcheck="false" style="width:200px;">
+              <input id="dc-client-id" class="input" type="text" data-discord="clientId" value="${esc(dc.clientId)}" placeholder="123456789012345678" spellcheck="false" style="width:200px;">
               <button type="button" class="btn sm" data-action="open-link" data-link="discord-dev">Portal</button>
             </div>
           </div>
@@ -2627,7 +2627,7 @@ function renderAppearanceSection(): string {
             <div class="setting-label-row">
               <span class="setting-label">Color Theme</span>
             </div>
-            <p class="setting-desc">Applies to the TEQUILA launcher and all in-game overlays (F9 performance HUD, F10 menu, pipeline progress). Default: Sunset.</p>
+            <p class="setting-desc">Applies to the ELOISE launcher and all in-game overlays (F9 performance HUD, F10 menu, pipeline progress). Default: Eloise.</p>
           </div>
           <div class="setting-control-cell">
             <div class="theme-presets-inline">${chips}</div>
@@ -2930,10 +2930,11 @@ function renderKeybindsTab(): string {
     ${groupsHtml}`
 }
 
-/** Whose work is in Tequila, in short: ATTRIBUTION.md, which comes with it, says all of it. The names stay as they are
+/** Whose work is in Eloise, in short: ATTRIBUTION.md, which comes with it, says all of it. The names stay as they are
  *  in every language. */
 const CREDITS: [string, string][] = [
-  ['Tequila', 'recompdev · Xmarc'],
+  ['Eloise', 'Pooldead666'],
+  ['Origin of the code', 'Tequila (recompdev · Xmarc, v0.8.1)'],
   ['Base, shader translator and launcher', 'VK (skuzadev, ≤ v0.9.2)'],
   ['Stability, Max Ray Tracing, DualSense audio', 'larp-more-better (≤ v0.8.1)'],
   ['Native PC renderer', 'Hustler (CoinTosser) · Darner (TrustNo1, v2026.12.23.01–24.04) · LarpSandwich Native (MochaMishu)'],
@@ -2951,9 +2952,9 @@ function renderAbout(): string {
     ([part, names]) => `<p class="about-credit"><strong>${part}</strong> · <span data-no-i18n>${esc(names)}</span></p>`,
   ).join('')
   return `
-      <div class="adv-section about-section" id="about-tequila">
+      <div class="adv-section about-section" id="about-eloise">
         <h3 class="adv-section-title">About</h3>
-        <p class="about-line"><span data-no-i18n>Tequila v${esc(boot?.appVersion || packageVersion)}</span>
+        <p class="about-line"><span data-no-i18n>Eloise v${esc(boot?.appVersion || packageVersion)}</span>
           <button type="button" class="link-btn about-replay" data-action="replay-intro">Replay intro</button></p>
         <div class="about-credits">${credits}</div>
         <p class="about-credit">Fork of VK, licensed under GPL-3.0-or-later. ATTRIBUTION.md lists every author, version and library.</p>
@@ -3029,7 +3030,7 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
               <div class="setting-label-row">
                 <span class="setting-label">NVIDIA Driver Shader Profile</span>
               </div>
-              <p class="setting-desc">Applies NVIDIA driver profile tweaks via <code>tequila nvprofile</code> (may ask for admin rights).</p>
+              <p class="setting-desc">Applies NVIDIA driver profile tweaks via <code>eloise nvprofile</code> (may ask for admin rights).</p>
             </div>
             <div class="setting-control-cell">
               <button type="button" class="btn sm" data-process="profile">${icons.spark}<span>Apply NV Profile</span></button>
@@ -3038,12 +3039,12 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label-row">
-                <span class="setting-label">Import from Previous TEQUILA</span>
+                <span class="setting-label">Import from Previous ELOISE</span>
               </div>
-              <p class="setting-desc">Copy saves, mods, VISE plugins, settings, <code>bindings.ini</code>, and game paths/options from another TEQUILA folder (copy-only, automatic backup, keeps core runtimes &amp; theme).</p>
+              <p class="setting-desc">Copy saves, mods, VISE plugins, settings, <code>bindings.ini</code>, and game paths/options from another ELOISE folder (copy-only, automatic backup, keeps core runtimes &amp; theme).</p>
             </div>
             <div class="setting-control-cell">
-              <button type="button" class="btn sm primary" data-action="open-tequila-migrate">${icons.download}<span>Import from TEQUILA</span></button>
+              <button type="button" class="btn sm primary" data-action="open-eloise-migrate">${icons.download}<span>Import from ELOISE</span></button>
             </div>
           </div>
           <div class="setting-row">
@@ -3051,7 +3052,7 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
               <div class="setting-label-row">
                 <span class="setting-label">Migrate from VK</span>
               </div>
-              <p class="setting-desc">Copy saves, <code>settings.ini</code>, <code>bindings.ini</code>, and game paths/options from an existing VK profile (copy-only, automatic backup, keeps <code>tequila.exe</code> &amp; launcher theme).</p>
+              <p class="setting-desc">Copy saves, <code>settings.ini</code>, <code>bindings.ini</code>, and game paths/options from an existing VK profile (copy-only, automatic backup, keeps <code>eloise.exe</code> &amp; launcher theme).</p>
             </div>
             <div class="setting-control-cell">
               <button type="button" class="btn sm primary" data-action="open-vk-migrate">${icons.download}<span>Import from VK</span></button>
@@ -3342,7 +3343,7 @@ function renderRuntimes(): string {
             </article>`
         })
         .join('')
-    : `<div class="empty-state">${runtimeLoading ? 'Verifying local runtime SHA-256 digests…' : 'Configure tequila.exe first to inspect runtimes.'}</div>`
+    : `<div class="empty-state">${runtimeLoading ? 'Verifying local runtime SHA-256 digests…' : 'Configure eloise.exe first to inspect runtimes.'}</div>`
 
   return `
     <div class="runtimes-stack">
@@ -3356,7 +3357,7 @@ function renderRuntimes(): string {
             </span>
           </div>
           <div class="runtimes-dir">
-            <span class="runtimes-dir-text" title="${esc(root || 'Not configured')}">${esc(root || 'Configure tequila.exe to set runtime directory')}</span>
+            <span class="runtimes-dir-text" title="${esc(root || 'Not configured')}">${esc(root || 'Configure eloise.exe to set runtime directory')}</span>
             ${root ? `<button type="button" class="btn sm icon-only ghost" data-action="copy-runtime-dir" title="Copy runtime folder path" aria-label="Copy runtime folder path">${icons.copy}</button>` : ''}
           </div>
         </div>
@@ -3687,7 +3688,7 @@ function drawPaletteDrawer(): void {
 
   if (resetBtn) {
     resetBtn.textContent = custom ? 'Reset Overrides' : 'Reset Default'
-    resetBtn.disabled = !custom && activePreset === 'sunset'
+    resetBtn.disabled = !custom && activePreset === 'eloise'
   }
 }
 
@@ -3731,7 +3732,7 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   const resetBtn = el<HTMLButtonElement>('palette-reset-btn')
   if (resetBtn) {
     resetBtn.textContent = custom ? 'Reset Overrides' : 'Reset Default'
-    resetBtn.disabled = !custom && activePreset === 'sunset'
+    resetBtn.disabled = !custom && activePreset === 'eloise'
   }
 
   scheduleColorSave()
@@ -4017,7 +4018,7 @@ async function pickPath(key: keyof Paths | 'mfgUnlocker'): Promise<void> {
   if (typeof chosen === 'string') await changePath(key, chosen)
 }
 
-const MAX_RT_WARNING_KEY = 'tequila.maxRtWarning'
+const MAX_RT_WARNING_KEY = 'eloise.maxRtWarning'
 let askingAboutMaxRt = false
 
 /** Tells a player with Max Ray Tracing on that this run would lose it. False: the game is not to start. */
@@ -4330,7 +4331,7 @@ async function replaceSettings(command: 'apply_ps5_pro_preset' | 'apply_console_
   }
 }
 
-type ImportedSettings = { config: Config; values: Values; launchCount: number; settingsCount: number; tequila: string }
+type ImportedSettings = { config: Config; values: Values; launchCount: number; settingsCount: number; eloise: string }
 
 async function loadPs5PresetValues(): Promise<void> {
   if (ps5PresetValues) return
@@ -4347,8 +4348,8 @@ async function exportSettings(): Promise<void> {
   const date = new Date().toISOString().slice(0, 10)
   const path = await save({
     title: 'Export settings',
-    defaultPath: `tequila-settings-${date}.json`,
-    filters: [{ name: 'Tequila settings', extensions: ['json'] }],
+    defaultPath: `eloise-settings-${date}.json`,
+    filters: [{ name: 'Eloise settings', extensions: ['json'] }],
   })
   if (!path) return
   await flushSettingWrites()
@@ -4367,7 +4368,7 @@ async function importSettings(): Promise<void> {
     title: 'Import settings',
     multiple: false,
     directory: false,
-    filters: [{ name: 'Tequila settings', extensions: ['json'] }],
+    filters: [{ name: 'Eloise settings', extensions: ['json'] }],
   })
   if (typeof chosen !== 'string') return
   const dataDir = config.paths.dataDir
@@ -4529,9 +4530,9 @@ let vkImporting = false
 let vkReport: VkImportReport | null = null
 let vkError: string | null = null
 // Previous-install imports from Ememas07/tequila b42fc01 and dc78ab6 (GPL-3.0-or-later).
-let tequilaPreview: TequilaInstallPreview | null = null
-let tequilaCustomDir: string | null = null
-let tequilaOptions: TequilaImportOptions = {
+let eloisePreview: EloiseInstallPreview | null = null
+let eloiseCustomDir: string | null = null
+let eloiseOptions: EloiseImportOptions = {
   saves: true,
   mods: true,
   settings: true,
@@ -4539,22 +4540,22 @@ let tequilaOptions: TequilaImportOptions = {
   launcherOptions: true,
   shaders: true,
 }
-let tequilaScan = 0
-let tequilaImporting = false
-let tequilaReport: TequilaImportReport | null = null
-let tequilaError: string | null = null
+let eloiseScan = 0
+let eloiseImporting = false
+let eloiseReport: EloiseImportReport | null = null
+let eloiseError: string | null = null
 
-async function refreshTequilaPreview(): Promise<void> {
-  const scan = ++tequilaScan
+async function refreshEloisePreview(): Promise<void> {
+  const scan = ++eloiseScan
   try {
-    const preview = await invoke<TequilaInstallPreview>('inspect_tequila_install', {
+    const preview = await invoke<EloiseInstallPreview>('inspect_eloise_install', {
       dataDir: config.paths.dataDir,
       cacheDir: config.paths.cacheDir || null,
-      customDir: tequilaCustomDir,
+      customDir: eloiseCustomDir,
     })
-    if (scan !== tequilaScan) return
-    if (tequilaPreview?.sourceDir !== preview.sourceDir) {
-      tequilaOptions = {
+    if (scan !== eloiseScan) return
+    if (eloisePreview?.sourceDir !== preview.sourceDir) {
+      eloiseOptions = {
         saves: !preview.sameDataDir && preview.saveFiles > 0,
         mods: !preview.sameInstallDir && preview.modFiles > 0,
         settings: !preview.sameDataDir && preview.settingsFiles > 0,
@@ -4563,11 +4564,11 @@ async function refreshTequilaPreview(): Promise<void> {
         shaders: preview.hasCompatibleShaders,
       }
     }
-    tequilaPreview = preview
+    eloisePreview = preview
   } catch (error) {
-    if (scan !== tequilaScan) return
-    tequilaPreview = null
-    tequilaError = String(error)
+    if (scan !== eloiseScan) return
+    eloisePreview = null
+    eloiseError = String(error)
   }
 }
 
@@ -4624,7 +4625,7 @@ async function refreshSetup(): Promise<void> {
         ? invoke<SaveSource[]>('find_saves', { dataDir: config.paths.dataDir, extra: savesExtra })
         : Promise.resolve([] as SaveSource[]),
       invoke<NativeState>('native_state', { config }).catch(() => undefined),
-      refreshTequilaPreview(),
+      refreshEloisePreview(),
       refreshVkPreview(),
     ])
     setupChecks = checks
@@ -4795,7 +4796,7 @@ function renderSaves(): string {
         <div class="runtimes-summary-top">
           <span class="card-title">Coming from LarpCity?</span>
         </div>
-        <div class="runtimes-dir"><span class="runtimes-dir-text">Bring your story saves over. Your current TEQUILA saves are backed up first, never deleted.</span></div>
+        <div class="runtimes-dir"><span class="runtimes-dir-text">Bring your story saves over. Your current ELOISE saves are backed up first, never deleted.</span></div>
       </div>
       <div class="runtimes-top-actions">
         <button type="button" class="btn sm" data-action="saves-browse">${icons.folder}<span>Pick folder</span></button>
@@ -4804,8 +4805,8 @@ function renderSaves(): string {
     <section class="card" aria-label="LarpCity saves">${rows}</section>`
 }
 
-function renderTequilaMigration(): string {
-  const p = tequilaPreview
+function renderEloiseMigration(): string {
+  const p = eloisePreview
   const hasAny = Boolean(p?.found)
   const savesAvail = Boolean(p && !p.sameDataDir && p.saveFiles > 0)
   const modsAvail = Boolean(p && !p.sameInstallDir && p.modFiles > 0)
@@ -4816,14 +4817,14 @@ function renderTequilaMigration(): string {
 
   const canImport =
     hasAny &&
-    !tequilaImporting &&
+    !eloiseImporting &&
     !setupBusy &&
-    ((tequilaOptions.saves && savesAvail) ||
-      (tequilaOptions.mods && modsAvail) ||
-      (tequilaOptions.settings && settingsAvail) ||
-      (tequilaOptions.bindings && bindingsAvail) ||
-      (tequilaOptions.launcherOptions && configAvail) ||
-      (tequilaOptions.shaders && shadersAvail))
+    ((eloiseOptions.saves && savesAvail) ||
+      (eloiseOptions.mods && modsAvail) ||
+      (eloiseOptions.settings && settingsAvail) ||
+      (eloiseOptions.bindings && bindingsAvail) ||
+      (eloiseOptions.launcherOptions && configAvail) ||
+      (eloiseOptions.shaders && shadersAvail))
 
   const savesMeta = !p
     ? 'Scanning…'
@@ -4871,58 +4872,58 @@ function renderTequilaMigration(): string {
     : p.sameDataDir && p.sameInstallDir && !shadersAvail
       ? `<span class="readiness-pill"><span class="dot warn"></span><span>Same installation</span></span>`
       : p.found
-        ? `<span class="readiness-pill"><span class="dot ok"></span><span>${p.autoDetected ? 'TEQUILA detected' : 'Folder ready'}</span></span>`
+        ? `<span class="readiness-pill"><span class="dot ok"></span><span>${p.autoDetected ? 'ELOISE detected' : 'Folder ready'}</span></span>`
         : `<span class="readiness-pill"><span class="dot hollow"></span><span>Pick previous folder</span></span>`
 
   const sourceLine = p?.sourceDir
     ? esc(p.sourceDir)
-    : 'Pick your previous TEQUILA install folder (or %APPDATA%\\app.tequila.launcher) to import.'
+    : 'Pick your previous ELOISE install folder (or %APPDATA%\\app.eloise.launcher) to import.'
 
   const bodyHtml = !p
-    ? `<div class="empty-state">Looking for a previous TEQUILA profile…</div>`
+    ? `<div class="empty-state">Looking for a previous ELOISE profile…</div>`
     : p.sameDataDir && p.sameInstallDir && !shadersAvail
-      ? `<div class="empty-state">The selected folder is already this TEQUILA installation. Pick your older TEQUILA folder instead.</div>`
+      ? `<div class="empty-state">The selected folder is already this ELOISE installation. Pick your older ELOISE folder instead.</div>`
       : !p.found
-        ? `<div class="empty-state">No previous TEQUILA data found at <code>${esc(p.sourceDir || 'default profile')}</code>. Use <strong>Pick TEQUILA folder</strong> to select your older TEQUILA folder manually.</div>`
+        ? `<div class="empty-state">No previous ELOISE data found at <code>${esc(p.sourceDir || 'default profile')}</code>. Use <strong>Pick ELOISE folder</strong> to select your older ELOISE folder manually.</div>`
         : `
           <div class="vk-opt-grid">
-            <label class="vk-opt-tile${savesAvail ? '' : ' is-disabled'}${tequilaOptions.saves && savesAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="saves"${tequilaOptions.saves && savesAvail ? ' checked' : ''}${savesAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${savesAvail ? '' : ' is-disabled'}${eloiseOptions.saves && savesAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="saves"${eloiseOptions.saves && savesAvail ? ' checked' : ''}${savesAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Game Saves</span>
                 <span class="vk-opt-meta">${esc(savesMeta)}</span>
               </span>
             </label>
-            <label class="vk-opt-tile${modsAvail ? '' : ' is-disabled'}${tequilaOptions.mods && modsAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="mods"${tequilaOptions.mods && modsAvail ? ' checked' : ''}${modsAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${modsAvail ? '' : ' is-disabled'}${eloiseOptions.mods && modsAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="mods"${eloiseOptions.mods && modsAvail ? ' checked' : ''}${modsAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Mods &amp; VISE Plugins</span>
                 <span class="vk-opt-meta">${esc(modsMeta)}</span>
               </span>
             </label>
-            <label class="vk-opt-tile${settingsAvail ? '' : ' is-disabled'}${tequilaOptions.settings && settingsAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="settings"${tequilaOptions.settings && settingsAvail ? ' checked' : ''}${settingsAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${settingsAvail ? '' : ' is-disabled'}${eloiseOptions.settings && settingsAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="settings"${eloiseOptions.settings && settingsAvail ? ' checked' : ''}${settingsAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Graphics &amp; Game Settings</span>
                 <span class="vk-opt-meta">${esc(settingsMeta)}</span>
               </span>
             </label>
-            <label class="vk-opt-tile${bindingsAvail ? '' : ' is-disabled'}${tequilaOptions.bindings && bindingsAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="bindings"${tequilaOptions.bindings && bindingsAvail ? ' checked' : ''}${bindingsAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${bindingsAvail ? '' : ' is-disabled'}${eloiseOptions.bindings && bindingsAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="bindings"${eloiseOptions.bindings && bindingsAvail ? ' checked' : ''}${bindingsAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Controls / Keybinds</span>
                 <span class="vk-opt-meta">${esc(bindingsMeta)}</span>
               </span>
             </label>
-            <label class="vk-opt-tile${configAvail ? '' : ' is-disabled'}${tequilaOptions.launcherOptions && configAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="launcherOptions"${tequilaOptions.launcherOptions && configAvail ? ' checked' : ''}${configAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${configAvail ? '' : ' is-disabled'}${eloiseOptions.launcherOptions && configAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="launcherOptions"${eloiseOptions.launcherOptions && configAvail ? ' checked' : ''}${configAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Game Paths &amp; Launch Options</span>
                 <span class="vk-opt-meta">${esc(launchMeta)}</span>
               </span>
             </label>
-            <label class="vk-opt-tile${shadersAvail ? '' : ' is-disabled'}${tequilaOptions.shaders && shadersAvail ? ' is-checked' : ''}">
-              <input type="checkbox" data-tequila-opt="shaders"${tequilaOptions.shaders && shadersAvail ? ' checked' : ''}${shadersAvail && !tequilaImporting ? '' : ' disabled'}>
+            <label class="vk-opt-tile${shadersAvail ? '' : ' is-disabled'}${eloiseOptions.shaders && shadersAvail ? ' is-checked' : ''}">
+              <input type="checkbox" data-eloise-opt="shaders"${eloiseOptions.shaders && shadersAvail ? ' checked' : ''}${shadersAvail && !eloiseImporting ? '' : ' disabled'}>
               <span class="vk-opt-copy">
                 <span class="vk-opt-title">Compatible Compiled Shaders</span>
                 <span class="vk-opt-meta">${esc(shadersMeta)}</span>
@@ -4932,39 +4933,39 @@ function renderTequilaMigration(): string {
           <div class="vk-migrate-footer">
             <div class="vk-safety-pill">
               <span class="dot ok"></span>
-              <span>Copy-only · Previous TEQUILA files are never modified · Automatic backup created before writing</span>
+              <span>Copy-only · Previous ELOISE files are never modified · Automatic backup created before writing</span>
             </div>
-            <button type="button" class="btn primary" data-action="tequila-import"${canImport ? '' : ' disabled'}>
-              ${tequilaImporting ? icons.refresh : icons.download}
-              <span>${tequilaImporting ? 'Importing…' : 'Import Selected from TEQUILA'}</span>
+            <button type="button" class="btn primary" data-action="eloise-import"${canImport ? '' : ' disabled'}>
+              ${eloiseImporting ? icons.refresh : icons.download}
+              <span>${eloiseImporting ? 'Importing…' : 'Import Selected from ELOISE'}</span>
             </button>
           </div>`
 
-  const feedbackHtml = tequilaError
-    ? `<div class="vk-report-banner is-error"><strong>Import failed:</strong> ${esc(tequilaError)}</div>`
-    : tequilaReport
+  const feedbackHtml = eloiseError
+    ? `<div class="vk-report-banner is-error"><strong>Import failed:</strong> ${esc(eloiseError)}</div>`
+    : eloiseReport
       ? `<div class="vk-report-banner is-ok">
-          <strong>Imported ${tequilaReport.filesCopied} file${tequilaReport.filesCopied === 1 ? '' : 's'} from previous TEQUILA</strong>
-          <span>${esc(tequilaReport.importedSections.join(' · '))}</span>
-          <small>Backup saved to: <code>${esc(tequilaReport.backupPath)}</code></small>
+          <strong>Imported ${eloiseReport.filesCopied} file${eloiseReport.filesCopied === 1 ? '' : 's'} from previous ELOISE</strong>
+          <span>${esc(eloiseReport.importedSections.join(' · '))}</span>
+          <small>Backup saved to: <code>${esc(eloiseReport.backupPath)}</code></small>
         </div>`
       : ''
 
   return `
-    <section class="runtimes-header-bar" id="tequila-migrate-section">
+    <section class="runtimes-header-bar" id="eloise-migrate-section">
       <div class="runtimes-summary">
         <div class="runtimes-summary-top">
-          <span class="card-title">Import from Previous TEQUILA</span>
+          <span class="card-title">Import from Previous ELOISE</span>
           ${statusPill}
         </div>
         <div class="runtimes-dir"><span class="runtimes-dir-text">${sourceLine}</span></div>
       </div>
       <div class="runtimes-top-actions">
-        <button type="button" class="btn sm" data-action="tequila-rescan"${tequilaImporting ? ' disabled' : ''}>${icons.refresh}<span>Rescan</span></button>
-        <button type="button" class="btn sm" data-action="tequila-browse"${tequilaImporting ? ' disabled' : ''}>${icons.folder}<span>Pick TEQUILA folder</span></button>
+        <button type="button" class="btn sm" data-action="eloise-rescan"${eloiseImporting ? ' disabled' : ''}>${icons.refresh}<span>Rescan</span></button>
+        <button type="button" class="btn sm" data-action="eloise-browse"${eloiseImporting ? ' disabled' : ''}>${icons.folder}<span>Pick ELOISE folder</span></button>
       </div>
     </section>
-    <section class="card vk-migrate-card" aria-label="Import from Previous TEQUILA">
+    <section class="card vk-migrate-card" aria-label="Import from Previous ELOISE">
       ${bodyHtml}
       ${feedbackHtml}
     </section>`
@@ -5005,13 +5006,13 @@ function renderVkMigration(): string {
   const launchMeta = !p
     ? 'Scanning…'
     : configAvail
-      ? `${p.detectedOptionsSummary || 'launcher-config.json detected'} · keeps tequila.exe & launcher theme`
+      ? `${p.detectedOptionsSummary || 'launcher-config.json detected'} · keeps eloise.exe & launcher theme`
       : 'No launcher-config.json detected'
 
   const statusPill = !p
     ? `<span class="readiness-pill"><span class="dot hollow"></span><span>Scanning…</span></span>`
     : p.sameAsCurrent
-      ? `<span class="readiness-pill"><span class="dot warn"></span><span>Same as TEQUILA profile</span></span>`
+      ? `<span class="readiness-pill"><span class="dot warn"></span><span>Same as ELOISE profile</span></span>`
       : p.found
         ? `<span class="readiness-pill"><span class="dot ok"></span><span>${p.autoDetected ? 'VK detected' : 'Folder ready'}</span></span>`
         : `<span class="readiness-pill"><span class="dot hollow"></span><span>Not found automatically</span></span>`
@@ -5023,7 +5024,7 @@ function renderVkMigration(): string {
   const bodyHtml = !p
     ? `<div class="empty-state">Looking for an existing VK profile…</div>`
     : p.sameAsCurrent
-      ? `<div class="empty-state">The selected folder is already TEQUILA's own profile folder. Pick your VK folder instead.</div>`
+      ? `<div class="empty-state">The selected folder is already ELOISE's own profile folder. Pick your VK folder instead.</div>`
       : !p.found
         ? `<div class="empty-state">No VK profile found${p.sourceDir ? ` at <code>${esc(p.sourceDir)}</code>` : ''}. Use <strong>Pick VK folder</strong> to select it manually.</div>`
         : `
@@ -5074,7 +5075,7 @@ function renderVkMigration(): string {
       ? `<div class="vk-report-banner is-ok">
           <strong>Imported ${vkReport.filesCopied} file${vkReport.filesCopied === 1 ? '' : 's'} from VK</strong>
           <span>${esc(vkReport.importedSections.join(' · '))}</span>
-          <small>TEQUILA backup saved to: <code>${esc(vkReport.backupPath)}</code></small>
+          <small>ELOISE backup saved to: <code>${esc(vkReport.backupPath)}</code></small>
         </div>`
       : ''
 
@@ -5127,7 +5128,7 @@ function renderSetup(): string {
       </section>
       <section class="card" aria-label="PC checks">${list}</section>
       ${renderNative()}
-      ${renderTequilaMigration()}
+      ${renderEloiseMigration()}
       ${renderVkMigration()}
       ${renderSaves()}
     </div>`
@@ -5235,7 +5236,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'palette-reset': {
       const activePreset = detectActivePreset(config.theme)
       const custom = hasCustomTokenOverrides(config.theme)
-      config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('sunset')
+      config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('eloise')
       applyThemeToDocument(config.theme)
       drawPaletteDrawer()
       updatePaletteTrigger()
@@ -5480,58 +5481,58 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       }
       break
     }
-    case 'open-tequila-migrate':
+    case 'open-eloise-migrate':
       selectTab('Setup')
       window.setTimeout(() => {
-        el('tequila-migrate-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        el('eloise-migrate-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 60)
       break
-    case 'tequila-rescan':
-      tequilaError = null
-      tequilaReport = null
-      await refreshTequilaPreview()
+    case 'eloise-rescan':
+      eloiseError = null
+      eloiseReport = null
+      await refreshEloisePreview()
       if (tab === 'Setup') renderPane()
       break
-    case 'tequila-browse': {
-      const chosen = await open({ title: 'Select your previous TEQUILA folder (install folder or %APPDATA%\\app.tequila.launcher)', directory: true, multiple: false })
+    case 'eloise-browse': {
+      const chosen = await open({ title: 'Select your previous ELOISE folder (install folder or %APPDATA%\\app.eloise.launcher)', directory: true, multiple: false })
       if (typeof chosen === 'string') {
-        tequilaCustomDir = chosen
-        tequilaPreview = null
+        eloiseCustomDir = chosen
+        eloisePreview = null
         renderPane()
-        tequilaError = null
-        tequilaReport = null
-        await refreshTequilaPreview()
+        eloiseError = null
+        eloiseReport = null
+        await refreshEloisePreview()
         if (tab === 'Setup') renderPane()
       }
       break
     }
-    case 'tequila-import': {
-      if (!tequilaPreview?.found || tequilaImporting) break
-      tequilaImporting = true
-      tequilaError = null
-      tequilaReport = null
+    case 'eloise-import': {
+      if (!eloisePreview?.found || eloiseImporting) break
+      eloiseImporting = true
+      eloiseError = null
+      eloiseReport = null
       renderPane()
       try {
-        const report = await invoke<TequilaImportReport>('import_from_tequila', {
+        const report = await invoke<EloiseImportReport>('import_from_eloise', {
           config,
-          sourceDir: tequilaPreview.sourceDir,
-          options: tequilaOptions,
+          sourceDir: eloisePreview.sourceDir,
+          options: eloiseOptions,
         })
         config = report.config
-        tequilaReport = report
+        eloiseReport = report
         modsPage.reset()
         marketPage.reset()
         trophiesPage.reset()
         await Promise.all([refreshSettings(), refreshBindings(), refreshReady()])
         updateChrome()
         setNotice(
-          `Imported from previous TEQUILA (${report.filesCopied} file${report.filesCopied === 1 ? '' : 's'}). Backup saved in ${report.backupPath}.`,
+          `Imported from previous ELOISE (${report.filesCopied} file${report.filesCopied === 1 ? '' : 's'}). Backup saved in ${report.backupPath}.`,
         )
       } catch (error) {
-        tequilaError = String(error)
+        eloiseError = String(error)
         setNotice(error, true)
       } finally {
-        tequilaImporting = false
+        eloiseImporting = false
         if (tab === 'Setup') renderPane()
       }
       break
@@ -5598,7 +5599,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       const frame = el('app-frame')
       if (!frame || gameRuns()) break
       const { replaySignatureSplash } = (await import('./splash')) as any
-      replaySignatureSplash?.(frame, tequilaLogoUrl, cinemaStageUrl)
+      replaySignatureSplash?.(frame, eloiseLogoUrl, cinemaStageUrl)
       break
     }
     case 'check-update':
@@ -5615,7 +5616,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
 }
 
 /* ============================================================================
- * Auto-Updater (GitHub Releases, git.gtahub.st mirror)
+ * Auto-Updater (GitHub Releases)
  * ============================================================================ */
 
 function drawUpdateUi(): void {
@@ -5630,10 +5631,10 @@ function drawUpdateUi(): void {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">…</span>`
     } else if (updateInfo?.updateAvailable) {
       railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">Update v${esc(updateInfo.latestVersion)}</span>`
-      railBtn.title = `TEQUILA v${updateInfo.latestVersion} is available — click to install`
+      railBtn.title = `ELOISE v${updateInfo.latestVersion} is available — click to install`
     } else {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span>`
-      railBtn.title = `TEQUILA v${version} — click to check for updates`
+      railBtn.title = `ELOISE v${version} — click to check for updates`
     }
   }
 
@@ -5673,7 +5674,7 @@ function drawUpdateUi(): void {
     banner.innerHTML = `
       <div class="update-banner-head">
         <div class="update-banner-copy">
-          <strong>TEQUILA v${esc(updateInfo.latestVersion)} is available</strong>
+          <strong>ELOISE v${esc(updateInfo.latestVersion)} is available</strong>
           <small>Installed v${esc(updateInfo.currentVersion)}${esc(sizeText)} · Verified with SHA-256 from ${esc(updateInfo.source ?? 'GitHub')}</small>
         </div>
         <div class="update-banner-actions">
@@ -5701,7 +5702,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
     if (info.updateAvailable) {
       updateDismissed = false
     } else if (manual) {
-      setNotice(`TEQUILA v${info.currentVersion} is up to date.`)
+      setNotice(`ELOISE v${info.currentVersion} is up to date.`)
     }
   } catch (error) {
     if (manual) setNotice(error, true)
@@ -5714,7 +5715,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
 async function installUpdate(): Promise<void> {
   if (updateInstalling) return
   if (isBusyProcess()) {
-    setNotice('Stop TEQUILA before installing an update.', true)
+    setNotice('Stop ELOISE before installing an update.', true)
     return
   }
   if (runtimeBusy) {
@@ -5894,9 +5895,9 @@ function wireEvents(): void {
         dc[key] = (target as HTMLInputElement).checked
       }
       void saveConfig('Discord RPC').catch(err => setNotice(String(err), true))
-    } else if (target.dataset.tequilaOpt) {
-      const key = target.dataset.tequilaOpt as keyof TequilaImportOptions
-      tequilaOptions = { ...tequilaOptions, [key]: (target as HTMLInputElement).checked }
+    } else if (target.dataset.eloiseOpt) {
+      const key = target.dataset.eloiseOpt as keyof EloiseImportOptions
+      eloiseOptions = { ...eloiseOptions, [key]: (target as HTMLInputElement).checked }
       if (tab === 'Setup') renderPane()
     } else if (target.dataset.vkOpt) {
       const key = target.dataset.vkOpt as keyof VkImportOptions
@@ -6140,7 +6141,7 @@ function wireEvents(): void {
  * space. Design size 1040x700 = 100 %. A fixed scale can be picked in Appearance.
  * ============================================================================ */
 
-const UI_SCALE_KEY = 'tequila.uiScale'
+const UI_SCALE_KEY = 'eloise.uiScale'
 const UI_SCALE_CHOICES: [string, string][] = [
   ['auto', 'Auto'],
   ['0.9', '90%'],
@@ -6263,9 +6264,9 @@ function mountShell(): void {
     <div class="app-frame teq-shell" id="app-frame" data-tab="${tab}">
       <header class="top-nav" data-tauri-drag-region>
         <div class="top-nav-brand" data-tauri-drag-region>
-          <button type="button" class="brand-home" data-tab="Play" title="Tequila — Home">
-            <img class="brand-logo-img" src="${tequilaLogoUrl}" alt="Tequila" draggable="false" />
-            <span class="brand-logo-fallback">Tequila</span>
+          <button type="button" class="brand-home" data-tab="Play" title="Eloise — Home">
+            <img class="brand-logo-img" src="${eloiseLogoUrl}" alt="Eloise" draggable="false" />
+            <span class="brand-logo-fallback">Eloise</span>
           </button>
         </div>
 
@@ -6290,13 +6291,10 @@ function mountShell(): void {
           <button type="button" class="top-report-btn" data-action="report-problem" title="Create a report zip with logs and crash records and copy it to the clipboard">
             ${icons.report}<span>Report a problem</span>
           </button>
-          <button type="button" class="top-fluxer-btn" data-action="open-link" data-link="fluxer" title="Fluxer Community — fluxer.gg/bRXXJq3X">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Fluxer</span>
+          <button type="button" class="top-link-btn" data-action="open-link" data-link="project" title="Eloise — github.com/Pooldead666/Eloise">
+            ${icons.project}<span data-no-i18n>GitHub</span>
           </button>
-          <button type="button" class="top-bmc-btn" data-action="open-link" data-link="bmc" title="Buy Me a Coffee — buymeacoffee.com/recompdev">
-            ${icons.kofi}<span>Buy me a coffee</span>
-          </button>
-          <button type="button" class="top-ver-btn" id="rail-update-btn" data-action="check-update" title="Check for TEQUILA updates">
+          <button type="button" class="top-ver-btn" id="rail-update-btn" data-action="check-update" title="Check for ELOISE updates">
             <span class="rail-update-ver">v${esc(boot?.appVersion || packageVersion)}</span>
           </button>
           <div class="win-controls" aria-label="Window controls">
@@ -6311,14 +6309,14 @@ function mountShell(): void {
         <div class="teq-cinema-stage" style="background-image:url('${cinemaStageUrl}')" aria-hidden="true"></div>
         <main class="canvas" id="canvas">
           <div class="canvas-inner">
-            <section class="teq-hero" id="teq-hero" aria-label="Tequila Command Center">
+            <section class="teq-hero" id="teq-hero" aria-label="Eloise Command Center">
               <div class="teq-hero-bg" style="background-image:url('${cinemaStageUrl}')" aria-hidden="true"></div>
               <div class="teq-hero-scrim" aria-hidden="true"></div>
               <div class="teq-hero-content">
                 <div class="teq-hero-left">
                   <div class="teq-hero-brand">
-                    <img class="teq-hero-logo" src="${tequilaLogoUrl}" alt="Tequila" draggable="false" />
-                    <span class="teq-hero-fallback">Tequila</span>
+                    <img class="teq-hero-logo" src="${eloiseLogoUrl}" alt="Eloise" draggable="false" />
+                    <span class="teq-hero-fallback">Eloise</span>
                   </div>
                   <div class="teq-hero-copy">
                     <h1 class="page-title" id="topbar-title">Play</h1>
@@ -6344,7 +6342,7 @@ function mountShell(): void {
               </div>
             </section>
 
-            <div class="update-banner" id="update-banner" role="region" aria-label="TEQUILA update" hidden></div>
+            <div class="update-banner" id="update-banner" role="region" aria-label="ELOISE update" hidden></div>
             <div class="notice" id="notice" role="status" hidden></div>
             <div id="pane" role="tabpanel"></div>
           </div>
@@ -6395,7 +6393,7 @@ async function askHardware(): Promise<void> {
 async function main(): Promise<void> {
   document.documentElement.dataset.gameRunning = 'false'
   watchDom()
-  // The rings around what has the focus: only for who uses the Tab key (tequila-ui.css).
+  // The rings around what has the focus: only for who uses the Tab key (eloise-ui.css).
   document.addEventListener('keydown', event => {
     if (event.key === 'Tab') document.documentElement.dataset.tabbing = ''
   }, true)
@@ -6406,7 +6404,7 @@ async function main(): Promise<void> {
   // The film is the first thing seen: it covers the page before its first
   // picture, and everything below gets ready behind it.
   const frameEl = el('app-frame')
-  if (frameEl) playSignatureSplash(frameEl, tequilaLogoUrl, cinemaStageUrl)
+  if (frameEl) playSignatureSplash(frameEl, eloiseLogoUrl, cinemaStageUrl)
   watchHeader()
   const [started, running, benchmark] = await Promise.all([
     invoke<Bootstrap>('bootstrap'),
@@ -6542,8 +6540,8 @@ async function main(): Promise<void> {
   // First start: open PC Setup once so new users see the recommended fixes.
   let setupSeen = true
   try {
-    setupSeen = localStorage.getItem('tequila.setupSeen') === '1'
-    localStorage.setItem('tequila.setupSeen', '1')
+    setupSeen = localStorage.getItem('eloise.setupSeen') === '1'
+    localStorage.setItem('eloise.setupSeen', '1')
   } catch {
     // No storage: skip the first-run jump.
   }

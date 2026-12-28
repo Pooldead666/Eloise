@@ -6,7 +6,7 @@ use reqwest::Url;
 
 /// The name to look for, in lower case. Without rules for it, those for all
 /// programs (`*`) count.
-const NAME: &str = "tequilalauncher";
+const NAME: &str = "eloiselauncher";
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Robots {
@@ -153,9 +153,9 @@ mod tests {
 
     #[test]
     fn rules_for_this_launcher_come_first() {
-        let text = "User-agent: *\nAllow: /\n\nUser-agent: SomeBot\nUser-agent: TequilaLauncher\nDisallow: /\n";
+        let text = "User-agent: *\nAllow: /\n\nUser-agent: SomeBot\nUser-agent: EloiseLauncher\nDisallow: /\n";
         assert!(!allows(text, "/mods/"));
-        let text = "User-agent: *\nDisallow: /\n\nUser-agent: tequilalauncher\nDisallow:\n";
+        let text = "User-agent: *\nDisallow: /\n\nUser-agent: eloiselauncher\nDisallow:\n";
         assert!(allows(text, "/mods/"));
     }
 

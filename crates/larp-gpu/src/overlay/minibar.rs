@@ -10,7 +10,7 @@
 use std::sync::OnceLock;
 
 use super::canvas::{Canvas, FontStyle, Rect, TextAlign};
-use super::tequila_perf::{DrawText, PerfSnapshot, compute_scale, draw_text};
+use super::eloise_perf::{DrawText, PerfSnapshot, compute_scale, draw_text};
 use super::theme::GlassTheme;
 
 /// Its height before scaling: 28 pixels at 1080p.
@@ -236,7 +236,7 @@ fn paint(items: &[Item], [w, h]: [f32; 2], s: f32, theme: &GlassTheme) -> Canvas
 
 #[cfg(test)]
 mod tests {
-    use super::super::tequila_perf::{HudMode, LimiterInfo, VramInfo};
+    use super::super::eloise_perf::{HudMode, LimiterInfo, VramInfo};
     use super::super::theme::{GlassTheme, OverlayPalette};
     use super::*;
 
@@ -309,7 +309,7 @@ mod tests {
 
     #[test]
     fn it_is_thin_and_leaves_most_of_the_picture_free() {
-        let theme = GlassTheme::from_palette(OverlayPalette::SUNSET);
+        let theme = GlassTheme::from_palette(OverlayPalette::ELOISE);
         let at = |snap: &PerfSnapshot, w, h, dpi, percent| render(snap, (w, h), dpi, h, percent, &theme);
         let (bar, inset) = at(&snapshot(), 1920, 1080, 96, 100).unwrap();
         assert_eq!((bar.height, inset), (28, 0));
@@ -327,7 +327,7 @@ mod tests {
 
     #[test]
     fn letters_stay_legible_over_a_bright_sky() {
-        let theme = GlassTheme::from_palette(OverlayPalette::SUNSET);
+        let theme = GlassTheme::from_palette(OverlayPalette::ELOISE);
         let (bar, _) = render(&snapshot(), (1920, 1080), 96, 1080, 100, &theme).unwrap();
         assert!(bar.pixels.iter().all(|p| p[3] >= 200), "dark all over");
         let over = bar.composite_over_rgb([235, 244, 255]);
@@ -358,8 +358,8 @@ mod tests {
 
     #[test]
     fn preview_when_requested() {
-        let Some(path) = std::env::var_os("TEQUILA_MINIBAR_PREVIEW_OUT") else { return };
-        let theme = GlassTheme::from_palette(OverlayPalette::SUNSET);
+        let Some(path) = std::env::var_os("ELOISE_MINIBAR_PREVIEW_OUT") else { return };
+        let theme = GlassTheme::from_palette(OverlayPalette::ELOISE);
         let mut scene = Canvas::new(900, 200);
         scene.fill_rounded_rect(Rect::new(0.0, 0.0, 900.0, 200.0), 0.0, [214, 232, 250, 255]);
         let full = super::super::advisor::Diagnosis::LowMemory { left: GB, shared: false };
@@ -368,6 +368,6 @@ mod tests {
             let (bar, _) = render(&snap, (1920, 1080), 96, 1080, percent, &theme).unwrap();
             bar.composite_onto(&mut scene, 0, i as i32 * 60);
         }
-        std::fs::write(path, super::super::tequila_perf::tests::encode_png_rgb(900, 200, &scene.composite_over_rgb([0; 3]))).unwrap();
+        std::fs::write(path, super::super::eloise_perf::tests::encode_png_rgb(900, 200, &scene.composite_over_rgb([0; 3]))).unwrap();
     }
 }

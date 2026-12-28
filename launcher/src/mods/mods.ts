@@ -24,7 +24,7 @@ export interface ModRow {
   size: number
   enabled: boolean
   position: number | null
-  /** The enabled mod that loads this one in Tequila's place. */
+  /** The enabled mod that loads this one in Eloise's place. */
   host: string | null
   isHost: boolean
   problem: ModProblem | null
@@ -64,7 +64,7 @@ export interface ModsPage {
   refresh(): Promise<void>
   /** The page was opened: drop old questions and read the folder. */
   opened(): void
-  /** Another tequila.exe was chosen. */
+  /** Another eloise.exe was chosen. */
   reset(): void
   /** Each returns false when the event is not one of this page's. */
   action(name: string): Promise<boolean>

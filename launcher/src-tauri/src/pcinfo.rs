@@ -146,7 +146,7 @@ pub struct Module {
     pub size: u64,
     pub sha256: Option<String>,
     pub enabled: bool,
-    /// `mods`, `beside tequila.exe`, `native`, `plugins`, ...
+    /// `mods`, `beside eloise.exe`, `native`, `plugins`, ...
     #[serde(rename = "where")]
     pub place: String,
 }

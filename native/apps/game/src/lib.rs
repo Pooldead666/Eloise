@@ -1,5 +1,5 @@
-//! The library the game's PC program begins in (`tequila_pc::system::program`, docs/PC_SYSTEM.md): Windows starts the program, whose first
-//! instruction jumps to [`tequila_start`].
+//! The library the game's PC program begins in (`eloise_pc::system::program`, docs/PC_SYSTEM.md): Windows starts the program, whose first
+//! instruction jumps to [`eloise_start`].
 
 /// Memory for our own code: every thread takes it from a store of its own, so the threads that record, read files and make pipelines do not wait for
 /// each other. (The engine has its own ways; what it asks the C library for is Windows'.)
@@ -18,7 +18,7 @@ unsafe extern "C" {
 /// Only the program's first instruction may go here.
 #[unsafe(no_mangle)]
 #[unsafe(naked)]
-pub unsafe extern "system" fn tequila_start() {
+pub unsafe extern "system" fn eloise_start() {
     core::arch::naked_asm!("sub rsp, 40", "call {begin}", "add rsp, 40", "jmp rax", begin = sym begin)
 }
 
@@ -33,13 +33,13 @@ extern "system" fn begin() -> usize {
     }
     // SAFETY: that library's function, before anything else is asked of it.
     let large = unsafe { larp_core::large_pages::init(mi_manage_os_memory) };
-    tequila_pc::start::begin(large)
+    eloise_pc::start::begin(large)
 }
 
 /// For a mod that keeps something of its own beside the story's saves: `listener` hears which one the game loaded (1) and which one it wrote (2), with the
-/// slot, its version and two numbers of the hash of the story's data (`tequila_pc::system::story_events`). `mode` 1 registers it, 0 takes it back, which it
+/// slot, its version and two numbers of the hash of the story's data (`eloise_pc::system::story_events`). `mode` 1 registers it, 0 takes it back, which it
 /// has to do before it is unloaded. Answers 1 when that is done.
 #[unsafe(no_mangle)]
-pub extern "system" fn tequila_story_subscribe_v1(listener: Option<tequila_pc::system::story_events::Listener>, mode: u32) -> u32 {
-    tequila_pc::system::story_events::subscribe(listener, mode)
+pub extern "system" fn tequila_story_subscribe_v1(listener: Option<eloise_pc::system::story_events::Listener>, mode: u32) -> u32 {
+    eloise_pc::system::story_events::subscribe(listener, mode)
 }

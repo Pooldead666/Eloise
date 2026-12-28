@@ -386,7 +386,7 @@ impl Limits {
     /// Before `LARP_HOST_BOUNDED_REAP`.
     const WIDE: Self = Self { slice: 256, objects: 16_384, bytes: 64 << 20 };
     /// 64-object passes, 12288 objects or 64 MiB waiting (larp-more-better's
-    /// completion reaper watermarks, the object count tripled for Tequila
+    /// completion reaper watermarks, the object count tripled for Eloise
     /// 0.3.0: an ADS zoom or a Vice City fly-in retires thousands of small
     /// mip textures at once, and past 4096 the rest went to WDDM `Release`
     /// inline on the render thread).

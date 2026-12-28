@@ -346,7 +346,7 @@ pub struct DownloadProgress {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Conflict {
-    /// From the folder of tequila.exe.
+    /// From the folder of eloise.exe.
     pub path: String,
     /// The marketplace mod it belongs to, if any.
     pub owner: Option<String>,
@@ -408,7 +408,7 @@ pub struct UpdateCheck {
 /// Where mods are installed and where that is written down.
 #[derive(Clone, Debug)]
 pub struct Places {
-    /// The folder of tequila.exe.
+    /// The folder of eloise.exe.
     pub root: PathBuf,
     /// `marketplace-installed.json` in the launcher's own folder.
     pub manifest: PathBuf,

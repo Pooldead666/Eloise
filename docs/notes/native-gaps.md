@@ -79,13 +79,13 @@ folder of translated programs).
 | "Pipeline recovery" | not needed (P): in the classic version it only lets more threads compile | `larp-gpu/pipeline/make.rs` |
 | A safe mode | not in either version. When native cannot start, the classic one does, and says why | `apps/larp/src/native.rs` |
 | Mods (`.asi`, `.dll`, `winmm.dll` too) | same, and hooks of ours that most of them clash with are left out while one is loaded (`LARP_MODS_KEEP_JOB_HOOKS`, `LARP_MODS_DISABLE_JOB_HOOKS`). The script hook is native's only | `mods`, `engine/jobs.rs` |
-| Folders beside `tequila.exe` (`dlss`, `fsr`, `xess`, `streamline`, `mfg`, `dlss-int8`, `ultrawide`) | same, from the folder `native` too | `render/libraries.rs` |
+| Folders beside `eloise.exe` (`dlss`, `fsr`, `xess`, `streamline`, `mfg`, `dlss-int8`, `ultrawide`) | same, from the folder `native` too | `render/libraries.rs` |
 | Too large counts of indirect work | not needed (M): the classic version bounds counts its emulation may have written wrongly. More than 65,535 groups are cut into parts in both | `render/parts.rs` |
 | Alerts, achievements, photo mode, language, saves | see [native-patch-parity.md](native-patch-parity.md) | |
 
 ## What was tried
 
-On an RTX 4080 with driver 621.14 (Windows), by the tests of `tequila-pc`, in windows of their own and without the game: the generators of DLSS, FSR and
+On an RTX 4080 with driver 621.14 (Windows), by the tests of `eloise-pc`, in windows of their own and without the game: the generators of DLSS, FSR and
 XeSS with the real files, 4x with the player's unlocker, Frame Warp by our programs, all 151 of the game's own programs compiled, presents with two to four
 buffers, black bars. The INT8 package says `device_not_supported` there. Not tried anywhere: every rule for Radeon, Intel, RTX 50, laptops with two kinds
 of cores, small cards.
@@ -172,10 +172,10 @@ of cores, small cards.
 
 | Name | What it does | Native | | Checked in |
 | --- | --- | --- | --- | --- |
-| `LARP_AUDIO_DEVICE_MS` | how far ahead the device plays | not needed | no effect in classic either: the engine plays through `ISpatialAudioClient` | `tequila-sound` |
-| `LARP_XMA_HOLD_MS`, `LARP_XMA_REFILL`, `LARP_AUDIO_ASYNC`, `LARP_AUDIO_LOGICAL_CAP`, `LARP_APU_AHEAD`, `LARP_OPUS`, `LARP_NATIVE_OPUS`, `LARP_ASYNC_OPUS`, `LARP_DSP_SIMD`, `LARP_AUDIO_TIMING` | how classic divides the work of the console's sound chip | not needed | S | `tequila-sound/crew.rs` |
+| `LARP_AUDIO_DEVICE_MS` | how far ahead the device plays | not needed | no effect in classic either: the engine plays through `ISpatialAudioClient` | `eloise-sound` |
+| `LARP_XMA_HOLD_MS`, `LARP_XMA_REFILL`, `LARP_AUDIO_ASYNC`, `LARP_AUDIO_LOGICAL_CAP`, `LARP_APU_AHEAD`, `LARP_OPUS`, `LARP_NATIVE_OPUS`, `LARP_ASYNC_OPUS`, `LARP_DSP_SIMD`, `LARP_AUDIO_TIMING` | how classic divides the work of the console's sound chip | not needed | S | `eloise-sound/crew.rs` |
 | `LARP_DS_TRIGGER_RUMBLE` | `wall`: another way for the triggers to shake | not needed | no effect in this build of classic either | `larp-hle/modules/gameinput/playstation.rs` |
-| `LARP_KEYS_ON_EVENT` | a key counts when its message comes | not needed | natively they do | `tequila-input/keys.rs` |
+| `LARP_KEYS_ON_EVENT` | a key counts when its message comes | not needed | natively they do | `eloise-input/keys.rs` |
 
 ## Switches only classic reads, by area
 
@@ -183,10 +183,10 @@ The other 690. What a file's switches are for stands at its head; the reason is 
 
 ### Tests and tools: 155
 
-Not needed (**T**): what somebody looks for faults or measures with: tests, captures, replays, logs, counters. Native has its own (`LARP_SCENE`, `LARP_PC_RENDER_*`, `TEQUILA_TEST_*`, `render/slow.rs`, `render/crash.rs`).
+Not needed (**T**): what somebody looks for faults or measures with: tests, captures, replays, logs, counters. Native has its own (`LARP_SCENE`, `LARP_PC_RENDER_*`, `ELOISE_TEST_*`, `render/slow.rs`, `render/crash.rs`).
 
-* `apps/larp/build.rs`: TEQUILA_NATIVE_DIR TEQUILA_NATIVE_LIST
-* `apps/larp/native/follow.rs`: TEQUILA_TEST_ASKS
+* `apps/larp/build.rs`: ELOISE_NATIVE_DIR ELOISE_NATIVE_LIST
+* `apps/larp/native/follow.rs`: ELOISE_TEST_ASKS
 * `apps/larp/native/list.rs`: LIST_AGAINST LIST_FROM LIST_OUT
 * `apps/larp/run.rs`: PSO_CACHE_VERIFY
 * `apps/larp/title_opt.rs`: PRIORITY_SCAN_TEST_IMAGE RT_COLLECTOR_TEST_IMAGE TITLE_OPT_TEST_IMAGE
@@ -453,8 +453,8 @@ Same: the same files are compiled into native, so these are read there as well.
 
 * `apps/larp/native/window.rs`: OVERLAY_THEME
 * `larp-game/settings.rs`: DLSS_RR_SCALE
-* `larp-gpu/overlay/tequila_perf.rs`: TEQUILA_F9_PREVIEW_OUT
-* `larp-gpu/overlay/tequila_ui.rs`: TEQUILA_MENU_PREVIEW_OUT
+* `larp-gpu/overlay/eloise_perf.rs`: ELOISE_F9_PREVIEW_OUT
+* `larp-gpu/overlay/eloise_ui.rs`: ELOISE_MENU_PREVIEW_OUT
 
 ## Switches both read
 
@@ -490,4 +490,4 @@ TICK_HOLD_MARGIN_US TICK_HOLD_STEADY TICK_HOLD_TIMES TICK_HOLD_TURN TICK_HOLD_US
 TITLE_WATCHDOG TRACE_FOV TRACY_FINE TRACY_WAIT TRAFFIC_DENSITY TREES_ABOVE_RETAIL TREE_TESSELLATION_ALLOW TTAS_SPINFIX TTAS_SPIN_CAP TURN_LIMIT
 UI_PLANE_4K ULTRAWIDE UNFOCUSED_FPS UPSCALER UPSCALER_AHEAD UPSCALER_SANITIZE UPSCALER_SCALE VEHICLE_REPAIR_GUARD VEH_FREELIST_GUARD VEH_LOCK
 VEH_REALLOC_FREE VIEW_FINISH_GUARD VIGNETTE VOLUMETRICS_UNCLAMPED_ALLOW VRS_ALLOW VSYNC WEATHER_FIX WEATHER_LOCK_LIMIT XBOX_LED XESS_ALLOW_TEARING
-XESS_JITTER XESS_PATH XMA_PRIORITY XMA_SIMD TEQUILA_BUILD_ID TEQUILA_CLASSIC TEQUILA_SHARED TEQUILA_STARTER TEQUILA_TEST_COMPILES TEQUILA_TEST_PICTURE
+XESS_JITTER XESS_PATH XMA_PRIORITY XMA_SIMD ELOISE_BUILD_ID ELOISE_CLASSIC ELOISE_SHARED ELOISE_STARTER ELOISE_TEST_COMPILES ELOISE_TEST_PICTURE

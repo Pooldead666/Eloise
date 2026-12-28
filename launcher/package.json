@@ -1,6 +1,6 @@
 {
-  "name": "tequila-launcher",
-  "version": "0.8.1",
+  "name": "eloise-launcher",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {

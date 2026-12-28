@@ -107,7 +107,7 @@ function open(host: HTMLElement, logoUrl: string, backdropUrl?: string): void {
 
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     splash.dataset.mode = 'still'
-    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}<img class="teq-splash-still" src="${logoUrl}" alt="Tequila" draggable="false" />`)
+    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}<img class="teq-splash-still" src="${logoUrl}" alt="Eloise" draggable="false" />`)
     timer = window.setTimeout(() => leave('is-leaving', 260), 1000)
     return
   }
@@ -192,7 +192,7 @@ function handwriting(logoUrl: string): string {
   return `
     <div class="teq-splash-stage">
       <div class="teq-splash-glow" aria-hidden="true"></div>
-      <svg class="teq-splash-svg" viewBox="0 0 560 276" role="img" aria-label="Tequila">
+      <svg class="teq-splash-svg" viewBox="0 0 560 276" role="img" aria-label="Eloise">
         <defs>
           <mask id="teq-sig-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="276">
             <rect width="560" height="276" fill="black" />

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Tequila mod catalog",
-  "description": "A list of mods that Tequila's Marketplace can read. See MOD-CATALOG.md.",
+  "title": "Eloise mod catalog",
+  "description": "A list of mods that Eloise's Marketplace can read. See MOD-CATALOG.md.",
   "type": "object",
   "required": ["mods"],
   "properties": {

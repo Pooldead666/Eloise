@@ -22,7 +22,7 @@ pub enum Kind {
     F32,
 }
 
-/// What an option sets. (First Tequila's, then those of this program alone.)
+/// What an option sets. (First Eloise's, then those of this program alone.)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     /// A field of the title's settings block, at this offset.
@@ -89,7 +89,7 @@ pub enum Target {
     BeerRr,
     /// How bright the interface's white is on an HDR10 output, in nits.
     HdrPaperWhite,
-    /// Rain under roofs (`tequila-pc` `engine::rain`): 0 as the title has it, 1 kept out; not chosen: as the launcher says.
+    /// Rain under roofs (`eloise-pc` `engine::rain`): 0 as the title has it, 1 kept out; not chosen: as the launcher says.
     RainFix,
     /// When warnings lie over the game: 0 never, 1 when they are due, 2 always.
     PerfAlerts,
@@ -198,7 +198,7 @@ pub enum Ours {
 }
 
 /// What DLSS 5's model is told of its work ([`Target::NrLevel`]). From Beer 0.15.6's rows for it
-/// (`dlss_nr_intensity`, `_structure`, `_tone`, `_skin`; GPL-3.0-or-later), with the defaults Tequila always gave it.
+/// (`dlss_nr_intensity`, `_structure`, `_tone`, `_skin`; GPL-3.0-or-later), with the defaults Eloise always gave it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NrLevel {
     /// How much of its change the picture gets.
@@ -341,7 +341,7 @@ impl Ours {
             Ours::PreloadWorkers => "auto",
             Ours::HdrBrightness => "1.00x",
             Ours::HdrPeak => "Display",
-            Ours::ScreenshotFolder => "tequila",
+            Ours::ScreenshotFolder => "eloise",
             Ours::SpeakerVolume | Ours::AudioVolume => "100%",
             Ours::AudioDevice => "Windows default",
             Ours::AudioSpeakers | Ours::AudioLatency => "auto",
@@ -793,8 +793,8 @@ pub fn anothers_value(key: &str, value: &str) -> bool {
     of.iter().any(|v| v.eq_ignore_ascii_case(value))
 }
 
-/// So many of [`SETTINGS`], the first ones, are Tequila's; those after them only this way to run the game has.
-pub const TEQUILAS: usize = 129;
+/// So many of [`SETTINGS`], the first ones, are Eloise's; those after them only this way to run the game has.
+pub const ELOISES: usize = 129;
 
 /// Every option, in the order of the file and the menu. Left out of the
 /// title's graphics, advanced graphics and video parts: what the layer's
@@ -803,7 +803,7 @@ pub const TEQUILAS: usize = 129;
 /// HDR fields, whether HDR is on (`hdr` decides), the defaults the title's
 /// own menu starts from, and the filmic switch.
 ///
-/// Tequila's rows are the truth: they stand first, as `crates/larp-game` of
+/// Eloise's rows are the truth: they stand first, as `crates/larp-game` of
 /// the repository's root has them (a test compares the two). The rows after
 /// them are this program's alone.
 pub const SETTINGS: &[Setting] = &[
@@ -938,7 +938,7 @@ pub const SETTINGS: &[Setting] = &[
         // video.frameRateLimit: frame_settings_apply_display_q makes the
         // target interval and the game timer's least step from it at
         // every apply. Above 60 nothing else asks for a slower clock here:
-        // the renderer's own limiter holds the rate (tequila-pc
+        // the renderer's own limiter holds the rate (eloise-pc
         // render/frames.rs).
         target: field(0x660, Kind::U32),
         choices: &[
@@ -1089,7 +1089,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "frame_warp",
         page: Page::Picture,
         label: "Reflex 2 Frame Warp",
-        about: "Experimental. Warps the 3D view to your aim. Needs an upscaler. Uses Tequila's warp unless LARP_FRAME_WARP_BACKEND=ngx. Off with FSR or XeSS frame generation.",
+        about: "Experimental. Warps the 3D view to your aim. Needs an upscaler. Uses Eloise's warp unless LARP_FRAME_WARP_BACKEND=ngx. Off with FSR or XeSS frame generation.",
         target: Target::FrameWarp,
         choices: &[c("off", 0.0), c("on", 1.0)],
         when: When::Now,
@@ -1503,7 +1503,7 @@ pub const SETTINGS: &[Setting] = &[
     untested("vrs_enabled", "Variable-rate shading", "Variable-rate shading.", 0x619, Kind::Bool, SWITCH, When::Now),
     untested("timecycle_quality", "Time-of-day quality", "Quality of the time-of-day effects.", 0x61c, Kind::I32, QUALITY, When::Now),
     untested("manual_mip_bias", "Texture level bias", "Texture level bias added by hand (below 0 sharper, above 0 blurrier).", 0x620, Kind::F32, &[c("-2", -2.0), c("-1", -1.0), c("-0.5", -0.5), c("0", 0.0), c("0.5", 0.5), c("1", 1.0)], When::Now),
-    // Rows of this program alone: Tequila's settings have none of these.
+    // Rows of this program alone: Eloise's settings have none of these.
     // Adapted from larp-more-better v0.9.0, GPL-3.0-or-later
     Setting {
         key: "path_tracing",
@@ -1857,7 +1857,7 @@ pub const SETTINGS: &[Setting] = &[
         when: When::Now,
         env: Some("LARP_HUD_SIDE"),
     },
-    // (Tequila has these two in its menu only, for as long as the game runs.)
+    // (Eloise has these two in its menu only, for as long as the game runs.)
     ours(
         "hdr_brightness_multiplier",
         "HDR Brightness Multiplier",
@@ -1977,7 +1977,7 @@ pub const SETTINGS: &[Setting] = &[
         "Screenshot folder",
         "Where pictures of the screen go: beside your saves, in Pictures, or in Videos/Captures.",
         Ours::ScreenshotFolder,
-        &[c("tequila", 0.0), c("pictures", 1.0), c("captures", 2.0)],
+        &[c("eloise", 0.0), c("pictures", 1.0), c("captures", 2.0)],
         When::Now,
         None,
     ),
@@ -2220,20 +2220,20 @@ mod tests {
         }
     }
 
-    /// Tequila's table, as its own crate has it.
+    /// Eloise's table, as its own crate has it.
     #[allow(dead_code)]
     #[path = "../../../../../../crates/larp-game/src/settings.rs"]
-    mod tequila;
+    mod eloise;
 
     #[test]
-    fn tequilas_rows_come_first_and_are_the_truth() {
+    fn eloises_rows_come_first_and_are_the_truth() {
         // Its renderer reads these once, at the start; here they count at once, and say so.
         let live = ["depth_of_field", "vignette", "dark_edges", "heat_haze"];
         // Which files are wanted (Frame Warp needs none here), and that it is changed at once.
         let said_otherwise = ["frame_generator", "frame_warp", "frame_warp_reach"];
-        assert!(SETTINGS.len() > tequila::SETTINGS.len());
-        assert_eq!(TEQUILAS, tequila::SETTINGS.len());
-        for (ours, theirs) in SETTINGS.iter().zip(tequila::SETTINGS) {
+        assert!(SETTINGS.len() > eloise::SETTINGS.len());
+        assert_eq!(ELOISES, eloise::SETTINGS.len());
+        for (ours, theirs) in SETTINGS.iter().zip(eloise::SETTINGS) {
             let key = theirs.key;
             assert_eq!((ours.key, ours.label, ours.env), (key, theirs.label, theirs.env));
             assert_eq!(format!("{:?}", ours.page), format!("{:?}", theirs.page), "{key}");
@@ -2251,11 +2251,11 @@ mod tests {
         }
     }
 
-    /// (No value of ours could be taken for one of Tequila's.)
+    /// (No value of ours could be taken for one of Eloise's.)
     #[test]
-    fn the_rows_after_them_are_unknown_to_tequila() {
-        for ours in &SETTINGS[tequila::SETTINGS.len()..] {
-            assert!(tequila::SETTINGS.iter().all(|s| s.key != ours.key), "{}", ours.key);
+    fn the_rows_after_them_are_unknown_to_eloise() {
+        for ours in &SETTINGS[eloise::SETTINGS.len()..] {
+            assert!(eloise::SETTINGS.iter().all(|s| s.key != ours.key), "{}", ours.key);
         }
     }
 

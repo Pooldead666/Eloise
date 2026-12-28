@@ -8,10 +8,10 @@ pub(crate) fn turn() -> MutexGuard<'static, ()> {
     TURN.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// A config whose tequila.exe is in `root`, and a mod file to add.
+/// A config whose eloise.exe is in `root`, and a mod file to add.
 fn setup(root: &Path) -> (Config, PathBuf) {
     let mut config = Config::default();
-    config.paths.larp_exe = root.join("tequila.exe");
+    config.paths.larp_exe = root.join("eloise.exe");
     fs::write(&config.paths.larp_exe, b"exe").unwrap();
     let source = root.join("One.dll");
     fs::write(&source, sample::dll(&[])).unwrap();
@@ -30,7 +30,7 @@ fn row<'a>(list: &'a ModList, name: &str) -> &'a ModRow {
 }
 
 #[test]
-fn the_commands_work_on_the_folder_beside_tequila_exe() {
+fn the_commands_work_on_the_folder_beside_eloise_exe() {
     let _turn = turn();
     let root = tempfile::tempdir().unwrap();
     let (config, source) = setup(root.path());
@@ -67,12 +67,12 @@ fn the_commands_work_on_the_folder_beside_tequila_exe() {
     assert_eq!(names(&left), [("two.asi", None)]);
     assert!(dir.join("removed").join("One.dll").is_file());
 
-    assert!(remove_mod(config, r"..\tequila.exe".into()).is_err());
-    assert!(root.path().join("tequila.exe").is_file());
+    assert!(remove_mod(config, r"..\eloise.exe".into()).is_err());
+    assert!(root.path().join("eloise.exe").is_file());
 }
 
 #[test]
-fn nothing_works_until_tequila_exe_is_chosen() {
+fn nothing_works_until_eloise_exe_is_chosen() {
     let _turn = turn();
     let config = Config::default();
     assert!(list_mods(config.clone()).is_err());
@@ -81,7 +81,7 @@ fn nothing_works_until_tequila_exe_is_chosen() {
 }
 
 #[test]
-fn nothing_is_written_when_tequila_exe_is_in_the_game_folder() {
+fn nothing_is_written_when_eloise_exe_is_in_the_game_folder() {
     let _turn = turn();
     let root = tempfile::tempdir().unwrap();
     let (config, source) = setup(root.path());
@@ -123,7 +123,7 @@ fn an_asi_file_is_shown_with_the_mod_that_loads_it() {
     assert_eq!(row(&list, "Plain.dll").host, None);
     assert!(row(&list, "ViceHook.dll").is_host);
 
-    // Without its host, Tequila loads the file itself.
+    // Without its host, Eloise loads the file itself.
     let list = set_mod_enabled(config, "ViceHook.dll".into(), false).unwrap();
     assert_eq!(row(&list, "Route.asi").host, None);
 }

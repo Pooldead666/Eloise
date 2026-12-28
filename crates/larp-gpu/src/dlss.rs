@@ -3336,7 +3336,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                         if let Err(why) = raw_guides {
                             crate::rrraw::state::boot_refused(frame, why);
                             state.after_foreign(list);
-                            // Tequila has no camera hook: a frame without any camera still goes to Ray
+                            // Eloise has no camera hook: a frame without any camera still goes to Ray
                             // Reconstruction (stock hit distance) rather than to DLSS SR, which would show
                             // the raw frame undenoised and restart RR's history on the way back.
                             // So does any frame while no SR feature is at hand (its memory given back, or
@@ -3668,7 +3668,7 @@ fn record_raw_guides(
     let depth = input_resource(list, depth).ok_or("the raw evaluate has no scene depth")?;
     let trace_camera = crate::rrraw::boot_trace_camera(frame, depth, render, title_jitter);
     let trace_matrices = trace_camera.and_then(|camera| raw_trace_camera_matrices(camera, render, planes, fov, depth_inverted));
-    // The pass Tequila reads the title's view from (`rrhit::RESOLVE`) does not run under Beer:
+    // The pass Eloise reads the title's view from (`rrhit::RESOLVE`) does not run under Beer:
     // without the trace's own pose, the viewport camera frame generation uses stands in, then the
     // title's view. Both are given left-handed, as the trace's is.
     let viewport = || {

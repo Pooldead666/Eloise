@@ -1,6 +1,6 @@
 //! The Mods panel's commands. The work is done by `larp-modman`, which the
-//! engine and `tequila-mods` use too, on the `mods\` folder beside the chosen
-//! tequila.exe. Installing from archives and folders, and the check of each mod
+//! engine and `eloise-mods` use too, on the `mods\` folder beside the chosen
+//! eloise.exe. Installing from archives and folders, and the check of each mod
 //! file, are in `mods/install.rs` and `mods/pe.rs`.
 
 pub(crate) mod install;
@@ -39,7 +39,7 @@ pub struct ModRow {
     size: u64,
     enabled: bool,
     position: Option<usize>,
-    /// The enabled mod that loads this one in Tequila's place.
+    /// The enabled mod that loads this one in Eloise's place.
     host: Option<String>,
     is_host: bool,
     problem: Option<Problem>,
@@ -161,7 +161,7 @@ impl Provided {
 
 fn provided_dlls(dir: &Path, entries: &[larp_modman::ModEntry]) -> Provided {
     let mut folders = Vec::new();
-    // `mods` is beside tequila.exe; the native engine is in `native` there.
+    // `mods` is beside eloise.exe; the native engine is in `native` there.
     if let Some(beside) = dir.parent() {
         folders.extend([beside.to_owned(), beside.join("native")]);
     }
@@ -225,7 +225,7 @@ fn folder_to_open(config: &Config) -> Result<PathBuf> {
     if !dir.is_dir() {
         ensure!(
             larp_modman::game_folder_of(&dir).is_none(),
-            "tequila.exe is inside the game folder, where Tequila never writes"
+            "eloise.exe is inside the game folder, where Eloise never writes"
         );
         fs::create_dir_all(&dir).context("Creating the mods folder")?;
     }

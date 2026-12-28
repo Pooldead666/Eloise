@@ -3656,7 +3656,7 @@ impl Stored {
 }
 
 // LMB v0.8.0 (GPL-3.0-or-later) gates large-card caching on available
-// RAM and commit. Leave Tequila's smaller-card defaults and overrides alone.
+// RAM and commit. Leave Eloise's smaller-card defaults and overrides alone.
 static KEPT_RAM_LIMITED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 static KEPT_RAM_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

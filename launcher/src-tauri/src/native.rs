@@ -1,8 +1,8 @@
-//! The native version: the game as a Windows program of its own, which `tequila.exe` makes in the
-//! folder `native` beside itself and starts (`apps/larp/src/native.rs`). `tequila.exe` may exit
+//! The native version: the game as a Windows program of its own, which `eloise.exe` makes in the
+//! folder `native` beside itself and starts (`apps/larp/src/native.rs`). `eloise.exe` may exit
 //! while that program goes on, so the launcher looks for the program itself.
 //!
-//! The program is found by where it lies, not by its name alone: it is called `tequila.exe` too.
+//! The program is found by where it lies, not by its name alone: it is called `eloise.exe` too.
 
 use std::{
     fs, io,
@@ -16,15 +16,15 @@ use serde::Serialize;
 use crate::config::{Config, ENGINE_NATIVE};
 
 pub const FOLDER: &str = "native";
-/// The game's program, as `tequila.exe` names it.
-pub const PROGRAM: &str = "tequila.exe";
-pub const MAKER: &str = "tequila-native.exe";
-const LIBRARY: &str = "tequila_native.dll";
-/// What a release brings, from the folder of `tequila.exe`, with `/`. (Microsoft's Direct3D runtime lies where the
+/// The game's program, as `eloise.exe` names it.
+pub const PROGRAM: &str = "eloise.exe";
+pub const MAKER: &str = "eloise-native.exe";
+const LIBRARY: &str = "eloise_native.dll";
+/// What a release brings, from the folder of `eloise.exe`, with `/`. (Microsoft's Direct3D runtime lies where the
 /// program asks Windows to look for it.)
 pub const SHIPPED: [&str; 3] = [
-    "native/tequila_native.dll",
-    "native/tequila-native.exe",
+    "native/eloise_native.dll",
+    "native/eloise-native.exe",
     "native/D3D12/D3D12Core.dll",
 ];
 
@@ -57,29 +57,29 @@ const SPARE: u64 = 4 << 30;
 /// The build of the game the native program is made from: the BLAKE3 of its executable (`native/`'s `title::BUILD`).
 pub const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
 
-/// `tequila.exe` prints this line where the classic version starts because the player asked for it (`CHOSEN` there).
+/// `eloise.exe` prints this line where the classic version starts because the player asked for it (`CHOSEN` there).
 pub const CLASSIC_CHOSEN: &str = "native: classic chosen by the player";
-/// What `tequila.exe` says before the reason it starts the classic version instead.
+/// What `eloise.exe` says before the reason it starts the classic version instead.
 pub const NOT_USED: &str = "native: not used:";
-/// So long the game may take to end by itself once its `tequila.exe` is gone: one second for the engine, eight for the
+/// So long the game may take to end by itself once its `eloise.exe` is gone: one second for the engine, eight for the
 /// saves (`native/`'s `system::ending`), and some to spare. It is ended only after that.
 pub const ENDS_WITHIN: Duration = Duration::from_secs(12);
 
 pub const RUNNING: &str = "The native game is still running. Close it first.";
 
-/// The native log's name goes by that of `tequila.exe`'s own (`<name>-native.log`).
-pub const START_LOG: &str = "tequila.log";
+/// The native log's name goes by that of `eloise.exe`'s own (`<name>-native.log`).
+pub const START_LOG: &str = "eloise.log";
 
 pub fn chosen(config: &Config) -> bool {
     config.launch.engine == ENGINE_NATIVE
 }
 
-/// The folder of the native version beside `exe` (`tequila.exe`).
+/// The folder of the native version beside `exe` (`eloise.exe`).
 pub fn folder(exe: &Path) -> Option<PathBuf> {
     exe.parent().filter(|dir| dir.is_absolute()).map(|dir| dir.join(FOLDER))
 }
 
-/// Whether `path` is the game's program of a native folder: `native\tequila.exe` with its maker or library beside it.
+/// Whether `path` is the game's program of a native folder: `native\eloise.exe` with its maker or library beside it.
 fn is_program(path: &Path) -> bool {
     let named = |part: Option<&std::ffi::OsStr>, want: &str| {
         part.and_then(|p| p.to_str()).is_some_and(|p| p.eq_ignore_ascii_case(want))
@@ -124,7 +124,7 @@ pub fn is_of_known_build(pid: u32) -> bool {
     sys::program(pid).is_some_and(|program| is_made_from(&program, BUILD))
 }
 
-/// What `tequila.exe` was started as, from its command line, when it only prepares something for the native version.
+/// What `eloise.exe` was started as, from its command line, when it only prepares something for the native version.
 fn is_helper(command_line: &str) -> bool {
     // (The program's own path may hold spaces, and is quoted then.)
     let rest = match command_line.trim_start().strip_prefix('"') {
@@ -282,7 +282,7 @@ fn made(folder: &Path) -> Vec<PathBuf> {
 }
 
 pub fn state(config: &Config) -> Result<State> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the TEQUILA executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the ELOISE executable (eloise.exe)") };
     let cache = &config.paths.cache_dir;
     let root = &folder.parent().unwrap_or(&folder).to_owned();
     let is_made = folder.join(PACK).is_file();
@@ -313,7 +313,7 @@ pub fn clean(config: &Config) -> Result<u64> {
 }
 
 fn clean_unless(config: &Config, running: bool) -> Result<u64> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the TEQUILA executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the ELOISE executable (eloise.exe)") };
     ensure!(!running, RUNNING);
     stop_later(&folder)?;
     let mut paths = made(&folder);
@@ -333,7 +333,7 @@ fn clean_unless(config: &Config, running: bool) -> Result<u64> {
     Ok(freed)
 }
 
-/// Has the process that makes pipelines behind the last game stop, and waits for it: it holds `tequila.exe` and the
+/// Has the process that makes pipelines behind the last game stop, and waits for it: it holds `eloise.exe` and the
 /// files of the folder.
 pub fn stop_later(folder: &Path) -> Result<()> {
     let (lock, stop) = (folder.join(LATER_LOCK), folder.join(LATER_STOP));
@@ -417,7 +417,7 @@ mod sys {
         fn NtQueryInformationProcess(process: *mut c_void, class: u32, to: *mut c_void, size: u32, used: *mut u32) -> i32;
     }
 
-    /// The processes called `tequila.exe`: (process, parent).
+    /// The processes called `eloise.exe`: (process, parent).
     fn processes() -> Vec<(u32, u32)> {
         // SAFETY: the snapshot is owned and closed here; the entry has its size written in it, as asked for.
         unsafe {
@@ -489,7 +489,7 @@ mod sys {
         program(pid).is_some_and(|path| is_program(&path))
     }
 
-    /// Whether the process is a `tequila.exe` that only prepares something for the native version.
+    /// Whether the process is an `eloise.exe` that only prepares something for the native version.
     pub fn is_helper_process(pid: u32) -> bool {
         open(pid, QUERY_LIMITED).and_then(|p| command_line(&p)).is_some_and(|line| is_helper(&line))
     }
@@ -529,7 +529,7 @@ mod sys {
     }
 
     /// The native game that runs, of the folder `of` or of any. The same program also compiles pipelines, without a
-    /// game: then it was started by a helper of `tequila.exe`.
+    /// game: then it was started by a helper of `eloise.exe`.
     pub fn game(of: Option<&Path>) -> Option<Game> {
         processes().into_iter().find_map(|(pid, parent)| {
             let process = open(pid, QUERY_LIMITED | SYNCHRONIZE | TERMINATE)?;
@@ -549,8 +549,8 @@ mod sys {
         processes().into_iter().any(|(pid, parent)| is_native_process(pid) && !is_helper_process(parent))
     }
 
-    /// What `tequila.exe` (`pid`) has started and still runs: the makers of the pack and of the pipelines. Not the game,
-    /// which ends by itself when `tequila.exe` does.
+    /// What `eloise.exe` (`pid`) has started and still runs: the makers of the pack and of the pipelines. Not the game,
+    /// which ends by itself when `eloise.exe` does.
     pub fn helpers_of(pid: u32) -> Vec<Game> {
         let all = processes();
         let mut family = vec![pid];
@@ -586,7 +586,7 @@ mod sys {
             let own = open(std::process::id(), QUERY_LIMITED).unwrap();
             assert_eq!(image(&own).unwrap().canonicalize().unwrap(), std::env::current_exe().unwrap().canonicalize().unwrap());
             let line = command_line(&own).unwrap();
-            assert!(line.contains("tequila"), "{line}");
+            assert!(line.contains("eloise"), "{line}");
             assert!(!is_helper_process(std::process::id()) && !is_native_process(std::process::id()));
         }
 
@@ -679,7 +679,7 @@ mod tests {
             fs::write(path, b"shipped").unwrap();
         }
         let mut config = Config::default();
-        config.paths.larp_exe = temp.path().join("tequila.exe");
+        config.paths.larp_exe = temp.path().join("eloise.exe");
         config.paths.cache_dir = temp.path().join("cache");
         (temp, config)
     }
@@ -687,29 +687,29 @@ mod tests {
     #[test]
     fn the_program_is_known_by_its_place() {
         let (temp, _config) = installed();
-        assert!(is_program(&temp.path().join(r"native").join("tequila.exe")));
-        assert!(is_program(&temp.path().join("Native").join("Tequila.exe")) || !cfg!(windows));
-        assert!(!is_program(&temp.path().join("tequila.exe")));
-        assert!(!is_program(&temp.path().join("native").join("tequila-native.exe")));
+        assert!(is_program(&temp.path().join(r"native").join("eloise.exe")));
+        assert!(is_program(&temp.path().join("Native").join("Eloise.exe")) || !cfg!(windows));
+        assert!(!is_program(&temp.path().join("eloise.exe")));
+        assert!(!is_program(&temp.path().join("native").join("eloise-native.exe")));
         // Any other folder of that name.
         let other = tempfile::tempdir().unwrap();
         fs::create_dir(other.path().join("native")).unwrap();
-        assert!(!is_program(&other.path().join("native").join("tequila.exe")));
+        assert!(!is_program(&other.path().join("native").join("eloise.exe")));
     }
 
     #[test]
     fn helpers_are_told_from_games_by_their_first_argument() {
         for line in [
-            r#""C:\My Games\tequila.exe" native-later a b"#,
-            r"C:\Games\tequila.exe native-prepare x",
-            r#""C:\Games\tequila.exe"  "native-make" "D:\native game\x.exe""#,
+            r#""C:\My Games\eloise.exe" native-later a b"#,
+            r"C:\Games\eloise.exe native-prepare x",
+            r#""C:\Games\eloise.exe"  "native-make" "D:\native game\x.exe""#,
         ] {
             assert!(is_helper(line), "{line}");
         }
         for line in [
-            r#""C:\Games\tequila.exe" run "C:\native-games\game_scarlett_master.exe" --execute"#,
-            r"C:\native-x\tequila.exe",
-            r#""C:\native-x\tequila.exe""#,
+            r#""C:\Games\eloise.exe" run "C:\native-games\game_scarlett_master.exe" --execute"#,
+            r"C:\native-x\eloise.exe",
+            r#""C:\native-x\eloise.exe""#,
             "",
         ] {
             assert!(!is_helper(line), "{line}");
@@ -750,15 +750,15 @@ mod tests {
         let small = State { free_bytes: Some(9), needed_bytes: 5, cache_free_bytes: Some(1), cache_needed_bytes: 2, ..State::default() };
         assert_eq!(small.lacks_room(), Some((1, 2)));
         assert_eq!(State { cache_free_bytes: Some(2), ..small }.lacks_room(), None);
-        fs::remove_file(native.join("tequila_native.dll")).unwrap();
-        assert_eq!(state(&config).unwrap().missing, ["native/tequila_native.dll"]);
+        fs::remove_file(native.join("eloise_native.dll")).unwrap();
+        assert_eq!(state(&config).unwrap().missing, ["native/eloise_native.dll"]);
         assert_eq!(clean_unless(&config, false).unwrap(), 0);
     }
 
     #[test]
     fn the_program_says_which_build_it_was_made_from() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("tequila.exe");
+        let path = temp.path().join("eloise.exe");
         // A header, two sections and what `native/` writes at the beginning of its own.
         let mut file = vec![0u8; 0x400];
         file[..2].copy_from_slice(b"MZ");
@@ -783,7 +783,7 @@ mod tests {
         assert!(!is_made_from(&std::env::current_exe().unwrap(), BUILD) && !is_made_from(&temp.path().join("none"), BUILD));
     }
 
-    /// The names and numbers `tequila.exe` and the native program have, where this checkout has their sources.
+    /// The names and numbers `eloise.exe` and the native program have, where this checkout has their sources.
     #[test]
     fn what_the_starter_says_is_what_the_launcher_expects() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -796,8 +796,8 @@ mod tests {
         has("apps/larp/src/native.rs", &[&format!("\"{CLASSIC_CHOSEN}\""), NOT_USED, &format!("\"{BUILD}\""), "SPARE: u64 = 4 << 30", "PROGRAMS: u64 = 512 << 20"]);
         has("apps/larp/src/native/making.rs", &["file: \"render.pack\"", "room: 3 << 30"]);
         has("apps/larp/src/native/prepare.rs", &["ROOM: u64 = 3 << 30", LATER_LOCK, LATER_STOP]);
-        has("native/crates/tequila-pc/src/system/program.rs", &["*b\"HUSTLER2\"", "b\".pcdata\\0\"", LIBRARY]);
-        has("native/crates/tequila-pc/src/system/ending.rs", &["ASIDE: Duration = Duration::from_secs(1)", "SAVES: Duration = Duration::from_secs(8)"]);
+        has("native/crates/eloise-pc/src/system/program.rs", &["*b\"HUSTLER2\"", "b\".pcdata\\0\"", LIBRARY]);
+        has("native/crates/eloise-pc/src/system/ending.rs", &["ASIDE: Duration = Duration::from_secs(1)", "SAVES: Duration = Duration::from_secs(8)"]);
     }
 
     #[test]
@@ -830,11 +830,11 @@ mod tests {
     fn old_native_logs_are_not_taken_for_the_new_games() {
         let temp = tempfile::tempdir().unwrap();
         let log = log_beside(&temp.path().join(START_LOG));
-        assert_eq!(log.file_name().unwrap(), "tequila-native.log");
-        for (name, text) in [("tequila-native.log", "one"), ("tequila-native-pipelines.log", "p"), ("tequila.log", "t"), ("launcher.log", "l")] {
+        assert_eq!(log.file_name().unwrap(), "eloise-native.log");
+        for (name, text) in [("eloise-native.log", "one"), ("eloise-native-pipelines.log", "p"), ("eloise.log", "t"), ("launcher.log", "l")] {
             fs::write(temp.path().join(name), text).unwrap();
         }
-        let again = temp.path().join("tequila-native-again2.log");
+        let again = temp.path().join("eloise-native-again2.log");
         fs::write(&again, "two").unwrap();
         let later = std::time::SystemTime::now() + Duration::from_secs(5);
         fs::File::options().write(true).open(&again).unwrap().set_modified(later).unwrap();
@@ -842,9 +842,9 @@ mod tests {
         assert_eq!(logs(&log).len(), 3);
         put_logs_away(&log);
         assert!(!log.exists() && !again.exists());
-        assert_eq!(fs::read_to_string(temp.path().join("tequila-native-previous.log")).unwrap(), "two");
+        assert_eq!(fs::read_to_string(temp.path().join("eloise-native-previous.log")).unwrap(), "two");
         assert_eq!(current_log(&log), log);
-        assert!(temp.path().join("tequila-native-pipelines.log").is_file() && temp.path().join("launcher.log").is_file());
+        assert!(temp.path().join("eloise-native-pipelines.log").is_file() && temp.path().join("launcher.log").is_file());
     }
 
     /// (One test, as each of its parts asks for any native game of this PC. A real one may be running beside it: then
@@ -877,15 +877,15 @@ mod tests {
         assert!(!crate::game_state::runs_classic(child.id()));
         // It was not made from the game of that build, so nothing is read out of it.
         assert!(!is_of_known_build(child.id()));
-        // Stop ends what `tequila.exe` has started, but for the game: that is to save first.
+        // Stop ends what `eloise.exe` has started, but for the game: that is to save first.
         assert!(!helpers_of(std::process::id()).iter().any(|helper| helper.pid == child.id()));
         found.stop().unwrap();
         child.wait().unwrap();
         assert!(found.ended().unwrap().is_some());
         assert!(game(Some(&native)).is_none());
 
-        // The same program started by a helper of `tequila.exe` compiles pipelines: no game.
-        let starter = temp.path().join("tequila.exe");
+        // The same program started by a helper of `eloise.exe` compiles pipelines: no game.
+        let starter = temp.path().join("eloise.exe");
         fs::copy(&shell, &starter).unwrap();
         let program = native.join(PROGRAM);
         let mut helper = {

@@ -227,15 +227,15 @@ fn post_warmup_mimalloc_collect() {
 }
 
 /// The build's identity (`build.rs` `build_id`), kept in the executable as
-/// `TEQUILA-BUILD-ID:<id>;` for release verification and logged at start.
+/// `ELOISE-BUILD-ID:<id>;` for release verification and logged at start.
 #[used]
-static BUILD_ID: &str = concat!("TEQUILA-BUILD-ID:", env!("TEQUILA_BUILD_ID"), ";");
+static BUILD_ID: &str = concat!("ELOISE-BUILD-ID:", env!("ELOISE_BUILD_ID"), ";");
 
 #[derive(Parser)]
 #[command(
-    name = "tequila",
+    name = "eloise",
     version,
-    about = "Tequila — High-performance Windows D3D12 compatibility layer (built on VODKA / larp)"
+    about = "Eloise — High-performance Windows D3D12 compatibility layer (built on VODKA / larp)"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -396,7 +396,7 @@ enum Command {
         /// Compare what is made with this list.
         #[arg(long)]
         against: Option<PathBuf>,
-        /// Make a list for a build to carry (`TEQUILA_NATIVE_LIST`).
+        /// Make a list for a build to carry (`ELOISE_NATIVE_LIST`).
         #[arg(long, requires = "from")]
         carry: bool,
     },
@@ -473,7 +473,7 @@ fn main() -> Result<()> {
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         build = std::hint::black_box(BUILD_ID),
-        "tequila build"
+        "eloise build"
     );
     larp_tracy::thread_name("larp-main");
     larp_tracy::wait_for_profiler();
@@ -633,9 +633,9 @@ mod tests {
             let cli = Cli::try_parse_from(["vodka", name]).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(matches!(cli.command, Command::Nvprofile { dxcache_dir: None }), "{name}");
             let dir = r"C:\Users\User A\AppData\Local\larp\dxcache";
-            let cli = Cli::try_parse_from(["tequila", name, "--dxcache-dir", dir]).unwrap();
+            let cli = Cli::try_parse_from(["eloise", name, "--dxcache-dir", dir]).unwrap();
             assert!(matches!(cli.command, Command::Nvprofile { dxcache_dir: Some(path) } if path == PathBuf::from(dir)));
-            assert!(Cli::try_parse_from(["tequila", name, "--dxcache-dir"]).is_err());
+            assert!(Cli::try_parse_from(["eloise", name, "--dxcache-dir"]).is_err());
             let help = Cli::try_parse_from(["vodka", name, "--help"]).err().expect("subcommand help");
             assert_eq!(help.kind(), ErrorKind::DisplayHelp, "{name}");
         }
@@ -653,11 +653,11 @@ mod tests {
 
     #[test]
     fn prepare_shaders_accepts_native_flag() {
-        let cli = Cli::try_parse_from(["tequila", "prepare-shaders", "C:/game", "--native"]).unwrap();
+        let cli = Cli::try_parse_from(["eloise", "prepare-shaders", "C:/game", "--native"]).unwrap();
         assert!(matches!(cli.command, Command::PrepareShaders { native: true, .. }));
-        assert!(Cli::try_parse_from(["tequila", "prepare-shaders", "--native", "--pipelines"]).is_err());
-        assert!(Cli::try_parse_from(["tequila", "prepare-shaders", "--native", "--prepare-mode", "balanced"]).is_err());
-        let classic = Cli::try_parse_from(["tequila", "prepare-shaders"]).unwrap();
+        assert!(Cli::try_parse_from(["eloise", "prepare-shaders", "--native", "--pipelines"]).is_err());
+        assert!(Cli::try_parse_from(["eloise", "prepare-shaders", "--native", "--prepare-mode", "balanced"]).is_err());
+        let classic = Cli::try_parse_from(["eloise", "prepare-shaders"]).unwrap();
         assert!(matches!(classic.command, Command::PrepareShaders { native: false, .. }));
     }
 }

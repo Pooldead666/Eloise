@@ -1,5 +1,5 @@
 //! The sources the player added, in `marketplace-sources.json` beside the
-//! launcher's settings. There are none until then: Tequila comes with no source
+//! launcher's settings. There are none until then: Eloise comes with no source
 //! and suggests none.
 
 use std::{

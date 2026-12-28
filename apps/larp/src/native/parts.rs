@@ -1,5 +1,5 @@
-//! The port's own parts, carried in `tequila.exe` (`build.rs`, `TEQUILA_NATIVE_DIR`) and written to `native\` beside it; the list of the engine's pipelines
-//! it carries ([`GIVEN`], `TEQUILA_NATIVE_LIST`); and the Direct3D runtime there. From Darner's `native/parts.rs` (GPL-3.0-or-later).
+//! The port's own parts, carried in `eloise.exe` (`build.rs`, `ELOISE_NATIVE_DIR`) and written to `native\` beside it; the list of the engine's pipelines
+//! it carries ([`GIVEN`], `ELOISE_NATIVE_LIST`); and the Direct3D runtime there. From Darner's `native/parts.rs` (GPL-3.0-or-later).
 
 use std::path::Path;
 
@@ -23,7 +23,7 @@ impl Part {
     pub(super) fn bytes(&self) -> Result<Vec<u8>> {
         let bytes = inflate(self.packed).with_context(|| format!("unpacking {}", self.name))?;
         if blake3::hash(&bytes).to_hex().as_str() != self.hash {
-            bail!("{} is damaged in this tequila.exe", self.name);
+            bail!("{} is damaged in this eloise.exe", self.name);
         }
         Ok(bytes)
     }
@@ -38,8 +38,8 @@ fn inflate(packed: &[u8]) -> std::io::Result<Vec<u8>> {
 }
 
 /// The program that makes the game's.
-pub(super) const MAKER: &str = "tequila-native.exe";
-const LIBRARY: &str = "tequila_native.dll";
+pub(super) const MAKER: &str = "eloise-native.exe";
+const LIBRARY: &str = "eloise_native.dll";
 /// The version of Direct3D's runtime the game's program asks Windows for (`native/`'s `system::program`): with a file of another, Windows makes no
 /// device.
 const DIRECT3D: u32 = 620;
@@ -57,18 +57,18 @@ pub(super) fn write(folder: &Path, parts: &[Part]) -> Result<Vec<&'static str>> 
         written.push(part.name);
     }
     if let Some(missing) = [LIBRARY, MAKER].into_iter().find(|name| !folder.join(name).is_file()) {
-        bail!("{} lacks {missing}, and this tequila.exe does not carry it", folder.display());
+        bail!("{} lacks {missing}, and this eloise.exe does not carry it", folder.display());
     }
     Ok(written)
 }
 
-/// Microsoft's runtime for the game's program, in `native\D3D12`: the one Tequila has for itself (`agility`), or, where that and the one already there
+/// Microsoft's runtime for the game's program, in `native\D3D12`: the one Eloise has for itself (`agility`), or, where that and the one already there
 /// are missing or of another version, the one this program carries (`CORE`).
 pub(super) fn runtime(folder: &Path, beside: &Path) -> Result<()> {
     runtime_from(folder, beside, CORE.as_ref())
 }
 
-/// The same for `tequila.exe` itself, in `D3D12` beside it (`agility`). The launcher gets it from Microsoft (Runtimes), and with a new folder somebody
+/// The same for `eloise.exe` itself, in `D3D12` beside it (`agility`). The launcher gets it from Microsoft (Runtimes), and with a new folder somebody
 /// presses Play before that: Windows then makes no device (0x887E0003). The one of the game's program goes there, or the one this program carries.
 /// Whether one was put there. Before the first call of Direct3D in this process.
 pub(super) fn own_runtime(beside: &Path) -> Result<bool> {
@@ -116,7 +116,7 @@ fn put_runtime(to: &Path, ours: Option<Vec<u8>>) -> Result<()> {
         Some(core) if have.as_ref() == Some(&core) => Ok(()),
         Some(core) => std::fs::create_dir_all(to).and_then(|()| super::put(&file, &core)).with_context(|| format!("writing {}", file.display())),
         None if have.is_some_and(|core| version(&core) == Some(DIRECT3D)) => Ok(()),
-        None => bail!("Microsoft's D3D12\\D3D12Core.dll 1.{DIRECT3D} is not beside tequila.exe"),
+        None => bail!("Microsoft's D3D12\\D3D12Core.dll 1.{DIRECT3D} is not beside eloise.exe"),
     }
 }
 
@@ -153,7 +153,7 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn a_new_tequila_replaces_the_parts_of_the_one_before() {
+    fn a_new_eloise_replaces_the_parts_of_the_one_before() {
         let at = Scratch::new("parts");
         let folder = at.0.join("native");
         let [one, two] = [b"one", b"two"].map(|b| [part(LIBRARY, b), part(MAKER, b"maker")]);
@@ -209,7 +209,7 @@ pub(super) mod tests {
         put_runtime(&at.0, None).unwrap();
     }
 
-    /// An update from 0.6.0 brings no `native\`, and a runtime of its own can be missing: `tequila.exe` alone is enough.
+    /// An update from 0.6.0 brings no `native\`, and a runtime of its own can be missing: `eloise.exe` alone is enough.
     #[test]
     fn the_carried_runtime_fills_in_where_there_is_none() {
         let at = Scratch::new("carried-runtime");
@@ -225,7 +225,7 @@ pub(super) mod tests {
         assert!(runtime_from(&folder, &at.0, None).is_err());
         runtime_from(&folder, &at.0, Some(&carried)).unwrap();
         assert_eq!(have(), made(620, b"carried"));
-        // Tequila's own goes first; one of another version counts as none.
+        // Eloise's own goes first; one of another version counts as none.
         std::fs::create_dir_all(at.0.join("D3D12")).unwrap();
         std::fs::write(at.0.join("D3D12/D3D12Core.dll"), made(620, b"own")).unwrap();
         runtime_from(&folder, &at.0, Some(&carried)).unwrap();
@@ -243,7 +243,7 @@ pub(super) mod tests {
 
     /// A new folder in which nobody has been to Runtimes yet: Play works all the same.
     #[test]
-    fn tequila_puts_its_own_runtime_there_too() {
+    fn eloise_puts_its_own_runtime_there_too() {
         let at = Scratch::new("own-runtime");
         let made = |minor: u32, more: &[u8]| {
             let mut dll = 0xFEEF_04BD_u32.to_le_bytes().to_vec();

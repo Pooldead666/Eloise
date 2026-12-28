@@ -107,7 +107,7 @@ pub fn toggle() {
         Size::Off => {
             *held = None;
             sampler::clear();
-            super::tequila_perf::clear_backdrop_cache();
+            super::eloise_perf::clear_backdrop_cache();
             LATEST_RATE.store(0, Ordering::Relaxed);
             super::hide_corner();
         }
@@ -631,12 +631,12 @@ mod sampler {
     use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
     use std::time::{Duration, Instant};
 
-    use super::super::tequila_perf::{
+    use super::super::eloise_perf::{
         FrameWarpInfo, HudMode, LimiterInfo, PerfSnapshot, VramInfo, compute_jitter_ms,
     };
     use super::super::{
         Band, CornerOutput, Panel, Place as OverlayPlace, Prepared, Row, Span, Tone,
-        legacy_menu_forced, mark_shown, minibar, prepare_corner, prepare_corner_tequila,
+        legacy_menu_forced, mark_shown, minibar, prepare_corner, prepare_corner_eloise,
     };
     use crate::console::Console;
     use crate::hostmem::{self, NoPoolHint, Place, Pool};
@@ -648,23 +648,23 @@ mod sampler {
     const GRAPH: usize = COLUMNS as usize * 4;
     /// How often the legacy monospace panel is made anew (4 Hz).
     const REFRESH_LEGACY: Duration = Duration::from_millis(250);
-    /// How often the Tequila Glassmorphism HUD is painted anew (2 Hz: crisp
+    /// How often the Eloise Glassmorphism HUD is painted anew (2 Hz: crisp
     /// readability + minimal 1–2 MB/s background VRAM copy bandwidth).
-    const REFRESH_TEQUILA: Duration = Duration::from_millis(500);
+    const REFRESH_ELOISE: Duration = Duration::from_millis(500);
     /// The frames the rate and the time are of: the last second's.
     const RATE_OVER_MS: f32 = 1000.0;
     /// The frames the lows and the longest frame are of: the last minute's.
     const LOWS_OVER_MS: f32 = 60_000.0;
     /// The samples of the presents' count the presented rate is over (~1 s).
     const PRESENT_SAMPLES_LEGACY: usize = 5;
-    const PRESENT_SAMPLES_TEQUILA: usize = 3;
+    const PRESENT_SAMPLES_ELOISE: usize = 3;
 
     #[inline]
     fn refresh_interval() -> Duration {
         if legacy_menu_forced() {
             REFRESH_LEGACY
         } else {
-            REFRESH_TEQUILA
+            REFRESH_ELOISE
         }
     }
 
@@ -673,7 +673,7 @@ mod sampler {
         if legacy_menu_forced() {
             PRESENT_SAMPLES_LEGACY
         } else {
-            PRESENT_SAMPLES_TEQUILA
+            PRESENT_SAMPLES_ELOISE
         }
     }
 
@@ -848,7 +848,7 @@ mod sampler {
 
     fn draw_panels() {
         let mut legacy_panel: Option<(u32, Panel)> = None;
-        let mut tequila_snap: Option<(u32, PerfSnapshot)> = None;
+        let mut eloise_snap: Option<(u32, PerfSnapshot)> = None;
         // What the strip that is up says, and for which output.
         let mut strip: Option<(u32, CornerOutput, minibar::Key)> = None;
         loop {
@@ -864,7 +864,7 @@ mod sampler {
                     if use_legacy {
                         legacy_panel = Some((session, figures.panel()));
                     } else {
-                        tequila_snap = Some((session, figures.snapshot()));
+                        eloise_snap = Some((session, figures.snapshot()));
                     }
                 }
                 let out = output?;
@@ -875,7 +875,7 @@ mod sampler {
                     }
                     prepare_corner(panel, out)
                 } else {
-                    let (made_for, snap) = tequila_snap.as_ref()?;
+                    let (made_for, snap) = eloise_snap.as_ref()?;
                     if *made_for != session {
                         return None;
                     }
@@ -887,7 +887,7 @@ mod sampler {
                         }
                     }
                     strip = says;
-                    prepare_corner_tequila(snap, out)
+                    prepare_corner_eloise(snap, out)
                 }
             }));
             let ready = result.unwrap_or_else(|_| {
@@ -1343,7 +1343,7 @@ mod sampler {
             Panel { columns: COLUMNS, rows }
         }
 
-        /// Builds a structured Tequila F9 [`PerfSnapshot`] off-present on the
+        /// Builds a structured Eloise F9 [`PerfSnapshot`] off-present on the
         /// `larp-perf-overlay` background worker thread using only lock-free
         /// atomics and OS telemetry queries.
         fn snapshot(&self) -> PerfSnapshot {
@@ -1656,7 +1656,7 @@ mod sampler {
         fn full_memory_notes_fit_the_advisor_banner() {
             use crate::overlay::{
                 canvas::{Canvas, FontStyle},
-                tequila_perf::HudLayout,
+                eloise_perf::HudLayout,
                 theme::glass_theme,
             };
             let account = hostmem::now();
@@ -1849,7 +1849,7 @@ mod sampler {
         }
 
         #[test]
-        fn tequila_snapshot_captures_headline_rate_lows_jitter_and_mode() {
+        fn eloise_snapshot_captures_headline_rate_lows_jitter_and_mode() {
             let t0 = Instant::now();
             let mut s = Sampler::new(Size::Full as u32, t0);
             let mut at = t0;

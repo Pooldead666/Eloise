@@ -23,7 +23,7 @@ pub(super) fn enabled() -> bool {
 }
 
 /// `(which, its place in the table, flags)`: the place holds the achievement's
-/// number and its percent. (`native/crates/tequila-pc/src/achievements.rs`.)
+/// number and its percent. (`native/crates/eloise-pc/src/achievements.rs`.)
 const COUNTED: usize = 0x220_C530;
 const COUNTED_PROLOGUE: [u8; 12] = [0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53];
 const NUMBER: u64 = 0x10;

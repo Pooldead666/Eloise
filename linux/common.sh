@@ -2,7 +2,7 @@
 # Shared by run.sh and setup.sh. Adapted from XiRIseven's #204 and LarpCity.
 # shellcheck shell=bash
 
-die() { printf 'Tequila: %s\n' "$*" >&2; exit 1; }
+die() { printf 'Eloise: %s\n' "$*" >&2; exit 1; }
 
 linux_path() {
     local path
@@ -32,7 +32,7 @@ state_path() {
 # The executable in directory $1. Builds from before the rename have vodka.exe.
 find_exe() {
     local name
-    for name in tequila.exe vodka.exe; do
+    for name in eloise.exe vodka.exe; do
         [[ -f $1/$name ]] || continue
         printf '%s\n' "$name"
         return
@@ -61,12 +61,12 @@ layout() {
     bin=$(linux_path "$bin")
     shaders=$(linux_path "$shaders")
     exe=$(find_exe "$bin") && [[ -r $bin/$exe ]] ||
-        die "Missing or unreadable $bin/${exe:-tequila.exe}. Extract the complete portable ZIP or build with bash linux/build.sh."
+        die "Missing or unreadable $bin/${exe:-eloise.exe}. Extract the complete portable ZIP or build with bash linux/build.sh."
     compiler=$bin/d3dcompiler_47.dll
     for candidate in "$bin"/[dD]3[dD][cC][oO][mM][pP][iI][lL][eE][rR]_47.[dD][lL][lL]; do
         [[ -e $candidate || -L $candidate ]] || continue
         [[ ! -e $compiler || $compiler -ef $candidate ]] ||
-            die "Multiple copies of d3dcompiler_47.dll in $bin. Use a clean Tequila folder."
+            die "Multiple copies of d3dcompiler_47.dll in $bin. Use a clean Eloise folder."
         compiler=$candidate
     done
     compiler_sha=3e56c1a0867aa04cbca948b3664fcac5d51275865cd044a45a3fd6ce636ee914
@@ -125,11 +125,11 @@ runner_paths() {
     local share caches
     share=${XDG_DATA_HOME:-$HOME/.local/share}
     caches=${XDG_CACHE_HOME:-$HOME/.cache}
-    data=$(state_path "${LARP_LINUX_DATA:-${LARP_DATA_DIR:-$(renamed_dir "$share/tequila/data" "$share/vodka/data")}}")
-    cache=$(state_path "${LARP_LINUX_CACHE:-${LARP_CACHE_DIR:-$(renamed_dir "$caches/tequila" "$caches/vodka")}}")
+    data=$(state_path "${LARP_LINUX_DATA:-${LARP_DATA_DIR:-$(renamed_dir "$share/eloise/data" "$share/vodka/data")}}")
+    cache=$(state_path "${LARP_LINUX_CACHE:-${LARP_CACHE_DIR:-$(renamed_dir "$caches/eloise" "$caches/vodka")}}")
     # VODKA_RUNNER is the name from before the rename.
-    runner=${TEQUILA_RUNNER:-${VODKA_RUNNER:-proton}}
-    WINEPREFIX=$(state_path "${WINEPREFIX:-$(renamed_dir "$share/tequila/$runner" "$share/vodka/$runner")}")
+    runner=${ELOISE_RUNNER:-${VODKA_RUNNER:-proton}}
+    WINEPREFIX=$(state_path "${WINEPREFIX:-$(renamed_dir "$share/eloise/$runner" "$share/vodka/$runner")}")
     export WINEPREFIX
     [[ $data/ != "$cache/"* && $cache/ != "$data/"* ]] ||
         die 'Choose separate directories for saves and cache.'
@@ -150,7 +150,7 @@ runner_paths() {
             check_wine_dll d3d12core
             check_wine_dll dxgi
             ;;
-        *) die 'TEQUILA_RUNNER must be proton or wine.' ;;
+        *) die 'ELOISE_RUNNER must be proton or wine.' ;;
     esac
     command_path=$(realpath -s -- "$command_path")
 }
@@ -167,7 +167,7 @@ preflight() {
     done
     runner_paths
     if ! matches_hash "$compiler" "$compiler_sha"; then
-        [[ ! -e $compiler && ! -L $compiler ]] || die "Unexpected compiler at $compiler. Use a clean Tequila folder."
+        [[ ! -e $compiler && ! -L $compiler ]] || die "Unexpected compiler at $compiler. Use a clean Eloise folder."
         matches_hash "$WINEPREFIX/drive_c/windows/system32/d3dcompiler_47.dll" "$compiler_sha" ||
             matches_hash "$WINEPREFIX/pfx/drive_c/windows/system32/d3dcompiler_47.dll" "$compiler_sha" ||
             die 'Missing Microsoft shader compiler. Run bash linux/setup.sh --install-compiler.'

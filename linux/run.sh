@@ -13,12 +13,12 @@ while (($#)); do
             mode=${1#--} ;;
         --print-env) print_env=1 ;;
         -h|--help)
-            echo 'Usage: bash linux/run.sh [--print-env] [--dry-run] GAME_EXE_OR_DIR [-- tequila run options...]'
+            echo 'Usage: bash linux/run.sh [--print-env] [--dry-run] GAME_EXE_OR_DIR [-- eloise run options...]'
             echo '       bash linux/run.sh [--print-env] --config'
             echo 'Only --print-env skips Wine/Proton. --dry-run loads the title and stops after import binding.'
             exit 0 ;;
         --) shift; break ;;
-        -*) die "Unknown option $1. Put tequila run options after --." ;;
+        -*) die "Unknown option $1. Put eloise run options after --." ;;
         *) [[ -z $game ]] || die 'Pass one game path.'; game=$1 ;;
     esac
     shift

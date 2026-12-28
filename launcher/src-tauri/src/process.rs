@@ -53,8 +53,8 @@ struct Status {
 }
 
 /// Progress emitted by the native preparation steps (`apps/larp/src/native/window.rs` and
-/// `native/crates/tequila-pc/src/panels/waiting.rs`) when embedded in the launcher.
-pub const NATIVE_EMBED_ENV: &str = "TEQUILA_NATIVE_EMBED_DIR";
+/// `native/crates/eloise-pc/src/panels/waiting.rs`) when embedded in the launcher.
+pub const NATIVE_EMBED_ENV: &str = "ELOISE_NATIVE_EMBED_DIR";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -117,12 +117,12 @@ impl Held {
 struct Active {
     kind: Option<Kind>,
     child: Option<Child>,
-    /// The native game, which goes on after `tequila.exe` has started it.
+    /// The native game, which goes on after `eloise.exe` has started it.
     native: Option<native::Game>,
     /// Folder used for embedded native preparation progress and Play-now/Cancel commands.
     embed_dir: Option<PathBuf>,
     cancelled: bool,
-    /// When Stop ended `tequila.exe`.
+    /// When Stop ended `eloise.exe`.
     stopped: Option<Instant>,
 }
 
@@ -434,7 +434,7 @@ fn ini_set(lines: &mut Vec<String>, section: &str, key: &str, value: &str, alway
     true
 }
 
-/// Settles the unlocker's settings for the program that will load it: `tequila.exe`, or the native version's own, which
+/// Settles the unlocker's settings for the program that will load it: `eloise.exe`, or the native version's own, which
 /// lies in the folder `native`.
 fn settle_mfg_ui(dir: &Path) {
     let ini = mfg_ui_ini(dir);
@@ -451,40 +451,10 @@ fn settle_mfg_ui(dir: &Path) {
     }
 }
 
+/// The preset by name, whose colours the game knows, then the player's own colours: `eloise;accent=#ff2d95`.
 fn overlay_theme_env(theme: &config::Theme) -> String {
-    let mut parts = Vec::with_capacity(16 + theme.colors.len());
-    if theme.preset == "sunset" {
-        // Name the preset itself: the overlay only paints its Sunset/Vice
-        // surfaces when the palette is SUNSET. The explicit colours below keep
-        // runtimes that predate the preset on the same palette.
-        parts.push("sunset".to_owned());
-        for (key, value) in [
-            ("bg", "#07142b"),
-            ("bg-elevated", "#0b1d3d"),
-            ("surface", "#112954"),
-            ("surface-hover", "#17376e"),
-            ("border", "#1e3e78"),
-            ("border-strong", "#3968b8"),
-            ("fg", "#f3f7ff"),
-            ("fg-muted", "#a9c2e8"),
-            ("fg-subtle", "#6d8cc0"),
-            ("accent", "#ff74be"),
-            ("accent-fg", "#07142b"),
-            ("ok", "#5eead4"),
-            ("warn", "#fbbf24"),
-            ("danger", "#fb7185"),
-        ] {
-            if !theme.colors.contains_key(key) {
-                parts.push(format!("{key}={value}"));
-            }
-        }
-    } else {
-        parts.push(theme.preset.clone());
-    }
-    for (key, value) in &theme.colors {
-        parts.push(format!("{key}={value}"));
-    }
-    parts.join(";")
+    let own = theme.colors.iter().map(|(key, value)| format!("{key}={value}"));
+    std::iter::once(theme.preset.clone()).chain(own).collect::<Vec<_>>().join(";")
 }
 
 /// The `LARP_*` variables `prepare_command` sets (or leaves unset on purpose) from the
@@ -617,7 +587,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let paths = &config.paths;
     ensure!(
         !config::is_launcher_exe(&paths.larp_exe),
-        "TEQUILA Executable is set to tequila-launcher.exe (the launcher itself). Select tequila.exe in Settings -> Game & Paths."
+        "ELOISE Executable is set to eloise-launcher.exe (the launcher itself). Select eloise.exe in Settings -> Game & Paths."
     );
     let mut child = command(&paths.larp_exe);
     child.current_dir(root);
@@ -662,7 +632,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let shader_replace = crate::pcsetup::resolve_shader_replace_dir(config, root);
     let Some(dir) = shader_replace else {
         anyhow::bail!(
-            "Missing 'shader-replace' folder next to tequila.exe ({}). Extract the full tequila-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
+            "Missing 'shader-replace' folder next to eloise.exe ({}). Extract the full eloise-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
             root.join("shader-replace").display()
         );
     };
@@ -872,7 +842,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         child.env("LARP_MNK", "0");
     }
     if apply_truekeys_compat(&mut child, kind, &paths.game_dir, std::env::var_os(RAW_MOUSE_THREAD).as_deref()) {
-        eprintln!("launcher: TrueKeys found in the game folder; Tequila's raw-mouse thread stays off");
+        eprintln!("launcher: TrueKeys found in the game folder; Eloise's raw-mouse thread stays off");
     }
     if !launch.allow_tearing {
         child.env("LARP_NO_TEARING", "1");
@@ -1030,7 +1000,7 @@ struct RunReport {
     lost: bool,
     /// Why the native game says it cannot start.
     cannot: Option<String>,
-    /// The error `tequila.exe` ended with (`Error: …`, its last line of that kind).
+    /// The error `eloise.exe` ended with (`Error: …`, its last line of that kind).
     error: Option<String>,
 }
 
@@ -1139,7 +1109,7 @@ impl Tail {
     }
 }
 
-/// A Play of the native version: `tequila.exe` makes and starts the game's program, and may be gone before it.
+/// A Play of the native version: `eloise.exe` makes and starts the game's program, and may be gone before it.
 struct Follow {
     folder: PathBuf,
     tail: Tail,
@@ -1149,9 +1119,9 @@ struct Follow {
     classic: bool,
     /// The player asked for that.
     chosen: bool,
-    /// Why, in `tequila.exe`'s words.
+    /// Why, in `eloise.exe`'s words.
     why: Option<String>,
-    /// How the last native game ended, while `tequila.exe` was still there.
+    /// How the last native game ended, while `eloise.exe` was still there.
     ended: Option<ExitStatus>,
 }
 
@@ -1167,7 +1137,7 @@ impl Follow {
         Some(Self { folder, tail: Tail::of(&log), findings: Findings::default(), looked: None, classic: false, chosen: false, why: None, ended: None })
     }
 
-    /// A line of `tequila.exe`'s own.
+    /// A line of `eloise.exe`'s own.
     fn read_starter(&mut self, line: &str) {
         self.chosen |= line.trim() == native::CLASSIC_CHOSEN;
         if let Some(why) = line.trim().strip_prefix("engine").and_then(|rest| rest.trim_start().strip_prefix(native::NOT_USED)) {
@@ -1258,12 +1228,12 @@ impl Runner {
                 && child.try_wait()?.is_none()
             {
                 let helpers = native::helpers_of(child.id());
-                child.kill().context("Stopping tequila.exe")?;
+                child.kill().context("Stopping eloise.exe")?;
                 for helper in helpers {
                     let _ = helper.stop();
                 }
             }
-            // (The native game sees that `tequila.exe` is gone, saves and ends: `Runner::follow` waits for that.)
+            // (The native game sees that `eloise.exe` is gone, saves and ends: `Runner::follow` waits for that.)
         }
         Ok(())
     }
@@ -1395,7 +1365,7 @@ impl Runner {
             ));
             // (These two lines date the session and name its version for a report: a start that fails at once has no
             // line with a time.)
-            output.note(format!("Launcher {} ({}) {}", env!("CARGO_PKG_VERSION"), env!("TEQUILA_BUILD_ID"), sessions::stamp_now()));
+            output.note(format!("Launcher {} ({}) {}", env!("CARGO_PKG_VERSION"), env!("ELOISE_BUILD_ID"), sessions::stamp_now()));
             if details {
                 output.note("The last run lost the graphics device: this start logs what the card was doing (LARP_GPU_CRASH_DETAILS=0 turns this off).");
             }
@@ -1511,11 +1481,11 @@ impl Runner {
         {
             ensure!(
                 !native::chosen(config),
-                "Preparing native shaders requires a newer TEQUILA core (tequila.exe). Update or rebuild tequila.exe."
+                "Preparing native shaders requires a newer ELOISE core (eloise.exe). Update or rebuild eloise.exe."
             );
             ensure!(
                 config.launch.prepare_mode != "balanced",
-                "Balanced requires a newer TEQUILA core. Update or choose Fast or Full."
+                "Balanced requires a newer ELOISE core. Update or choose Fast or Full."
             );
             output.status.done = None;
             output.status.total = None;
@@ -1542,7 +1512,7 @@ impl Runner {
         let mut active = self.active.lock().unwrap();
         if let Some(game) = &active.native {
             let Ok(Some(ended)) = game.ended() else { return };
-            // `tequila.exe` ends now too, or goes on without it: with the classic version, or with the game that this
+            // `eloise.exe` ends now too, or goes on without it: with the classic version, or with the game that this
             // one began anew as.
             follow.ended = Some(ended);
             active.native = None;
@@ -1575,7 +1545,7 @@ impl Runner {
         output.game_runs(&follow.message());
     }
 
-    /// Goes on with the native game once `tequila.exe` (which ended with `exit`) is gone, until that ends too.
+    /// Goes on with the native game once `eloise.exe` (which ended with `exit`) is gone, until that ends too.
     fn follow(&self, mut follow: Follow, starter: u32, exit: ExitStatus, output: &mut Output) -> Result<Option<RunReport>> {
         let mut last = follow.ended.map(|_| exit);
         loop {
@@ -1619,7 +1589,7 @@ impl Runner {
     fn execute(&self, mut command: Command, mut follow: Option<Follow>, output: &mut Output) -> Result<RunReport> {
         let mut active = self.active.lock().unwrap();
         ensure!(!active.cancelled, "Operation canceled");
-        let mut child = command.spawn().context("Starting tequila.exe")?;
+        let mut child = command.spawn().context("Starting eloise.exe")?;
         let child_pid = child.id();
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
@@ -1787,7 +1757,7 @@ fn diagnose_exit(kind: Kind, report: &RunReport, root: &Path, data_dir: &Path) -
     diagnose_exit_code(kind, report.exit.code(), &tail)
 }
 
-/// `tequila.exe` ended by itself and said why (exit code 1).
+/// `eloise.exe` ended by itself and said why (exit code 1).
 fn diagnose_error(kind: Kind, error: &str) -> String {
     if error.to_ascii_lowercase().contains("0x887e0003") {
         return format!(
@@ -1812,7 +1782,7 @@ fn diagnose_panic(kind: Kind, code: Option<i32>, panic: &str) -> String {
         at.push('…');
     }
     format!(
-        "{} stopped on an internal TEQUILA error{code}: {at}. Check for updates or report it on GitHub with your logs (Console → Open Logs Folder).",
+        "{} stopped on an internal ELOISE error{code}: {at}. Check for updates or report it on GitHub with your logs (Console → Open Logs Folder).",
         kind.label()
     )
 }
@@ -1890,7 +1860,7 @@ fn diagnose_exit_code(kind: Kind, code: Option<i32>, crash_tail: &str) -> String
             }
         }
         0xC000_0409 => {
-            "TEQUILA stopped unexpectedly (0xC0000409). Check Console → Open Logs Folder for the final error before restarting.".into()
+            "ELOISE stopped unexpectedly (0xC0000409). Check Console → Open Logs Folder for the final error before restarting.".into()
         }
         0x8000_0003 => {
             if lower.contains("+0x3e42541") {
@@ -1914,10 +1884,10 @@ fn diagnose_exit_code(kind: Kind, code: Option<i32>, crash_tail: &str) -> String
             "Unsupported GPU (exit 78): Your GPU does not support DirectX 12 Hardware Ray Tracing (DXR), which this title requires (RTX 20-series / RX 6000-series or newer).".into()
         }
         1 if kind == Kind::Shaders => {
-            "Prepare Shaders ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Tequila folder in Windows Defender, and verify your game path in Setup. With Native mode ON, you can also click Play directly (check Open Logs Folder for details).".into()
+            "Prepare Shaders ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Eloise folder in Windows Defender, and verify your game path in Setup. With Native mode ON, you can also click Play directly (check Open Logs Folder for details).".into()
         }
         1 if kind == Kind::Play => {
-            "Play ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Tequila folder in Windows Defender, and check Open Logs Folder for the exact error.".into()
+            "Play ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Eloise folder in Windows Defender, and check Open Logs Folder for the exact error.".into()
         }
         _ => format!("{} ended with exit code {raw} ({hex:#010x})", kind.label()),
     }
@@ -1952,7 +1922,7 @@ fn diagnose_cpp_exception(kind: Kind, crash_tail: &str) -> String {
     let hint = if lower.contains("887a0005") || lower.contains("887a0006") || lower.contains("887a0007") {
         "A graphics device error appears in the crash log. Keep the full error and driver version from Console → Open Logs Folder."
     } else if lower.contains("d3d12 xdxr error") || lower.contains("887e0003") {
-        "D3D12 / Agility SDK initialization failed: open Runtimes -> verify Direct3D 12 Agility SDK, set tequila.exe to High Performance NVIDIA GPU in Windows Graphics Settings, and close overlays (RivaTuner/MSI Afterburner)."
+        "D3D12 / Agility SDK initialization failed: open Runtimes -> verify Direct3D 12 Agility SDK, set eloise.exe to High Performance NVIDIA GPU in Windows Graphics Settings, and close overlays (RivaTuner/MSI Afterburner)."
     } else if lower.contains("8007000e") || lower.contains("bad_alloc") || lower.contains("out of memory") {
         "Windows ran out of memory: set your pagefile to System Managed and close other heavy apps."
     } else if lower.contains("sl.") || lower.contains("mfgunlocker") || lower.contains("nvngx") {
@@ -1971,7 +1941,7 @@ mod tests {
     #[test]
     fn nvprofile_elevation_quotes_both_shell_and_child_arguments() {
         let root = Path::new(r"C:\User A's games\$test");
-        let exe = root.join("tequila.exe");
+        let exe = root.join("eloise.exe");
         let cache = caller_dxcache(|name| (name == "LOCALAPPDATA").then(|| root.as_os_str().to_owned())).unwrap();
         assert_eq!(cache, root.join("larp").join("dxcache"));
         let script = nvprofile_script(&exe, root, Some(&cache));
@@ -2004,7 +1974,7 @@ mod tests {
     #[cfg(windows)]
     fn check_nvprofile_arguments(root: &Path) {
         let cache = root.join("larp").join("dxcache");
-        let script = nvprofile_script(&root.join("tequila.exe"), root, Some(&cache));
+        let script = nvprofile_script(&root.join("eloise.exe"), root, Some(&cache));
         // Exercise powershell.exe's real -Command quoting, replacing the launch
         // with a local argument check. No UAC prompt or driver changes.
         let probe = r#"function Test-Args {
@@ -2023,10 +1993,11 @@ mod tests {
     }
 
     #[test]
-    fn sunset_theme_reaches_the_overlay_as_the_sunset_preset() {
-        let env = overlay_theme_env(&config::Theme::default());
-        assert!(env.starts_with("sunset;"), "{env}");
-        assert!(env.contains("bg=#07142b") && env.contains("accent=#ff74be"), "{env}");
+    fn the_theme_reaches_the_overlay_by_name_with_the_players_own_colours() {
+        let mut theme = config::Theme::default();
+        assert_eq!(overlay_theme_env(&theme), "eloise");
+        theme.colors.insert("accent".into(), "#1e7bff".into());
+        assert_eq!(overlay_theme_env(&theme), "eloise;accent=#1e7bff");
     }
 
     #[test]
@@ -2054,7 +2025,7 @@ mod tests {
         fs::write(root.join("shader-replace/0123456789abcdef.compute.dxil"), b"x").unwrap();
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("eloise.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("data");
         let engine = |cfg: &Config, kind| {
@@ -2080,10 +2051,10 @@ mod tests {
         }
         let mut native = prepare_command(&cfg, root, Kind::Play).unwrap();
         assert!(native.get_args().eq(classic.get_args()));
-        native.env("LARP_LOG_FILE", root.join("tequila.log"));
+        native.env("LARP_LOG_FILE", root.join("eloise.log"));
         let follow = Follow::of(&cfg, &native).unwrap();
         assert_eq!(follow.folder, root.join("native"));
-        assert_eq!(follow.tail.first, root.join("tequila-native.log"));
+        assert_eq!(follow.tail.first, root.join("eloise-native.log"));
     }
 
     #[test]
@@ -2164,7 +2135,7 @@ mod tests {
     #[test]
     fn the_native_log_is_read_as_it_grows_and_over_a_restart() {
         let temp = tempfile::tempdir().unwrap();
-        let first = temp.path().join("tequila-native.log");
+        let first = temp.path().join("eloise-native.log");
         let mut tail = Tail::of(&first);
         let text = |lines: Vec<Line>| lines.into_iter().map(|l| l.text).collect::<Vec<_>>();
         assert!(tail.lines().is_empty());
@@ -2173,7 +2144,7 @@ mod tests {
         assert_eq!(text(tail.lines()), ["one"]);
         log.write_all(b"o\nthree\n").unwrap();
         assert_eq!(text(tail.lines()), ["two", "three"]);
-        let again = temp.path().join("tequila-native-again2.log");
+        let again = temp.path().join("eloise-native-again2.log");
         fs::write(&again, "four\n").unwrap();
         let later = std::time::SystemTime::now() + Duration::from_secs(5);
         File::options().write(true).open(&again).unwrap().set_modified(later).unwrap();
@@ -2208,7 +2179,7 @@ mod tests {
         let report = lost.report(exit);
         assert!(diagnose_exit(Kind::Play, &report, Path::new("x"), Path::new("")).contains("stopped answering"));
         let mut cannot = Findings::default();
-        cannot.read_native("ERROR tequila: the game cannot start: no render.pack ");
+        cannot.read_native("ERROR eloise: the game cannot start: no render.pack ");
         let message = diagnose_exit(Kind::Play, &cannot.report(exit), Path::new("x"), Path::new(""));
         assert_eq!(message, "The native version cannot start: no render.pack");
         let said = |lines: &[&str]| {
@@ -2228,11 +2199,11 @@ mod tests {
         assert!(!lost_device(None, Some(0xC000_0005u32 as i32)));
         assert!(!lost_device(None, None));
         for (lost, off, chosen) in [(false, false, false), (true, true, false), (true, false, true)] {
-            let mut child = Command::new("tequila.exe");
+            let mut child = Command::new("eloise.exe");
             assert!(!crash_details(&mut child, lost, off, chosen));
             assert_eq!(child.get_envs().count(), 0);
         }
-        let mut child = Command::new("tequila.exe");
+        let mut child = Command::new("eloise.exe");
         assert!(crash_details(&mut child, true, false, false));
         assert!(child.get_envs().any(|(k, v)| k == "LARP_D3D12_DRED" && v == Some("hw".as_ref())));
     }
@@ -2291,7 +2262,7 @@ mod tests {
             Some(101),
             "panicked at crates\\larp-shader\\src\\emit\\bitcode\\opt.rs:4211:27:",
         );
-        assert!(text.contains("internal TEQUILA error (0x00000065)"));
+        assert!(text.contains("internal ELOISE error (0x00000065)"));
         assert!(text.contains("opt.rs:4211"));
         assert!(!text.contains("VRAM"));
     }
@@ -2315,7 +2286,7 @@ mod tests {
         fs::write(root.join(GAME_EXE), b"exe").unwrap();
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("eloise.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("custom profile");
         cfg.paths.bindings = root.join("stale.ini");
@@ -2359,7 +2330,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.to_owned(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2388,7 +2359,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.to_owned(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2424,7 +2395,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.into(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2459,7 +2430,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2495,7 +2466,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2568,7 +2539,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2629,7 +2600,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let game = temp.path();
         let raw = |kind, user: Option<&str>| {
-            let mut child = Command::new("tequila.exe");
+            let mut child = Command::new("eloise.exe");
             let set = apply_truekeys_compat(&mut child, kind, game, user.map(std::ffi::OsStr::new));
             let value = child
                 .get_envs()
@@ -2724,7 +2695,7 @@ mod tests {
         let mut config = Config::default();
         config.paths.game_dir = game.clone();
         assert_eq!(mfg_status(&config), MfgStatus::default());
-        config.paths.larp_exe = root.join("tequila.exe");
+        config.paths.larp_exe = root.join("eloise.exe");
         fs::write(&config.paths.larp_exe, b"exe").unwrap();
         assert_eq!(mfg_status(&config), MfgStatus::default());
 
@@ -2752,7 +2723,7 @@ mod tests {
         fs::write(root.join("shader-replace/0123456789abcdef.compute.dxil"), b"x").unwrap();
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("eloise.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("data");
         // (Balanced preparation is given the options of Play: this is none that changes a shader.)
@@ -2827,7 +2798,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2915,7 +2886,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2950,7 +2921,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2985,7 +2956,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3014,7 +2985,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("eloise.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()

@@ -63,7 +63,7 @@ pub(super) struct Source<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum There {
     New,
-    /// Whole, and made by another version of Tequila: the native program runs with it.
+    /// Whole, and made by another version of Eloise: the native program runs with it.
     Older,
     No,
 }
@@ -83,7 +83,7 @@ const MAKE: Option<fn(&Task) -> Result<String>> = None;
 /// The list of the engine's pipelines, which the program can do without.
 pub(super) const LIST: &str = "render.pipelines";
 
-/// Makes the list out of those of earlier runs here, `from`, and the one `tequila.exe` carries, `given` ([`super::list`]): what is made, in words.
+/// Makes the list out of those of earlier runs here, `from`, and the one `eloise.exe` carries, `given` ([`super::list`]): what is made, in words.
 /// Again when the first have grown by a good part since, or the other is another one; one that was put there by hand (it has no note) stays. `None`:
 /// nothing new, or there is no list.
 pub(super) fn list(folder: &Path, game: &Path, from: &[PathBuf], given: Option<&super::parts::Part>) -> Result<Option<String>> {
@@ -165,7 +165,7 @@ fn size(folder: &Path) -> u64 {
 /// Whether they can be made here: this program knows how, and the disk has room for them.
 pub(super) fn can(folder: &Path, source: &Source, steps: &[&Step]) -> Result<()> {
     if let Some(step) = steps.iter().find(|step| step.make.is_none()) {
-        bail!("native\\{} is missing, and this tequila.exe cannot make it from the game's files yet", step.file);
+        bail!("native\\{} is missing, and this eloise.exe cannot make it from the game's files yet", step.file);
     }
     let needs = steps.iter().map(|step| step.room.saturating_sub(size(&step.work(folder, source)))).sum::<u64>();
     super::room_for(folder, needs, "its files")

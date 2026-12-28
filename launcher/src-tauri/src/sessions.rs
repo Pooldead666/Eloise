@@ -256,7 +256,7 @@ impl Session {
     pub fn renderer(&self) -> Option<&'static str> {
         if self.native_refused().is_some() || self.text.contains(crate::native::CLASSIC_CHOSEN) {
             Some(crate::config::ENGINE_CLASSIC)
-        } else if self.text.contains(" tequila_pc::") {
+        } else if self.text.contains(" eloise_pc::") {
             Some(crate::config::ENGINE_NATIVE)
         } else if self.text.contains(" larp_gpu::") || self.text.contains(" larp_hle::") {
             Some(crate::config::ENGINE_CLASSIC)
@@ -266,12 +266,12 @@ impl Session {
     }
 
     pub fn build(&self) -> Option<&str> {
-        first(rule!(r"tequila_pc::start: this version: (\S+)"), &self.text)
-            .or_else(|| first(rule!(r"TEQUILA-BUILD-ID:([0-9a-zA-Z.-]+)"), &self.text))
+        first(rule!(r"eloise_pc::start: this version: (\S+)"), &self.text)
+            .or_else(|| first(rule!(r"ELOISE-BUILD-ID:([0-9a-zA-Z.-]+)"), &self.text))
     }
 
     pub fn version(&self) -> Option<&str> {
-        first(rule!(r#"tequila build version="([^"]+)""#), &self.text)
+        first(rule!(r#"eloise build version="([^"]+)""#), &self.text)
             .or_else(|| first(rule!(r"(?m)^\[launcher\] Launcher (\S+) "), &self.text))
     }
 
@@ -337,9 +337,9 @@ impl Session {
             put("vram_mib", card[2].parse::<u64>().ok().map(Into::into));
             put("driver", first(rule!(r"pipeline blobs: .*? umd=([\d.]+)"), text).and_then(|umd| driver_number(umd, &card[1])));
         }
-        put("windows_build", first(rule!(r"tequila_pc::start: the PC: .*?Windows build (\d+)"), text).and_then(|n| n.parse::<u64>().ok()).map(Into::into));
-        put("ram_gib", first(rule!(r"tequila_pc::start: the PC: .*?([\d.]+) GiB of memory"), text).and_then(|n| n.parse::<f64>().ok()).map(Into::into));
-        put("upscaler", first(rule!(r"(?:tequila_pc::render::upscaler: upscaler: |upscaler=)\x22?(DLSS|FSR|XeSS)"), text).map(|name| name.to_ascii_lowercase().into()));
+        put("windows_build", first(rule!(r"eloise_pc::start: the PC: .*?Windows build (\d+)"), text).and_then(|n| n.parse::<u64>().ok()).map(Into::into));
+        put("ram_gib", first(rule!(r"eloise_pc::start: the PC: .*?([\d.]+) GiB of memory"), text).and_then(|n| n.parse::<f64>().ok()).map(Into::into));
+        put("upscaler", first(rule!(r"(?:eloise_pc::render::upscaler: upscaler: |upscaler=)\x22?(DLSS|FSR|XeSS)"), text).map(|name| name.to_ascii_lowercase().into()));
         let rays = if text.contains("ray tracing is off: nothing is built for rays") {
             Some(false)
         } else if text.contains("host ray tracing: on") || (self.renderer() == Some("native") && text.contains("everything is in place; the game begins")) {
@@ -348,7 +348,7 @@ impl Session {
             None
         };
         put("ray_tracing", rays.map(Into::into));
-        put("hdr", first(rule!(r"tequila_pc::render::hdr: HDR: (on|off)\b"), text).map(|hdr| (hdr == "on").into()));
+        put("hdr", first(rule!(r"eloise_pc::render::hdr: HDR: (on|off)\b"), text).map(|hdr| (hdr == "on").into()));
         put("mods", self.mods().map(Into::into));
         put("end", Some(self.end().name().into()));
         // The classic version names each option that is set.
@@ -501,7 +501,7 @@ pub fn condensed(session: &Session) -> String {
 mod tests {
     use super::*;
 
-    const PLAY: &str = "[launcher] Play \u{2022} D:\\Games\\tequila.exe\n";
+    const PLAY: &str = "[launcher] Play \u{2022} D:\\Games\\eloise.exe\n";
 
     fn session(text: &str) -> Session {
         Session { play: true, text: format!("{PLAY}{text}"), ..Session::default() }
@@ -529,7 +529,7 @@ mod tests {
             // (Named within a line, it starts nothing.)
             text += "[stdout] he said [launcher] Play \u{2022} x\n";
             if n == 7 {
-                text += "[launcher] Prepare Shaders \u{2022} D:\\tequila.exe\n[stdout] programs\n";
+                text += "[launcher] Prepare Shaders \u{2022} D:\\eloise.exe\n[stdout] programs\n";
             }
         }
         std::fs::write(&path, &text).unwrap();
@@ -540,7 +540,7 @@ mod tests {
             assert!(session.text.contains(&format!("game {}", 8 - n)) && !session.text.contains("programs"), "{}", session.text);
         }
         // A preparation after the last game is the newest.
-        std::fs::write(&path, text + "[launcher] Prepare Shaders \u{2022} D:\\tequila.exe\n[stdout] all\n[launcher] Prepare Shaders ended with exit code 1 (0x00000001)\n").unwrap();
+        std::fs::write(&path, text + "[launcher] Prepare Shaders \u{2022} D:\\eloise.exe\n[stdout] all\n[launcher] Prepare Shaders ended with exit code 1 (0x00000001)\n").unwrap();
         let sessions = last(&path);
         assert!(!sessions[0].play && sessions[0].end() == End::Crash);
         assert!(sessions[1].play && sessions.len() == MOST + 1);
@@ -592,13 +592,13 @@ mod tests {
         let native = session(concat!(
             "[launcher] Launcher 0.7.2-marc.4 (dc78ab64e9e4-20261226125359) 2026-12-26T18:36:00Z\n",
             "[stdout] engine         native\n",
-            "[stdout] 2026-12-26T18:37:07.214266Z  INFO tequila_pc::start: this version: 5c26910e7fea-20261226182043\n",
-            "[stdout] 2026-12-26T07:24:07.665540Z  INFO tequila_pc::start: the PC: AMD RYZEN 7 9800X3D 8-CORE, 16 threads, 4700 MHz (2 sticks, 5600 MT/s); 31.2 GiB of memory, 12.2 free, 70.2 with the page file; Windows build 26300\n",
-            "[stdout] 2026-12-26T07:24:08.270616Z  INFO tequila_pc::render::card: PC renderer: the card: NVIDIA GeForce RTX 4060, 7956 MiB, driver 32.0.16.2147; Can { model: 66 }\n",
-            "[stdout] 2026-12-26T07:24:15.163979Z  INFO tequila_pc::render::upscaler: upscaler: DLSS, the engine draws 0.667 of the output's width and height\n",
-            "[stdout] 2026-12-26T07:24:15.163979Z  INFO tequila_pc::mods: mod loaded mod_name=Worldsmith.dll path=C:\\a\\Worldsmith.dll\n",
-            "[stdout] 2026-12-26T07:24:18.416659Z  INFO tequila_pc::render::hdr: HDR: off (the setting `hdr`)\n",
-            "[stdout] 2026-12-26T07:24:18.416659Z  INFO tequila_pc::render::light: PC renderer: ray tracing is off: nothing is built for rays, and they find nothing\n",
+            "[stdout] 2026-12-26T18:37:07.214266Z  INFO eloise_pc::start: this version: 5c26910e7fea-20261226182043\n",
+            "[stdout] 2026-12-26T07:24:07.665540Z  INFO eloise_pc::start: the PC: AMD RYZEN 7 9800X3D 8-CORE, 16 threads, 4700 MHz (2 sticks, 5600 MT/s); 31.2 GiB of memory, 12.2 free, 70.2 with the page file; Windows build 26300\n",
+            "[stdout] 2026-12-26T07:24:08.270616Z  INFO eloise_pc::render::card: PC renderer: the card: NVIDIA GeForce RTX 4060, 7956 MiB, driver 32.0.16.2147; Can { model: 66 }\n",
+            "[stdout] 2026-12-26T07:24:15.163979Z  INFO eloise_pc::render::upscaler: upscaler: DLSS, the engine draws 0.667 of the output's width and height\n",
+            "[stdout] 2026-12-26T07:24:15.163979Z  INFO eloise_pc::mods: mod loaded mod_name=Worldsmith.dll path=C:\\a\\Worldsmith.dll\n",
+            "[stdout] 2026-12-26T07:24:18.416659Z  INFO eloise_pc::render::hdr: HDR: off (the setting `hdr`)\n",
+            "[stdout] 2026-12-26T07:24:18.416659Z  INFO eloise_pc::render::light: PC renderer: ray tracing is off: nothing is built for rays, and they find nothing\n",
         ));
         let facts = native.facts();
         for (key, value) in [
@@ -621,7 +621,7 @@ mod tests {
         assert_eq!(native.build(), Some("5c26910e7fea-20261226182043"));
         let classic = session(concat!(
             "[stdout] engine         native: not used: the game ended while starting: exit code: 0x80000003\r\n",
-            "[stderr] 2026-12-22T20:49:35.269182Z  INFO tequila: tequila build version=\"0.6.0-test.1\" build=\"TEQUILA-BUILD-ID:14e6d25729b8-20261222202315;\"\n",
+            "[stderr] 2026-12-22T20:49:35.269182Z  INFO eloise: eloise build version=\"0.6.0-test.1\" build=\"ELOISE-BUILD-ID:14e6d25729b8-20261222202315;\"\n",
             "[stdout] settings       D:\\settings.ini: 5 of 122 options set: hdr=off, upscaler=fsr, ray_reconstruction=on, beer_rr=off, frame_generation=4x\r\n",
             "[stderr] 2026-12-21T10:58:45.198461Z  INFO larp_gpu::host: host device: selected hardware adapter name=\"NVIDIA GeForce RTX 4060\" vendor=0x10de device=0x2808 vram_mib=7956 rdna2=false\n",
             "[stderr] 2026-12-21T10:58:52.197001Z  INFO larp_gpu::pipeline::blobs: pipeline blobs: this adapter's driver keys the pipelines kept on disk vendor=0x10de device=0x2808 umd=32.0.15.7216\n",
@@ -648,7 +648,7 @@ mod tests {
 
     #[test]
     fn a_crash_record_goes_to_the_session_of_its_time() {
-        let records = crash_records("noise\nunix time 1798310990, process 1\nlarp: unhandled exception 0x80000003 at tequila.exe+0x56abfa5\n  #0 a\nunix time 1798399999, process 2\nother\n");
+        let records = crash_records("noise\nunix time 1798310990, process 1\nlarp: unhandled exception 0x80000003 at eloise.exe+0x56abfa5\n  #0 a\nunix time 1798399999, process 2\nother\n");
         assert_eq!(records.len(), 2);
         let mut sessions = [session("[stdout] 2026-12-26T18:49:00Z a\n[stdout] 2026-12-26T18:49:49Z b\n"), session("")];
         add_crashes(&mut sessions, &records);

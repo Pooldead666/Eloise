@@ -1,11 +1,11 @@
 //! The pipelines made before play: the game's program once more, told to compile everything it lacks and to end (`LARP_PC_RENDER_COMPILE`;
 //! `native/docs/PC_RENDER.md`, "Pipelines before play"). It has to be that program at that path, for Windows keeps half of the work for the path alone.
 //!
-//! How far it is stands in a page of memory it shares with the process that started it ([`Sheet`]), here with `tequila native-prepare`, which prints
+//! How far it is stands in a page of memory it shares with the process that started it ([`Sheet`]), here with `eloise native-prepare`, which prints
 //! it for the window. Whoever ends that, ends the compiling: what is made is kept, and the next time goes on there.
 //!
 //! **Behind the game and not beside it**: the files of what is kept have one writer, so a game that runs beside the compiling would keep nothing. After
-//! "Play now", and after a first session that had no list of pipelines yet (before that one only what needs no list is made), `tequila native-later` therefore waits until the game is closed, goes on at idle priority without a window, and gives way to the next
+//! "Play now", and after a first session that had no list of pipelines yet (before that one only what needs no list is made), `eloise native-later` therefore waits until the game is closed, goes on at idle priority without a window, and gives way to the next
 //! start ([`stop_later`]). From Darner's `native/prepare.rs` (GPL-3.0-or-later).
 
 use std::fs::{File, OpenOptions};
@@ -50,7 +50,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const IDLE_PRIORITY_CLASS: u32 = 0x40;
 
 /// Whether `LARP_STEADY_INDIRECT_LIGHT` asks for the pack's own indirect-light shader (`0` or `off`),
-/// matching `tequila_pc::render::renewed::light_stays`.
+/// matching `eloise_pc::render::renewed::light_stays`.
 fn steady_light_key() -> &'static str {
     let off = std::env::var("LARP_STEADY_INDIRECT_LIGHT")
         .is_ok_and(|v| {
@@ -88,7 +88,7 @@ impl Job {
         self.program.parent().unwrap_or(Path::new("."))
     }
 
-    /// `tequila <what>` with this job. The other half is [`Self::read`].
+    /// `eloise <what>` with this job. The other half is [`Self::read`].
     pub(super) fn command(&self, what: &str) -> Result<Command> {
         let mut other = Command::new(std::env::current_exe()?);
         other.arg(what).arg(&self.program).arg(self.threads.to_string()).arg(self.log.as_deref().unwrap_or(Path::new("-"))).arg(&self.card).arg(&self.cache);
@@ -129,7 +129,7 @@ impl Job {
         super::room_for(&self.cache, ROOM, "them").err().map(|why| why.to_string())
     }
 
-    /// `tequila native-prepare`. Without a list of pipelines it has done its work when what needs none is made (`native/`'s `prepare.rs`); that is not
+    /// `eloise native-prepare`. Without a list of pipelines it has done its work when what needs none is made (`native/`'s `prepare.rs`); that is not
     /// everything, so nothing is written down of it.
     pub(super) fn before_play(&self) -> Result<i32> {
         let (first, last) = (!self.has_list(), std::cell::Cell::new(Far::default()));
@@ -146,7 +146,7 @@ impl Job {
         Ok(if over { 0 } else { NOT_ALL })
     }
 
-    /// `tequila native-later`.
+    /// `eloise native-later`.
     pub(super) fn behind_the_game(&self) -> Result<i32> {
         // (Another one waits already.)
         let Some(_lock) = held(&self.folder().join(LOCK)) else { return Ok(0) };
@@ -273,7 +273,7 @@ struct Sheet {
 const _: () = assert!(size_of::<Sheet>() == 31_792);
 
 /// Where the program looks for the page's handle and that of the process that started it.
-const SHARED: &str = "TEQUILA_SHARED";
+const SHARED: &str = "ELOISE_SHARED";
 
 struct Handle(HANDLE);
 
@@ -444,7 +444,7 @@ mod tests {
     use std::cell::RefCell;
 
     fn job(at: &Path) -> Job {
-        Job { program: at.join("native/tequila.exe"), threads: 9, log: None, card: "card one".into(), cache: at.join("cache") }
+        Job { program: at.join("native/eloise.exe"), threads: 9, log: None, card: "card one".into(), cache: at.join("cache") }
     }
 
     #[test]
@@ -502,7 +502,7 @@ mod tests {
     /// The other process of the test below: this test program once more, which does what the game's does with the page.
     #[test]
     fn stands_in_for_the_program_that_compiles() {
-        let Ok(how) = std::env::var("TEQUILA_TEST_COMPILES") else { return };
+        let Ok(how) = std::env::var("ELOISE_TEST_COMPILES") else { return };
         let handle = std::env::var(SHARED).unwrap().split_once(',').unwrap().0.parse::<usize>().unwrap();
         // SAFETY: the handle this process inherited, and a view of all of it.
         let sheet = unsafe { &*MapViewOfFile(handle as HANDLE, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, size_of::<Sheet>()).Value.cast::<Sheet>() };
@@ -539,7 +539,7 @@ mod tests {
     fn the_other_process_says_how_far_it_is_and_stops_when_asked() {
         let other = |how: &str| {
             let mut other = Command::new(std::env::current_exe().unwrap());
-            other.args(["--exact", "native::prepare::tests::stands_in_for_the_program_that_compiles"]).env("TEQUILA_TEST_COMPILES", how);
+            other.args(["--exact", "native::prepare::tests::stands_in_for_the_program_that_compiles"]).env("ELOISE_TEST_COMPILES", how);
             other.stdout(Stdio::null()).stderr(Stdio::null());
             other
         };

@@ -4,9 +4,9 @@ Tequila v0.4.0 ships with balanced, verified defaults across **8–16 GB+ VRAM G
 
 ---
 
-## 1. Built-In Engine Defaults (Automatic in Tequila `v0.4.0`)
+## 1. Built-In Engine Defaults (Automatic in Eloise `v0.4.0`)
 
-You do **not** need to set these manually — Tequila enables them automatically (all remain overridable via environment variables):
+You do **not** need to set these manually — Eloise enables them automatically (all remain overridable via environment variables):
 
 - **Draw distance (`draw_scale`) at `100%`:** matches the title's intended draw distance out of the box (still configurable in the launcher if you have CPU and VRAM headroom).
 - **Pipeline retention (`LARP_KEEP_GRAPHICS_PIPELINES=drawn`):** keeps compiled graphics pipelines in RAM once drawn while releasing unused ones, pausing automatically under 4 GiB free RAM (`LARP_KEEP_MIN_FREE_MB`). Set `=0` on 16 GB RAM PCs if RAM runs short.
@@ -33,7 +33,7 @@ You do **not** need to set these manually — Tequila enables them automatically
 
 ---
 
-## 3. Recommended Launcher Options (`tequila-launcher.exe`)
+## 3. Recommended Launcher Options (`eloise-launcher.exe`)
 
 - **Console Profile:** **Series X** (or **Series S** on 6–8 GB VRAM GPUs)
 - **PS5 Pro Preset:** safe on all tiers — automatically picks **medium** texture streaming below 14 GiB VRAM and keeps broken `[untested]` shadow/VRS/foliage options off

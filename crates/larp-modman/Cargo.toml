@@ -1,6 +1,6 @@
 [package]
 name = "larp-modman"
-description = "Tequila's mods folder: list, enable, disable, add, remove and order mods (engine, launcher and tequila-mods)"
+description = "Eloise's mods folder: list, enable, disable, add, remove and order mods (engine, launcher and eloise-mods)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,7 @@ publish.workspace = true
 [dependencies]
 
 [[bin]]
-name = "tequila-mods"
+name = "eloise-mods"
 path = "src/main.rs"
 
 [lints]

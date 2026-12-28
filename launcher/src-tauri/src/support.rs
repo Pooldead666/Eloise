@@ -33,7 +33,7 @@ pub(crate) const CUT_MARK: &str = " [...]";
 const SESSION_START: &str = "[launcher] Play \u{2022} ";
 const KEY_MARKERS: &[&str] = &[
     "[launcher] ",
-    "tequila build version",
+    "eloise build version",
     "options set:",
     "host device: selected hardware adapter",
     "settings       menu:",
@@ -72,7 +72,7 @@ const SECRET_WORDS: &[&str] = &[
 /// Names that say nothing about who the player is, and are words of our own logs: only the folder is hidden then.
 const NOBODY: &[&str] = &[
     "user", "users", "admin", "administrator", "owner", "guest", "default", "public", "player", "gamer", "game", "home",
-    "pc", "test", "windows", "native", "classic", "tequila", "launcher",
+    "pc", "test", "windows", "native", "classic", "eloise", "launcher",
 ];
 
 /// Replaces the user's identity and secrets in `text`.
@@ -524,7 +524,7 @@ pub struct Inputs<'a> {
 pub fn build(inputs: &Inputs, anonymizer: &Anonymizer) -> String {
     let mut s = String::new();
     let hw = inputs.hardware;
-    let _ = writeln!(s, "TEQUILA support bundle");
+    let _ = writeln!(s, "ELOISE support bundle");
     let _ = writeln!(s, "Version: {}", inputs.version);
     let _ = writeln!(s, "Build id: {}", inputs.build_id);
     let _ = writeln!(s);
@@ -568,7 +568,7 @@ pub fn build(inputs: &Inputs, anonymizer: &Anonymizer) -> String {
                 "theme": &config.theme,
                 "paths": {
                     "gameDir": file_name_only(&config.paths.game_dir),
-                    "tequilaExe": file_name_only(&config.paths.larp_exe),
+                    "eloiseExe": file_name_only(&config.paths.larp_exe),
                     "dataDirSet": !config.paths.data_dir.as_os_str().is_empty(),
                     "cacheDirSet": !config.paths.cache_dir.as_os_str().is_empty(),
                     "customBindings": !config.paths.bindings.as_os_str().is_empty(),
@@ -761,18 +761,18 @@ mod tests {
         let logs = temp.path().join("logs");
         fs::create_dir_all(&logs).unwrap();
         let mut config = Config::default();
-        config.paths.larp_exe = temp.path().join("tequila.exe");
+        config.paths.larp_exe = temp.path().join("eloise.exe");
         assert!(native_section(&config, &logs).is_none());
         let folder = temp.path().join("native");
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("render.pack"), b"OF-THE-GAME\n").unwrap();
         fs::write(folder.join(native::MISSING_LIST), "0123456789abcdef pixel\n").unwrap();
-        fs::write(logs.join("tequila-native.log"), "2026-12-24T01:00:00.000000Z  INFO x: everything is in place; the game begins\n2026-12-24T01:00:01.000000Z ERROR x: gone\n").unwrap();
+        fs::write(logs.join("eloise-native.log"), "2026-12-24T01:00:00.000000Z  INFO x: everything is in place; the game begins\n2026-12-24T01:00:01.000000Z ERROR x: gone\n").unwrap();
         // (A long session: what it began with is told all the same.)
         let long: String = (0..400).map(|n| format!("2026-12-24T01:00:02.000000Z  INFO x: line {}\n", ["a", "b", "c", "d"][n % 4].repeat(n + 1))).collect();
-        fs::write(logs.join("tequila-native-again3.log"), format!("2026-12-24T01:00:00.000000Z  INFO x: the PC: of some kind\n{long}")).unwrap();
-        fs::write(logs.join("tequila-native-again2.log"), "2026-12-24T01:00:00.000000Z  INFO x: a second time\n").unwrap();
-        fs::write(logs.join("tequila-native-pipelines.log"), "2026-12-24T01:00:00.000000Z  INFO x: compiled 12\n").unwrap();
+        fs::write(logs.join("eloise-native-again3.log"), format!("2026-12-24T01:00:00.000000Z  INFO x: the PC: of some kind\n{long}")).unwrap();
+        fs::write(logs.join("eloise-native-again2.log"), "2026-12-24T01:00:00.000000Z  INFO x: a second time\n").unwrap();
+        fs::write(logs.join("eloise-native-pipelines.log"), "2026-12-24T01:00:00.000000Z  INFO x: compiled 12\n").unwrap();
         let text = native_section(&config, &logs).unwrap();
         for part in ["the PC: of some kind", "Pack made: yes", "0123456789abcdef pixel", "the game begins", "a second time", "compiled 12", "1x 2026-12-24T01:00:01.000000Z ERROR"] {
             assert!(text.contains(part), "{part}: {text}");
@@ -833,7 +833,7 @@ mod tests {
         let mut a = Anonymizer::new(Some(r"C:\Users\Jane Doe"), Some("jdoe"));
         a.short_paths = true;
         a.add_folder(r"D:\Janes Games\GTA VI", "<GAME>");
-        a.add_folder(r"C:\Users\Jane Doe\Secret\Tequila", "<TEQUILA>");
+        a.add_folder(r"C:\Users\Jane Doe\Secret\Eloise", "<ELOISE>");
         a.add_folder("", "<DATA>");
         a.add_folder(r"E:\", "<DATA>");
         for (text, clean) in [
@@ -841,8 +841,8 @@ mod tests {
             (r#""d:\\janes games\\gta vi\\x""#, r#""<GAME>\\x""#),
             ("game D:/Janes Games/GTA VI, ok", "game <GAME>, ok"),
             // Under the profile, and in a text that was cleaned before.
-            (r"C:\Users\Jane Doe\Secret\Tequila\logs", r"<TEQUILA>\logs"),
-            (r"<USER>\Secret\Tequila\logs", r"<TEQUILA>\logs"),
+            (r"C:\Users\Jane Doe\Secret\Eloise\logs", r"<ELOISE>\logs"),
+            (r"<USER>\Secret\Eloise\logs", r"<ELOISE>\logs"),
             // A folder nobody named.
             (r"open F:\My Things\old\x.dll: failed", r"open <path>\x.dll: failed"),
             (r"C:\Windows\System32\d3d12.dll", r"C:\Windows\System32\d3d12.dll"),
@@ -921,9 +921,9 @@ mod tests {
     fn ordinary_lines_are_untouched() {
         let a = anon();
         for line in [
-            r"D:\Games\GTA\tequila.exe",
+            r"D:\Games\GTA\eloise.exe",
             "fps: 60 frame time: 16.6 ms",
-            "https://github.com/recompdev/tequila",
+            "https://github.com/Pooldead666/Eloise",
             "LARP_SUBRENDER_WORKERS=5",
         ] {
             assert_eq!(a.clean(line), line);
@@ -932,9 +932,9 @@ mod tests {
 
     #[test]
     fn the_digest_covers_the_last_session_only() {
-        let mut log = String::from("[launcher] Play \u{2022} D:\\old\\tequila.exe\n[stderr] 2026-12-18T10:00:00.000000Z  WARN a: old warning\n");
-        log.push_str("[launcher] Play \u{2022} D:\\new\\tequila.exe\n");
-        log.push_str("[stderr] 2026-12-19T01:28:44.550079Z  INFO tequila: tequila build version=\"0.4.3\"\n");
+        let mut log = String::from("[launcher] Play \u{2022} D:\\old\\eloise.exe\n[stderr] 2026-12-18T10:00:00.000000Z  WARN a: old warning\n");
+        log.push_str("[launcher] Play \u{2022} D:\\new\\eloise.exe\n");
+        log.push_str("[stderr] 2026-12-19T01:28:44.550079Z  INFO eloise: eloise build version=\"0.4.3\"\n");
         for i in 0..30 {
             log.push_str(&format!("[stderr] 2026-12-19T01:30:{:02}.000000Z  INFO larp_gpu::t4: P78 counters n={i}\n", i % 60));
         }
@@ -957,11 +957,11 @@ mod tests {
         assert!(d.tail.contains("hitch"));
     }
 
-    /// `TEQUILA_BUNDLE_SAMPLE=<launcher.log> cargo test -- --ignored print_a_real_digest --nocapture`
+    /// `ELOISE_BUNDLE_SAMPLE=<launcher.log> cargo test -- --ignored print_a_real_digest --nocapture`
     #[test]
-    #[ignore = "reads a real launcher.log named by TEQUILA_BUNDLE_SAMPLE"]
+    #[ignore = "reads a real launcher.log named by ELOISE_BUNDLE_SAMPLE"]
     fn print_a_real_digest() {
-        let path = std::env::var("TEQUILA_BUNDLE_SAMPLE").expect("TEQUILA_BUNDLE_SAMPLE");
+        let path = std::env::var("ELOISE_BUNDLE_SAMPLE").expect("ELOISE_BUNDLE_SAMPLE");
         let log = read_end(Path::new(&path)).expect("log");
         let d = digest(&log, LOG_TAIL_LINES);
         println!("lines={} kinds={} key={} periodic_out={}", d.lines, d.warning_kinds, d.key_lines.len(), d.periodic_left_out);

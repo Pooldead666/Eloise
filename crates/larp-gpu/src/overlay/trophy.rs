@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn it_drops_in_opens_stands_still_and_goes() {
-        let show = Show::themed(&notice(), 1.0, Look::of("", ""), themed("sunset"));
+        let show = Show::themed(&notice(), 1.0, Look::of("", ""), themed("eloise"));
         let (size, first) = show.paint(0.0);
         assert!(first.iter().all(|p| *p == [0; 4]), "nothing yet");
         let (_, cup) = show.paint(0.33);
@@ -600,7 +600,7 @@ mod tests {
 
     #[test]
     fn the_card_fits_its_words_and_no_more() {
-        let width = |n: &Notice| Show::themed(n, 1.0, Look::of("", ""), themed("sunset")).full_w;
+        let width = |n: &Notice| Show::themed(n, 1.0, Look::of("", ""), themed("eloise")).full_w;
         let mut long = notice();
         long.about = "Rob 3 stores in a row with your partner without losing your wanted level, and then some more.".into();
         assert!(width(&notice()) < width(&long) && width(&long) <= MOST_W);
@@ -608,7 +608,7 @@ mod tests {
         (wordless.about, wordless.unit) = (String::new(), String::new());
         assert!(width(&wordless) >= LEAST_W);
         for scale in [0.75, 1.0, 4.0 / 3.0, 1.75] {
-            let show = Show::themed(&long, scale, Look::of("", ""), themed("sunset"));
+            let show = Show::themed(&long, scale, Look::of("", ""), themed("eloise"));
             let ([w, h], pixels) = show.paint(2.0);
             assert_eq!(pixels.len(), (w * h) as usize);
             assert!(w as f32 <= 1280.0 * scale);
@@ -640,7 +640,7 @@ mod tests {
 
         // The closed card stands at its side, and the open one fits as it does elsewhere.
         let edges = |place, t| {
-            let show = Show::themed(&notice(), 1.0, Look::of("", place), themed("sunset"));
+            let show = Show::themed(&notice(), 1.0, Look::of("", place), themed("eloise"));
             let ([w, h], pixels) = show.paint(t);
             let seen = |x: u32| (0..h).any(|y| pixels[(y * w + x) as usize][3] > 230);
             let (first, last) = ((0..w).find(|&x| seen(x)).unwrap(), (0..w).rfind(|&x| seen(x)).unwrap());
@@ -666,8 +666,8 @@ mod tests {
         rich.about = "Finish the last story mission.".into();
         (rich.worth, rich.rich) = ("50".into(), true);
         for (name, preset, notice, every) in [
-            ("sunset", "sunset", notice(), 1),
-            ("gold", "sunset", rich, 1),
+            ("eloise", "eloise", notice(), 1),
+            ("gold", "eloise", rich, 1),
             ("ember", "ember", notice(), 0),
             ("ink", "ink", notice(), 0),
             ("paper", "paper", notice(), 0),

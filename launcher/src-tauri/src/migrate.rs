@@ -186,8 +186,8 @@ fn summarize_launch_options(cfg: &Config) -> String {
 
 /// Inspects a VK profile folder (read-only) and returns a preview of everything available to import.
 pub fn inspect_vk_profile(
-    tequila_base: &Path,
-    tequila_data_dir: &Path,
+    eloise_base: &Path,
+    eloise_data_dir: &Path,
     custom_dir: Option<&Path>,
 ) -> VkProfilePreview {
     let auto_detected = custom_dir.is_none();
@@ -217,8 +217,8 @@ pub fn inspect_vk_profile(
     }
 
     let (source_dir, data_dir, vk_cfg) = resolve_vk_layout(&candidate);
-    let teq_base_c = canonical_or_owned(tequila_base);
-    let teq_data_c = canonical_or_owned(tequila_data_dir);
+    let teq_base_c = canonical_or_owned(eloise_base);
+    let teq_data_c = canonical_or_owned(eloise_data_dir);
     let src_c = canonical_or_owned(&source_dir);
     let data_c = canonical_or_owned(&data_dir);
     let same_as_current = src_c == teq_base_c || data_c == teq_data_c;
@@ -346,8 +346,8 @@ fn timestamp_slug() -> String {
 
 /// The active bindings may live in the game folder, while an import always
 /// installs a private copy in the profile. Preserve both if they differ.
-fn backup_bindings(active: &Path, tequila_base: &Path, backup_dir: &Path) -> Result<()> {
-    let local = tequila_base.join("bindings.ini");
+fn backup_bindings(active: &Path, eloise_base: &Path, backup_dir: &Path) -> Result<()> {
+    let local = eloise_base.join("bindings.ini");
     if local.is_file() {
         copy_import_file(&local, &backup_dir.join("bindings.ini"))?;
     }
@@ -358,18 +358,18 @@ fn backup_bindings(active: &Path, tequila_base: &Path, backup_dir: &Path) -> Res
     Ok(())
 }
 
-fn backup_tequila_profile(tequila_base: &Path, current_config: &Config) -> Result<PathBuf> {
+fn backup_eloise_profile(eloise_base: &Path, current_config: &Config) -> Result<PathBuf> {
     let stamp = timestamp_slug();
-    let mut backup_dir = tequila_base.join(format!("backup-before-vk-import-{stamp}"));
+    let mut backup_dir = eloise_base.join(format!("backup-before-vk-import-{stamp}"));
     let mut n = 1u32;
     while backup_dir.exists() {
-        backup_dir = tequila_base.join(format!("backup-before-vk-import-{stamp}-{n}"));
+        backup_dir = eloise_base.join(format!("backup-before-vk-import-{stamp}-{n}"));
         n += 1;
     }
     fs::create_dir_all(&backup_dir)
         .with_context(|| format!("Creating backup folder {}", backup_dir.display()))?;
 
-    let cfg_file = tequila_base.join("launcher-config.json");
+    let cfg_file = eloise_base.join("launcher-config.json");
     if cfg_file.is_file() {
         copy_import_file(&cfg_file, &backup_dir.join("launcher-config.json"))?;
     }
@@ -377,12 +377,12 @@ fn backup_tequila_profile(tequila_base: &Path, current_config: &Config) -> Resul
     let existing_bindings = bindings::resolve_path(
         &current_config.paths.bindings,
         &current_config.paths.game_dir,
-        tequila_base,
+        eloise_base,
     );
-    backup_bindings(&existing_bindings, tequila_base, &backup_dir)?;
+    backup_bindings(&existing_bindings, eloise_base, &backup_dir)?;
 
     let teq_data = if current_config.paths.data_dir.as_os_str().is_empty() {
-        tequila_base.join("data")
+        eloise_base.join("data")
     } else {
         current_config.paths.data_dir.clone()
     };
@@ -407,16 +407,16 @@ fn backup_tequila_profile(tequila_base: &Path, current_config: &Config) -> Resul
     Ok(backup_dir)
 }
 
-/// Selectively imports data from a VK profile into TEQUILA.
+/// Selectively imports data from a VK profile into ELOISE.
 ///
 /// Guarantees:
 /// - **Copy-only**: never writes to, renames, or deletes any file in `source_dir`.
-/// - **Automatic backup**: backs up existing TEQUILA profile files into
-///   `<tequila_base>/backup-before-vk-import-<timestamp>` before writing anything.
-/// - **Identity preserved**: never overwrites TEQUILA's `larpExe` (`tequila.exe`),
+/// - **Automatic backup**: backs up existing ELOISE profile files into
+///   `<eloise_base>/backup-before-vk-import-<timestamp>` before writing anything.
+/// - **Identity preserved**: never overwrites ELOISE's `larpExe` (`eloise.exe`),
 ///   isolated `dataDir`, `shaderReplace`, or launcher `theme`.
 pub fn import_from_vk(
-    tequila_base: &Path,
+    eloise_base: &Path,
     mut current_config: Config,
     source_dir: &Path,
     options: &VkImportOptions,
@@ -432,23 +432,23 @@ pub fn import_from_vk(
     );
 
     let teq_data_dir = if current_config.paths.data_dir.as_os_str().is_empty() {
-        tequila_base.join("data")
+        eloise_base.join("data")
     } else {
         current_config.paths.data_dir.clone()
     };
 
     let (resolved_root, vk_data_dir, vk_cfg) = resolve_vk_layout(source_dir);
-    let teq_base_c = canonical_or_owned(tequila_base);
+    let teq_base_c = canonical_or_owned(eloise_base);
     let teq_data_c = canonical_or_owned(&teq_data_dir);
     let src_root_c = canonical_or_owned(&resolved_root);
     let src_data_c = canonical_or_owned(&vk_data_dir);
 
     ensure!(
         src_root_c != teq_base_c && src_data_c != teq_data_c,
-        "The selected folder is already TEQUILA's own profile folder"
+        "The selected folder is already ELOISE's own profile folder"
     );
 
-    let backup_path = backup_tequila_profile(tequila_base, &current_config)?;
+    let backup_path = backup_eloise_profile(eloise_base, &current_config)?;
 
     let mut files_copied = 0u64;
     let mut imported_sections = Vec::new();
@@ -493,13 +493,13 @@ pub fn import_from_vk(
         }
     }
 
-    // 3. Controls / keybinds (`bindings.ini`) — copied into TEQUILA's own profile folder
-    // so TEQUILA never mutates VK's original bindings file.
+    // 3. Controls / keybinds (`bindings.ini`) — copied into ELOISE's own profile folder
+    // so ELOISE never mutates VK's original bindings file.
     if options.bindings
         && let Some(src_bindings) = locate_bindings_ini(&resolved_root, &vk_data_dir, vk_cfg.as_ref())
     {
-        fs::create_dir_all(tequila_base)?;
-        let dst_bindings = tequila_base.join("bindings.ini");
+        fs::create_dir_all(eloise_base)?;
+        let dst_bindings = eloise_base.join("bindings.ini");
         if canonical_or_owned(&src_bindings) != canonical_or_owned(&dst_bindings) {
             copy_import_file(&src_bindings, &dst_bindings).with_context(|| {
                 format!("Copying {}", src_bindings.display())
@@ -510,7 +510,7 @@ pub fn import_from_vk(
         imported_sections.push("Controls (bindings.ini)".to_owned());
     }
 
-    // 4. Launcher paths & launch options — strictly preserving TEQUILA's larpExe,
+    // 4. Launcher paths & launch options — strictly preserving ELOISE's larpExe,
     // isolated dataDir, shaderReplace, and launcher theme!
     if options.launcher_options
         && let Some(vcfg) = vk_cfg
@@ -521,20 +521,20 @@ pub fn import_from_vk(
         if !theirs.as_os_str().is_empty() && theirs.is_dir() && (whole(&theirs) || !whole(&current_config.paths.game_dir)) {
             current_config.paths.game_dir = theirs;
         }
-        // The shader cache stays Tequila's own: adopting VK's cache folder
-        // made Tequila write into VK's profile, and clearing one cleared both.
+        // The shader cache stays Eloise's own: adopting VK's cache folder
+        // made Eloise write into VK's profile, and clearing one cleared both.
         if current_config.paths.cache_dir.as_os_str().is_empty() {
-            current_config.paths.cache_dir = tequila_base.join("cache");
+            current_config.paths.cache_dir = eloise_base.join("cache");
         }
 
-        // Preserve TEQUILA's isolated dataDir (ensure non-empty)
+        // Preserve ELOISE's isolated dataDir (ensure non-empty)
         if current_config.paths.data_dir.as_os_str().is_empty() {
             current_config.paths.data_dir = teq_data_dir.clone();
         }
 
-        // Merge launch options with TEQUILA's safety invariants
+        // Merge launch options with ELOISE's safety invariants
         let mut launch = vcfg.launch;
-        // (VK's file knows neither: what Tequila had stays.)
+        // (VK's file knows neither: what Eloise had stays.)
         launch.engine = current_config.launch.engine.clone();
         launch.fg_camera = current_config.launch.fg_camera.clone();
         launch.subrender_workers = launch.subrender_workers.clamp(5, 8);
@@ -553,7 +553,7 @@ pub fn import_from_vk(
         bail!("None of the selected items were found in {}", source_dir.display());
     }
 
-    current_config.save(tequila_base)?;
+    current_config.save(eloise_base)?;
 
     Ok(VkImportReport {
         files_copied,
@@ -566,7 +566,7 @@ pub fn import_from_vk(
 // Adapted from Ememas07/tequila b42fc01 and dc78ab6 (GPL-3.0-or-later).
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TequilaImportOptions {
+pub struct EloiseImportOptions {
     pub saves: bool,
     pub mods: bool,
     pub settings: bool,
@@ -578,7 +578,7 @@ pub struct TequilaImportOptions {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TequilaInstallPreview {
+pub struct EloiseInstallPreview {
     pub found: bool,
     pub auto_detected: bool,
     pub source_dir: PathBuf,
@@ -605,16 +605,16 @@ pub struct TequilaInstallPreview {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TequilaImportReport {
+pub struct EloiseImportReport {
     pub files_copied: u64,
     pub backup_path: PathBuf,
     pub imported_sections: Vec<String>,
     pub config: Config,
 }
 
-/// Drop-in mod / VISE / plugin host files at a TEQUILA install root that are safe to copy.
-/// Core executables and runtime libraries (`tequila.exe`, `tequila-launcher.exe`, `native/`, `D3D12/`, etc.) are never touched.
-const TEQUILA_ROOT_MOD_FILES: &[&str] = &[
+/// Drop-in mod / VISE / plugin host files at an ELOISE install root that are safe to copy.
+/// Core executables and runtime libraries (`eloise.exe`, `eloise-launcher.exe`, `native/`, `D3D12/`, etc.) are never touched.
+const ELOISE_ROOT_MOD_FILES: &[&str] = &[
     "xinput1_4.dll",
     "vise_core.dll",
     "ViceHook.dll",
@@ -626,12 +626,12 @@ const TEQUILA_ROOT_MOD_FILES: &[&str] = &[
     "PadLights.ini",
 ];
 
-const TEQUILA_ROOT_MOD_DIRS: &[&str] = &["plugins", "scripts", "packages", "profiles", "ultrawide"];
+const ELOISE_ROOT_MOD_DIRS: &[&str] = &["plugins", "scripts", "packages", "profiles", "ultrawide"];
 
-/// Default previous `%APPDATA%\app.tequila.launcher` profile if present and distinct from `current_base`.
-fn default_tequila_dir(current_base: &Path) -> Option<PathBuf> {
+/// Default previous `%APPDATA%\app.eloise.launcher` profile if present and distinct from `current_base`.
+fn default_eloise_dir(current_base: &Path) -> Option<PathBuf> {
     let appdata = env::var_os("APPDATA").map(PathBuf::from)?;
-    let candidate = appdata.join("app.tequila.launcher");
+    let candidate = appdata.join("app.eloise.launcher");
     if candidate.is_dir() && canonical_or_owned(&candidate) != canonical_or_owned(current_base) {
         Some(candidate)
     } else {
@@ -639,21 +639,21 @@ fn default_tequila_dir(current_base: &Path) -> Option<PathBuf> {
     }
 }
 
-fn is_tequila_install_root(dir: &Path) -> bool {
-    dir.join("tequila.exe").is_file()
-        || dir.join("tequila-launcher.exe").is_file()
+fn is_eloise_install_root(dir: &Path) -> bool {
+    dir.join("eloise.exe").is_file()
+        || dir.join("eloise-launcher.exe").is_file()
         || dir.join("mods").is_dir()
         || dir.join("native").join("render.pack").is_file()
-        || dir.join("tequila-portable.txt").is_file()
+        || dir.join("eloise-portable.txt").is_file()
 }
 
-fn resolve_tequila_layout(input: &Path) -> (PathBuf, Option<PathBuf>, PathBuf, Option<Config>) {
+fn resolve_eloise_layout(input: &Path) -> (PathBuf, Option<PathBuf>, PathBuf, Option<Config>) {
     let cfg_path = input.join("launcher-config.json");
     let loaded_cfg = fs::read(&cfg_path)
         .ok()
         .and_then(|bytes| Config::parse_saved(&bytes).ok());
 
-    let is_install = is_tequila_install_root(input);
+    let is_install = is_eloise_install_root(input);
     let install_dir = if is_install {
         Some(input.to_owned())
     } else {
@@ -672,9 +672,9 @@ fn resolve_tequila_layout(input: &Path) -> (PathBuf, Option<PathBuf>, PathBuf, O
     } else if input.join("data").is_dir() {
         input.join("data")
     } else if is_install
-        && !input.join("tequila-portable.txt").is_file()
+        && !input.join("eloise-portable.txt").is_file()
         && let Some(appdata_data) = env::var_os("APPDATA")
-            .map(|a| PathBuf::from(a).join("app.tequila.launcher").join("data"))
+            .map(|a| PathBuf::from(a).join("app.eloise.launcher").join("data"))
             .filter(|p| p.is_dir())
     {
         appdata_data
@@ -747,7 +747,7 @@ fn is_compatible_native_pack(native_dir: &Path) -> Option<(u64, Vec<PathBuf>)> {
 }
 
 /// Reads the PE `TimeDateStamp` + `SizeOfImage` stamp from `<install_dir>/native/D3D12/D3D12Core.dll`
-/// matching `native/crates/tequila-pc/src/render/compiled.rs::runtime()`.
+/// matching `native/crates/eloise-pc/src/render/compiled.rs::runtime()`.
 fn d3d12_core_stamp(install_dir: &Path) -> Option<[u8; 8]> {
     use std::io::{Read, Seek, SeekFrom};
     let dll = install_dir.join("native").join("D3D12").join("D3D12Core.dll");
@@ -826,7 +826,7 @@ fn compatible_classic_shaders(src_cache: &Path, open: bool) -> (Vec<PathBuf>, u6
     (files, bytes)
 }
 
-fn resolve_tequila_cache_dir(input: &Path, teq_cfg: Option<&Config>) -> PathBuf {
+fn resolve_eloise_cache_dir(input: &Path, teq_cfg: Option<&Config>) -> PathBuf {
     if let Some(cfg) = teq_cfg
         && !cfg.paths.cache_dir.as_os_str().is_empty()
         && cfg.paths.cache_dir.is_dir()
@@ -837,10 +837,10 @@ fn resolve_tequila_cache_dir(input: &Path, teq_cfg: Option<&Config>) -> PathBuf 
     if direct.is_dir() {
         return direct;
     }
-    if is_tequila_install_root(input)
-        && !input.join("tequila-portable.txt").is_file()
+    if is_eloise_install_root(input)
+        && !input.join("eloise-portable.txt").is_file()
         && let Some(appdata_cache) = env::var_os("APPDATA")
-            .map(|a| PathBuf::from(a).join("app.tequila.launcher").join("cache"))
+            .map(|a| PathBuf::from(a).join("app.eloise.launcher").join("cache"))
             .filter(|p| p.is_dir())
     {
         return appdata_cache;
@@ -894,7 +894,7 @@ fn inspect_compatible_shaders(
     (files, bytes, parts.join(" · "))
 }
 
-fn count_tequila_mods(install_dir: &Path) -> (usize, u64) {
+fn count_eloise_mods(install_dir: &Path) -> (usize, u64) {
     let mut files = 0usize;
     let mut bytes = 0u64;
     for dir in [install_dir.join("mods"), install_dir.join("native").join("mods")] {
@@ -904,14 +904,14 @@ fn count_tequila_mods(install_dir: &Path) -> (usize, u64) {
             bytes += b;
         }
     }
-    for name in TEQUILA_ROOT_MOD_FILES {
+    for name in ELOISE_ROOT_MOD_FILES {
         let path = install_dir.join(name);
         if path.is_file() {
             files += 1;
             bytes += path.metadata().map_or(0, |m| m.len());
         }
     }
-    for name in TEQUILA_ROOT_MOD_DIRS {
+    for name in ELOISE_ROOT_MOD_DIRS {
         let dir = install_dir.join(name);
         if dir.is_dir() {
             let (_, f, b) = count_tree_stats(&dir);
@@ -922,22 +922,22 @@ fn count_tequila_mods(install_dir: &Path) -> (usize, u64) {
     (files, bytes)
 }
 
-/// Inspects a previous TEQUILA install or profile folder (read-only).
-pub fn inspect_tequila_install(
-    tequila_base: &Path,
-    tequila_data_dir: &Path,
-    tequila_install_dir: Option<&Path>,
-    tequila_cache_dir: Option<&Path>,
+/// Inspects a previous ELOISE install or profile folder (read-only).
+pub fn inspect_eloise_install(
+    eloise_base: &Path,
+    eloise_data_dir: &Path,
+    eloise_install_dir: Option<&Path>,
+    eloise_cache_dir: Option<&Path>,
     custom_dir: Option<&Path>,
-) -> TequilaInstallPreview {
+) -> EloiseInstallPreview {
     let auto_detected = custom_dir.is_none();
     let candidate = custom_dir
         .map(Path::to_owned)
-        .or_else(|| default_tequila_dir(tequila_base))
+        .or_else(|| default_eloise_dir(eloise_base))
         .unwrap_or_default();
 
     if candidate.as_os_str().is_empty() || !candidate.is_dir() {
-        return TequilaInstallPreview {
+        return EloiseInstallPreview {
             found: false,
             auto_detected,
             source_dir: candidate,
@@ -963,20 +963,20 @@ pub fn inspect_tequila_install(
         };
     }
 
-    let (source_dir, install_dir, data_dir, teq_cfg) = resolve_tequila_layout(&candidate);
-    let src_cache_dir = resolve_tequila_cache_dir(&source_dir, teq_cfg.as_ref());
-    let teq_base_c = canonical_or_owned(tequila_base);
-    let default_data = tequila_base.join("data");
-    let dst_data = if tequila_data_dir.as_os_str().is_empty() { &default_data } else { tequila_data_dir };
+    let (source_dir, install_dir, data_dir, teq_cfg) = resolve_eloise_layout(&candidate);
+    let src_cache_dir = resolve_eloise_cache_dir(&source_dir, teq_cfg.as_ref());
+    let teq_base_c = canonical_or_owned(eloise_base);
+    let default_data = eloise_base.join("data");
+    let dst_data = if eloise_data_dir.as_os_str().is_empty() { &default_data } else { eloise_data_dir };
     let src_c = canonical_or_owned(&source_dir);
     let same_data_dir = src_c == teq_base_c || canonical_or_owned(&data_dir) == canonical_or_owned(dst_data);
-    let same_install_dir = match (&install_dir, tequila_install_dir) {
+    let same_install_dir = match (&install_dir, eloise_install_dir) {
         (Some(src_inst), Some(dst_inst)) => canonical_or_owned(src_inst) == canonical_or_owned(dst_inst),
         (None, _) => true,
         (Some(_), None) => false,
     };
-    let dst_cache_fallback = tequila_base.join("cache");
-    let dst_cache = tequila_cache_dir.filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(&dst_cache_fallback);
+    let dst_cache_fallback = eloise_base.join("cache");
+    let dst_cache = eloise_cache_dir.filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(&dst_cache_fallback);
     let same_cache_dir = canonical_or_owned(&src_cache_dir) == canonical_or_owned(dst_cache);
 
     let mut save_slots = 0usize;
@@ -1007,7 +1007,7 @@ pub fn inspect_tequila_install(
     }
 
     let (mod_files, mod_bytes) = match install_dir.as_deref() {
-        Some(dir) if !same_install_dir => count_tequila_mods(dir),
+        Some(dir) if !same_install_dir => count_eloise_mods(dir),
         _ => (0, 0),
     };
 
@@ -1026,7 +1026,7 @@ pub fn inspect_tequila_install(
     let (shader_files, shader_bytes, shader_summary) = inspect_compatible_shaders(
         install_dir.as_deref(),
         &src_cache_dir,
-        tequila_install_dir,
+        eloise_install_dir,
         same_install_dir,
         same_cache_dir,
     );
@@ -1037,7 +1037,7 @@ pub fn inspect_tequila_install(
         || (!same_install_dir && mod_files > 0)
         || has_compatible_shaders;
 
-    TequilaInstallPreview {
+    EloiseInstallPreview {
         found,
         auto_detected,
         source_dir,
@@ -1104,9 +1104,9 @@ fn pipeline_pair(dir: &Path) -> [PathBuf; 2] {
 }
 
 // Use the same allowlist for backup and import, including native mods and proxy DLLs.
-fn copy_tequila_mods(from: &Path, to: &Path) -> Result<u64> {
+fn copy_eloise_mods(from: &Path, to: &Path) -> Result<u64> {
     let mut copied = 0;
-    for name in ["mods", "native/mods"].into_iter().chain(TEQUILA_ROOT_MOD_DIRS.iter().copied()) {
+    for name in ["mods", "native/mods"].into_iter().chain(ELOISE_ROOT_MOD_DIRS.iter().copied()) {
         let dir = from.join(name);
         if dir.is_dir() {
             if name == "native/mods" {
@@ -1115,7 +1115,7 @@ fn copy_tequila_mods(from: &Path, to: &Path) -> Result<u64> {
             copied += copy_tree_clean(&dir, &to.join(name))?;
         }
     }
-    for name in TEQUILA_ROOT_MOD_FILES {
+    for name in ELOISE_ROOT_MOD_FILES {
         let path = from.join(name);
         if path.is_file() {
             copy_import_file(&path, &to.join(name))?;
@@ -1125,24 +1125,24 @@ fn copy_tequila_mods(from: &Path, to: &Path) -> Result<u64> {
     Ok(copied)
 }
 
-fn backup_tequila_for_tequila_import(
-    tequila_base: &Path,
+fn backup_eloise_for_eloise_import(
+    eloise_base: &Path,
     dst_install: Option<&Path>,
     current_config: &Config,
-    options: &TequilaImportOptions,
+    options: &EloiseImportOptions,
     dst_cache: &Path,
 ) -> Result<PathBuf> {
     let stamp = timestamp_slug();
-    let mut backup_dir = tequila_base.join(format!("backup-before-tequila-import-{stamp}"));
+    let mut backup_dir = eloise_base.join(format!("backup-before-eloise-import-{stamp}"));
     let mut n = 1u32;
     while backup_dir.exists() {
-        backup_dir = tequila_base.join(format!("backup-before-tequila-import-{stamp}-{n}"));
+        backup_dir = eloise_base.join(format!("backup-before-eloise-import-{stamp}-{n}"));
         n += 1;
     }
     fs::create_dir_all(&backup_dir)
         .with_context(|| format!("Creating backup folder {}", backup_dir.display()))?;
 
-    let cfg_file = tequila_base.join("launcher-config.json");
+    let cfg_file = eloise_base.join("launcher-config.json");
     if cfg_file.is_file() {
         copy_import_file(&cfg_file, &backup_dir.join("launcher-config.json"))?;
     }
@@ -1150,12 +1150,12 @@ fn backup_tequila_for_tequila_import(
     let existing_bindings = bindings::resolve_path(
         &current_config.paths.bindings,
         &current_config.paths.game_dir,
-        tequila_base,
+        eloise_base,
     );
-    backup_bindings(&existing_bindings, tequila_base, &backup_dir)?;
+    backup_bindings(&existing_bindings, eloise_base, &backup_dir)?;
 
     let teq_data = if current_config.paths.data_dir.as_os_str().is_empty() {
-        tequila_base.join("data")
+        eloise_base.join("data")
     } else {
         current_config.paths.data_dir.clone()
     };
@@ -1183,7 +1183,7 @@ fn backup_tequila_for_tequila_import(
 
     if let Some(install) = dst_install {
         if options.mods {
-            copy_tequila_mods(install, &backup_dir)?;
+            copy_eloise_mods(install, &backup_dir)?;
         }
         if options.shaders {
             for name in ["render.pack", "render.pack.from", "render.pipelines", "render.pipelines.from"] {
@@ -1206,55 +1206,55 @@ fn backup_tequila_for_tequila_import(
     Ok(backup_dir)
 }
 
-/// Selectively imports data from a previous TEQUILA install or profile into the current one.
+/// Selectively imports data from a previous ELOISE install or profile into the current one.
 ///
 /// Guarantees:
 /// - **Copy-only**: never writes to, renames, or deletes any file in `source_dir`.
 /// - **Automatic backup**: backs up existing files to
-///   `<tequila_base>/backup-before-tequila-import-<timestamp>` before writing.
-/// - **Core runtimes & identity preserved**: never copies `tequila.exe`, `tequila-launcher.exe`,
+///   `<eloise_base>/backup-before-eloise-import-<timestamp>` before writing.
+/// - **Core runtimes & identity preserved**: never copies `eloise.exe`, `eloise-launcher.exe`,
 ///   native runtime libraries, `D3D12/`, `shader-replace/`, or `SDL3.dll`, and preserves current `larpExe`,
 ///   `dataDir`, `cacheDir`, `shaderReplace`, and `theme`.
-pub fn import_from_tequila(
-    tequila_base: &Path,
-    tequila_install_dir: Option<&Path>,
+pub fn import_from_eloise(
+    eloise_base: &Path,
+    eloise_install_dir: Option<&Path>,
     mut current_config: Config,
     source_dir: &Path,
-    options: &TequilaImportOptions,
-) -> Result<TequilaImportReport> {
+    options: &EloiseImportOptions,
+) -> Result<EloiseImportReport> {
     let wants_data = options.saves || options.settings || options.bindings || options.launcher_options;
     ensure!(
         wants_data || options.mods || options.shaders,
-        "Select at least one item to import from TEQUILA"
+        "Select at least one item to import from ELOISE"
     );
     ensure!(
         source_dir.is_dir(),
-        "TEQUILA folder does not exist: {}",
+        "ELOISE folder does not exist: {}",
         source_dir.display()
     );
 
     let teq_data_dir = if current_config.paths.data_dir.as_os_str().is_empty() {
-        tequila_base.join("data")
+        eloise_base.join("data")
     } else {
         current_config.paths.data_dir.clone()
     };
 
-    let (resolved_root, src_install_dir, src_data_dir, src_cfg) = resolve_tequila_layout(source_dir);
-    let src_cache_dir = resolve_tequila_cache_dir(&resolved_root, src_cfg.as_ref());
-    let teq_base_c = canonical_or_owned(tequila_base);
+    let (resolved_root, src_install_dir, src_data_dir, src_cfg) = resolve_eloise_layout(source_dir);
+    let src_cache_dir = resolve_eloise_cache_dir(&resolved_root, src_cfg.as_ref());
+    let teq_base_c = canonical_or_owned(eloise_base);
     let teq_data_c = canonical_or_owned(&teq_data_dir);
     let src_root_c = canonical_or_owned(&resolved_root);
     let src_data_c = canonical_or_owned(&src_data_dir);
-    ensure!(src_root_c != teq_base_c, "Select a previous TEQUILA folder, not the active profile");
+    ensure!(src_root_c != teq_base_c, "Select a previous ELOISE folder, not the active profile");
     let same_data_dir = src_data_c == teq_data_c;
     let dst_cache_dir = if current_config.paths.cache_dir.as_os_str().is_empty() {
-        tequila_base.join("cache")
+        eloise_base.join("cache")
     } else {
         current_config.paths.cache_dir.clone()
     };
     let same_cache_dir = canonical_or_owned(&src_cache_dir) == canonical_or_owned(&dst_cache_dir);
 
-    let dst_install_dir = tequila_install_dir
+    let dst_install_dir = eloise_install_dir
         .map(Path::to_owned)
         .or_else(|| {
             current_config
@@ -1264,21 +1264,21 @@ pub fn import_from_tequila(
                 .filter(|p| !p.as_os_str().is_empty() && p.is_dir())
                 .map(Path::to_owned)
         })
-        .unwrap_or_else(|| tequila_base.to_owned());
+        .unwrap_or_else(|| eloise_base.to_owned());
 
     let same_install_dir = src_install_dir
         .as_deref()
         .is_some_and(|src| canonical_or_owned(src) == canonical_or_owned(&dst_install_dir));
 
     if same_data_dir && wants_data && !options.mods && !options.shaders {
-        bail!("The selected folder is already this TEQUILA installation's own profile folder");
+        bail!("The selected folder is already this ELOISE installation's own profile folder");
     }
     if same_install_dir && options.mods && (!wants_data || same_data_dir) && (!options.shaders || same_cache_dir) {
-        bail!("The selected folder is already this TEQUILA installation's own folder");
+        bail!("The selected folder is already this ELOISE installation's own folder");
     }
 
-    let backup_path = backup_tequila_for_tequila_import(
-        tequila_base,
+    let backup_path = backup_eloise_for_eloise_import(
+        eloise_base,
         Some(&dst_install_dir),
         &current_config,
         options,
@@ -1316,7 +1316,7 @@ pub fn import_from_tequila(
     if options.mods && !same_install_dir
         && let Some(src_install) = src_install_dir.as_deref()
     {
-        let mod_copied = copy_tequila_mods(src_install, &dst_install_dir)?;
+        let mod_copied = copy_eloise_mods(src_install, &dst_install_dir)?;
         if mod_copied > 0 {
             files_copied += mod_copied;
             imported_sections.push(format!("Mods & plugins ({mod_copied} files)"));
@@ -1351,8 +1351,8 @@ pub fn import_from_tequila(
     if options.bindings && !same_data_dir
         && let Some(src_bindings) = locate_bindings_ini(&resolved_root, &src_data_dir, src_cfg.as_ref())
     {
-        fs::create_dir_all(tequila_base)?;
-        let dst_bindings = tequila_base.join("bindings.ini");
+        fs::create_dir_all(eloise_base)?;
+        let dst_bindings = eloise_base.join("bindings.ini");
         if canonical_or_owned(&src_bindings) != canonical_or_owned(&dst_bindings) {
             copy_import_file(&src_bindings, &dst_bindings)
                 .with_context(|| format!("Copying {}", src_bindings.display()))?;
@@ -1372,7 +1372,7 @@ pub fn import_from_tequila(
             current_config.paths.game_dir = theirs;
         }
         if current_config.paths.cache_dir.as_os_str().is_empty() {
-            current_config.paths.cache_dir = tequila_base.join("cache");
+            current_config.paths.cache_dir = eloise_base.join("cache");
         }
         if current_config.paths.data_dir.as_os_str().is_empty() {
             current_config.paths.data_dir = teq_data_dir.clone();
@@ -1425,10 +1425,10 @@ pub fn import_from_tequila(
     }
 
     if !same_data_dir && (options.bindings || options.launcher_options) {
-        current_config.save(tequila_base)?;
+        current_config.save(eloise_base)?;
     }
 
-    Ok(TequilaImportReport {
+    Ok(EloiseImportReport {
         files_copied,
         backup_path,
         imported_sections,
@@ -1442,7 +1442,7 @@ mod tests {
     use crate::config::{LaunchOptions, Paths, Theme};
 
     #[test]
-    fn inspect_and_import_preserves_source_and_tequila_identity() {
+    fn inspect_and_import_preserves_source_and_eloise_identity() {
         let tmp = tempfile::tempdir().unwrap();
         let vk_root = tmp.path().join("app.skuza.vodka");
         let vk_data = vk_root.join("data");
@@ -1494,11 +1494,11 @@ mod tests {
         };
         vk_cfg.save(&vk_root).unwrap();
 
-        // Prepare existing TEQUILA profile
-        let teq_base = tmp.path().join("app.tequila.launcher");
+        // Prepare existing ELOISE profile
+        let teq_base = tmp.path().join("app.eloise.launcher");
         let teq_data = teq_base.join("data");
-        let teq_exe = tmp.path().join("tequila.exe");
-        let teq_shaders = tmp.path().join("tequila-shaders");
+        let teq_exe = tmp.path().join("eloise.exe");
+        let teq_shaders = tmp.path().join("eloise-shaders");
         fs::create_dir_all(teq_data.join(DEFAULT_TITLE).join("saves")).unwrap();
         fs::write(teq_data.join(DEFAULT_TITLE).join("settings.ini"), b"[picture]\nhdr = off\n").unwrap();
         fs::write(teq_data.join(DEFAULT_TITLE).join("saves").join("old.dat"), b"OLD").unwrap();
@@ -1517,7 +1517,7 @@ mod tests {
                 fg_camera: crate::config::FG_CAMERA_PROJECTION.into(),
                 ..LaunchOptions::default()
             },
-            theme: Theme::default(), // sunset (default theme)
+            theme: Theme::default(),
             ..Config::default()
         };
         teq_cfg.save(&teq_base).unwrap();
@@ -1569,11 +1569,11 @@ mod tests {
                 .is_file()
         );
 
-        // Verify TEQUILA identity was strictly preserved
+        // Verify ELOISE identity was strictly preserved
         assert_eq!(report.config.paths.larp_exe, teq_exe);
         assert_eq!(report.config.paths.data_dir, teq_data);
         assert_eq!(report.config.paths.shader_replace, teq_shaders);
-        assert_eq!(report.config.theme.preset, "sunset");
+        assert_eq!(report.config.theme.preset, "eloise");
         assert_eq!(report.config.launch.engine, crate::config::ENGINE_NATIVE);
         assert_eq!(report.config.launch.fg_camera, crate::config::FG_CAMERA_PROJECTION);
 
@@ -1632,7 +1632,7 @@ mod tests {
         game(&ours, &all);
         game(&theirs, &all[..1]);
         let vk = tmp.path().join("app.skuza.vodka");
-        let base = tmp.path().join("app.tequila.launcher");
+        let base = tmp.path().join("app.eloise.launcher");
         let mut cfg = Config::initial(&vk);
         cfg.paths.game_dir = theirs.clone();
         cfg.save(&vk).unwrap();
@@ -1649,9 +1649,9 @@ mod tests {
     }
 
     #[test]
-    fn import_refuses_tequila_own_folder() {
+    fn import_refuses_eloise_own_folder() {
         let tmp = tempfile::tempdir().unwrap();
-        let teq_base = tmp.path().join("app.tequila.launcher");
+        let teq_base = tmp.path().join("app.eloise.launcher");
         let teq_data = teq_base.join("data");
         fs::create_dir_all(&teq_data).unwrap();
         let teq_cfg = Config::initial(&teq_base);
@@ -1667,7 +1667,7 @@ mod tests {
             },
         )
         .unwrap_err();
-        assert!(err.to_string().contains("already TEQUILA's own"));
+        assert!(err.to_string().contains("already ELOISE's own"));
     }
 
     #[test]
@@ -1679,7 +1679,7 @@ mod tests {
         fs::write(vk_data.join(DEFAULT_TITLE).join("saves").join("s1.bin"), b"S1").unwrap();
         fs::write(vk_data.join(DEFAULT_TITLE).join("settings.ini"), b"[picture]\ngamma = 10\n").unwrap();
 
-        let teq_base = tmp.path().join("app.tequila.launcher");
+        let teq_base = tmp.path().join("app.eloise.launcher");
         let teq_data = teq_base.join("data");
         fs::create_dir_all(&teq_data).unwrap();
         let mut teq_cfg = Config::initial(&teq_base);
@@ -1705,18 +1705,18 @@ mod tests {
     }
 
     #[test]
-    fn tequila_portable_import_copies_data_and_mods_without_touching_core_files() {
+    fn eloise_portable_import_copies_data_and_mods_without_touching_core_files() {
         let tmp = tempfile::tempdir().unwrap();
-        let old_teq = tmp.path().join("tequila-0.7.1");
+        let old_teq = tmp.path().join("eloise-0.7.1");
         let old_data = old_teq.join("data");
         let old_game = tmp.path().join("GameDir");
         fs::create_dir_all(&old_game).unwrap();
         fs::create_dir_all(&old_teq).unwrap();
-        fs::write(old_teq.join("tequila-portable.txt"), b"").unwrap();
-        fs::write(old_teq.join("tequila.exe"), b"OLD-CORE-EXE").unwrap();
+        fs::write(old_teq.join("eloise-portable.txt"), b"").unwrap();
+        fs::write(old_teq.join("eloise.exe"), b"OLD-CORE-EXE").unwrap();
         fs::write(old_teq.join("SDL3.dll"), b"OLD-SDL3").unwrap();
         fs::create_dir_all(old_teq.join("native")).unwrap();
-        fs::write(old_teq.join("native").join("tequila_native.dll"), b"OLD-NATIVE-DLL").unwrap();
+        fs::write(old_teq.join("native").join("eloise_native.dll"), b"OLD-NATIVE-DLL").unwrap();
         fs::create_dir_all(old_teq.join("mods")).unwrap();
         fs::write(old_teq.join("mods").join("trainer.asi"), b"TRAINER").unwrap();
         fs::create_dir_all(old_teq.join("native").join("mods")).unwrap();
@@ -1737,7 +1737,7 @@ mod tests {
         let old_cfg = Config {
             paths: Paths {
                 game_dir: old_game.clone(),
-                larp_exe: old_teq.join("tequila.exe"),
+                larp_exe: old_teq.join("eloise.exe"),
                 data_dir: old_data.clone(),
                 cache_dir: old_teq.join("cache"),
                 bindings: old_teq.join("bindings.ini"),
@@ -1753,14 +1753,14 @@ mod tests {
         };
         old_cfg.save(&old_teq).unwrap();
 
-        let new_teq = tmp.path().join("tequila-dev");
+        let new_teq = tmp.path().join("eloise-dev");
         let new_data = new_teq.join("data");
         fs::create_dir_all(new_teq.join("mods")).unwrap();
         fs::write(new_teq.join("mods").join("existing.dll"), b"EXISTING").unwrap();
-        fs::write(new_teq.join("tequila.exe"), b"NEW-CORE-EXE").unwrap();
+        fs::write(new_teq.join("eloise.exe"), b"NEW-CORE-EXE").unwrap();
         fs::write(new_teq.join("SDL3.dll"), b"NEW-SDL3").unwrap();
         fs::create_dir_all(new_teq.join("native")).unwrap();
-        fs::write(new_teq.join("native").join("tequila_native.dll"), b"NEW-NATIVE-DLL").unwrap();
+        fs::write(new_teq.join("native").join("eloise_native.dll"), b"NEW-NATIVE-DLL").unwrap();
         fs::create_dir_all(new_teq.join("native/mods")).unwrap();
         fs::write(new_teq.join("native/mods/extra.dll"), b"PREVIOUS MOD").unwrap();
         fs::write(new_teq.join("xinput1_4.dll"), b"PREVIOUS PROXY").unwrap();
@@ -1771,7 +1771,7 @@ mod tests {
         let new_cfg = Config {
             paths: Paths {
                 game_dir: PathBuf::new(),
-                larp_exe: new_teq.join("tequila.exe"),
+                larp_exe: new_teq.join("eloise.exe"),
                 data_dir: new_data.clone(),
                 cache_dir: new_teq.join("cache"),
                 bindings: active_bindings.clone(),
@@ -1782,7 +1782,7 @@ mod tests {
         };
         new_cfg.save(&new_teq).unwrap();
 
-        let preview = inspect_tequila_install(&new_teq, &new_data, Some(&new_teq), None, Some(&old_teq));
+        let preview = inspect_eloise_install(&new_teq, &new_data, Some(&new_teq), None, Some(&old_teq));
         assert!(preview.found);
         assert!(!preview.same_data_dir);
         assert!(!preview.same_install_dir);
@@ -1792,12 +1792,12 @@ mod tests {
         assert!(preview.has_bindings_ini);
         assert!(preview.has_launcher_config);
 
-        let report = import_from_tequila(
+        let report = import_from_eloise(
             &new_teq,
             Some(&new_teq),
             new_cfg,
             &old_teq,
-            &TequilaImportOptions {
+            &EloiseImportOptions {
                 saves: true,
                 mods: true,
                 settings: true,
@@ -1818,13 +1818,13 @@ mod tests {
         assert_eq!(fs::read(active_bindings).unwrap(), b"CUSTOM BINDINGS");
         assert_eq!(fs::read(new_teq.join("bindings.ini")).unwrap(), fs::read(old_teq.join("bindings.ini")).unwrap());
         // Core runtimes untouched!
-        assert_eq!(fs::read(new_teq.join("tequila.exe")).unwrap(), b"NEW-CORE-EXE");
+        assert_eq!(fs::read(new_teq.join("eloise.exe")).unwrap(), b"NEW-CORE-EXE");
         assert_eq!(fs::read(new_teq.join("SDL3.dll")).unwrap(), b"NEW-SDL3");
-        assert_eq!(fs::read(new_teq.join("native").join("tequila_native.dll")).unwrap(), b"NEW-NATIVE-DLL");
+        assert_eq!(fs::read(new_teq.join("native").join("eloise_native.dll")).unwrap(), b"NEW-NATIVE-DLL");
         // Identity preserved!
-        assert_eq!(report.config.paths.larp_exe, new_teq.join("tequila.exe"));
+        assert_eq!(report.config.paths.larp_exe, new_teq.join("eloise.exe"));
         assert_eq!(report.config.paths.data_dir, new_data);
-        assert_eq!(report.config.theme.preset, "sunset");
+        assert_eq!(report.config.theme.preset, "eloise");
         assert_eq!(report.config.paths.game_dir, old_game);
         assert_eq!(report.config.launch.console, "series-x");
         // Mods & VISE copied!
@@ -1838,9 +1838,9 @@ mod tests {
     }
 
     #[test]
-    fn tequila_import_allows_mods_only_when_sharing_appdata_profile() {
+    fn eloise_import_allows_mods_only_when_sharing_appdata_profile() {
         let tmp = tempfile::tempdir().unwrap();
-        let shared_profile = tmp.path().join("app.tequila.launcher");
+        let shared_profile = tmp.path().join("app.eloise.launcher");
         let shared_data = shared_profile.join("data");
         fs::create_dir_all(shared_data.join(DEFAULT_TITLE)).unwrap();
         fs::write(shared_data.join(DEFAULT_TITLE).join("settings.ini"), b"ok=1\n").unwrap();
@@ -1848,10 +1848,10 @@ mod tests {
         let old_inst = tmp.path().join("old-install");
         let new_inst = tmp.path().join("new-install");
         fs::create_dir_all(old_inst.join("mods")).unwrap();
-        fs::write(old_inst.join("tequila.exe"), b"OLD").unwrap();
+        fs::write(old_inst.join("eloise.exe"), b"OLD").unwrap();
         fs::write(old_inst.join("mods").join("hud.asi"), b"HUD").unwrap();
         fs::create_dir_all(&new_inst).unwrap();
-        fs::write(new_inst.join("tequila.exe"), b"NEW").unwrap();
+        fs::write(new_inst.join("eloise.exe"), b"NEW").unwrap();
         // Name the shared profile: without it the lookup falls back to this machine's own
         // %APPDATA% profile and opens every file of its shader cache.
         let shared_cache = shared_profile.join("cache");
@@ -1861,7 +1861,7 @@ mod tests {
         old_cfg.paths.cache_dir = shared_cache;
         old_cfg.save(&old_inst).unwrap();
 
-        let preview = inspect_tequila_install(&shared_profile, &shared_data, Some(&new_inst), None, Some(&old_inst));
+        let preview = inspect_eloise_install(&shared_profile, &shared_data, Some(&new_inst), None, Some(&old_inst));
         assert!(preview.found);
         assert!(preview.same_data_dir);
         assert!(!preview.same_install_dir);
@@ -1869,13 +1869,13 @@ mod tests {
 
         let mut cfg = Config::initial(&shared_profile);
         cfg.paths.data_dir = shared_data.clone();
-        cfg.paths.larp_exe = new_inst.join("tequila.exe");
-        let report = import_from_tequila(
+        cfg.paths.larp_exe = new_inst.join("eloise.exe");
+        let report = import_from_eloise(
             &shared_profile,
             Some(&new_inst),
             cfg,
             &old_inst,
-            &TequilaImportOptions {
+            &EloiseImportOptions {
                 saves: false,
                 mods: true,
                 settings: false,
@@ -1890,7 +1890,7 @@ mod tests {
     }
 
     #[test]
-    fn tequila_import_preserves_auto_workers_and_merges_only_classic_cache_entries() {
+    fn eloise_import_preserves_auto_workers_and_merges_only_classic_cache_entries() {
         let tmp = tempfile::tempdir().unwrap();
         let old = tmp.path().join("old");
         let new = tmp.path().join("new");
@@ -1909,14 +1909,14 @@ mod tests {
         fs::write(bucket.join("c".repeat(62)), &bytes).unwrap();
         let target = new.join("cache/shaders/aa");
         fs::write(target.join("c".repeat(62)), b"keep").unwrap();
-        let options = TequilaImportOptions { launcher_options: true, shaders: true, ..Default::default() };
-        let report = import_from_tequila(&new, Some(&new), Config::default(), &old, &options).unwrap();
+        let options = EloiseImportOptions { launcher_options: true, shaders: true, ..Default::default() };
+        let report = import_from_eloise(&new, Some(&new), Config::default(), &old, &options).unwrap();
         assert_eq!(report.files_copied, 1);
         assert_eq!(report.config.launch.subrender_workers, 0);
         assert_eq!(fs::read(target.join(&key)).unwrap(), bytes);
         assert_eq!(fs::read(target.join("c".repeat(62))).unwrap(), b"keep");
         assert_eq!(fs::read_dir(target).unwrap().count(), 2);
-        assert!(import_from_tequila(&new, Some(&new), report.config, &new, &options).is_err());
+        assert!(import_from_eloise(&new, Some(&new), report.config, &new, &options).is_err());
     }
 
     #[test]
@@ -1997,7 +1997,7 @@ mod tests {
         for (n, name) in ["mods", "native"].into_iter().enumerate() {
             let install = tmp.path().join(format!("install{n}"));
             junction(&install.join(name), &outside);
-            refused(copy_tequila_mods(&install, &to));
+            refused(copy_eloise_mods(&install, &to));
         }
 
         // `title_dirs` skips links itself, except for its default title.
@@ -2005,7 +2005,7 @@ mod tests {
         let mut cfg = Config::initial(&base);
         cfg.paths.data_dir = base.join("data");
         junction(&cfg.paths.data_dir.join(DEFAULT_TITLE), &outside);
-        refused(backup_tequila_profile(&base, &cfg).map(|_| 0));
+        refused(backup_eloise_profile(&base, &cfg).map(|_| 0));
         assert_eq!(fs::read(outside.join("mods/a.txt")).unwrap(), b"private");
     }
 
@@ -2020,7 +2020,7 @@ mod tests {
         fs::write(base.join("bindings.ini"), b"A = Enter\n").unwrap();
         let mut cfg = Config::initial(&base);
         cfg.paths.bindings = active;
-        let backup = backup_tequila_profile(&base, &cfg).unwrap();
+        let backup = backup_eloise_profile(&base, &cfg).unwrap();
         assert_eq!(fs::read(backup.join("bindings.ini")).unwrap(), b"A = Enter\n");
         assert_eq!(fs::read(backup.join("active-bindings.ini")).unwrap(), b"A = Space\n");
     }
@@ -2028,15 +2028,15 @@ mod tests {
     #[test]
     fn compatible_shaders_detected_without_ready_markers() {
         let tmp = tempfile::tempdir().unwrap();
-        let old_inst = tmp.path().join("tequila-old");
-        let new_inst = tmp.path().join("tequila-dev");
+        let old_inst = tmp.path().join("eloise-old");
+        let new_inst = tmp.path().join("eloise-dev");
         let old_native = old_inst.join("native");
         let old_pc = old_inst.join("cache").join("pipelines").join("pc");
         fs::create_dir_all(&old_native).unwrap();
         fs::create_dir_all(&old_pc).unwrap();
-        fs::write(old_inst.join("tequila.exe"), b"OLD").unwrap();
+        fs::write(old_inst.join("eloise.exe"), b"OLD").unwrap();
         fs::create_dir_all(&new_inst).unwrap();
-        fs::write(new_inst.join("tequila.exe"), b"NEW").unwrap();
+        fs::write(new_inst.join("eloise.exe"), b"NEW").unwrap();
 
         let pack_bytes = b"HUSTLER2_VALID_PACK_DATA".to_vec();
         fs::write(old_native.join("render.pack"), &pack_bytes).unwrap();
@@ -2069,7 +2069,7 @@ mod tests {
         // Interactive preview detects compatible shaders.
         let new_data = new_inst.join("data");
         let new_cache = new_inst.join("cache");
-        let preview = inspect_tequila_install(&new_inst, &new_data, Some(&new_inst), Some(&new_cache), Some(&old_inst));
+        let preview = inspect_eloise_install(&new_inst, &new_data, Some(&new_inst), Some(&new_cache), Some(&old_inst));
         assert!(preview.has_compatible_shaders);
         assert_eq!(preview.shader_files, 6); // render.pack, .from, render.pipelines, .from, pipelines.bin, pipelines.list
         assert!(preview.shader_summary.contains("Native pack"));

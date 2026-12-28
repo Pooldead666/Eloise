@@ -14,8 +14,8 @@ export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'
 export type PromptStyle = 'auto' | 'keys' | 'xbox' | 'playstation'
 export type AutoCenterMode = 'auto' | 'off' | 'on'
 export type LogFilter = 'all' | 'game' | 'shaders'
-export type PresetId = 'sunset' | 'ember' | 'obsidian' | 'paper' | 'zinc' | 'chalk' | 'ink'
-export type BackendPresetId = 'sunset' | 'ember' | 'obsidian' | 'paper' | 'zinc' | 'chalk'
+export type PresetId = 'eloise' | 'ember' | 'obsidian' | 'paper' | 'zinc' | 'chalk' | 'ink'
+export type BackendPresetId = 'eloise' | 'ember' | 'obsidian' | 'paper' | 'zinc' | 'chalk'
 
 export interface Paths {
   gameDir: string
@@ -352,7 +352,7 @@ export interface VkImportReport {
 }
 
 // Adapted from Ememas07/tequila b42fc01 and dc78ab6 (GPL-3.0-or-later).
-export interface TequilaImportOptions {
+export interface EloiseImportOptions {
   saves: boolean
   mods: boolean
   settings: boolean
@@ -361,7 +361,7 @@ export interface TequilaImportOptions {
   shaders: boolean
 }
 
-export interface TequilaInstallPreview {
+export interface EloiseInstallPreview {
   found: boolean
   autoDetected: boolean
   sourceDir: string
@@ -386,7 +386,7 @@ export interface TequilaInstallPreview {
   detectedOptionsSummary: string
 }
 
-export interface TequilaImportReport {
+export interface EloiseImportReport {
   filesCopied: number
   backupPath: string
   importedSections: string[]

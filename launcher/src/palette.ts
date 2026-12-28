@@ -36,26 +36,26 @@ export const CORE_TOKEN_KEYS = ['bg', 'surface', 'fg', 'accent'] as const
 
 export const PALETTE_PRESETS: PalettePreset[] = [
   {
-    id: 'sunset',
-    backendPreset: 'sunset',
-    name: 'Vice',
-    tagline: 'Tequila Vice — blurred sunset glass & chrome pink',
+    id: 'eloise',
+    backendPreset: 'eloise',
+    name: 'Eloise',
+    tagline: 'Black, neon pink & electric blue',
     scheme: 'dark',
     tokens: {
-      bg: '#07080d',
-      'bg-elevated': '#0c0e16',
-      surface: '#131622',
-      'surface-hover': '#1b2032',
-      border: '#23283b',
-      'border-strong': '#3c4666',
-      fg: '#f4f6fb',
-      'fg-muted': '#a6b0c4',
-      'fg-subtle': '#6d7790',
-      accent: '#ff74be',
-      'accent-fg': '#07080d',
-      ok: '#5eead4',
-      warn: '#fbbf24',
-      danger: '#fb7185',
+      bg: '#07060c',
+      'bg-elevated': '#0e0c16',
+      surface: '#171323',
+      'surface-hover': '#221b34',
+      border: '#222c4e',
+      'border-strong': '#2f6bd8',
+      fg: '#f8f5ff',
+      'fg-muted': '#c4bddc',
+      'fg-subtle': '#8e88ad',
+      accent: '#ff2d95',
+      'accent-fg': '#07060c',
+      ok: '#3ec6ff',
+      warn: '#ff9ad1',
+      danger: '#ff4a5f',
     },
   },
   {
@@ -159,7 +159,7 @@ export function detectActivePreset(theme: Theme): PresetId {
   const found = PALETTE_PRESETS.find(
     preset => preset.id !== 'ink' && preset.backendPreset === theme.preset,
   )
-  return found ? found.id : 'sunset'
+  return found ? found.id : 'eloise'
 }
 
 export function hasCustomTokenOverrides(theme: Theme): boolean {
@@ -225,5 +225,5 @@ export function formatCssTokensSnippet(theme: Theme): string {
   const active = getPreset(detectActivePreset(theme))
   const resolved = resolveEffectiveTokens(theme)
   const lines = THEME_TOKENS.map(({ key }) => `  --${key}: ${resolved[key]};`)
-  return `/* TEQUILA Launcher — ${active.name} Palette */\n:root {\n  color-scheme: ${active.scheme};\n${lines.join('\n')}\n}\n`
+  return `/* ELOISE Launcher — ${active.name} Palette */\n:root {\n  color-scheme: ${active.scheme};\n${lines.join('\n')}\n}\n`
 }

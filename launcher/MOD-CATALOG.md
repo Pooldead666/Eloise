@@ -1,6 +1,6 @@
 # Mod catalogs
 
-Tequila comes without mod sources and without mods. Players add the sources they want under
+Eloise comes without mod sources and without mods. Players add the sources they want under
 **Marketplace → Manage sources**, by their address.
 
 A mod catalog is the best kind of source: one JSON file that lists mods. Anyone can write one
@@ -84,9 +84,9 @@ Only `id` and `title` are required. Addresses may be relative to the catalog.
 `next` beside `mods` is the address of the next part of a long catalog.
 
 A mod without a `download_url` but with a `homepage` and a `sha256` is downloaded by the player
-in the browser; Tequila then finds the file in the Downloads folder and installs it.
+in the browser; Eloise then finds the file in the Downloads folder and installs it.
 
-A web page tells Tequila about its catalog like this:
+A web page tells Eloise about its catalog like this:
 
 ```html
 <link rel="alternate" type="application/json" href="/mods/catalog.json">
@@ -94,17 +94,17 @@ A web page tells Tequila about its catalog like this:
 
 ## What an archive looks like
 
-Everything is installed beside `tequila.exe`, never in the game folder.
+Everything is installed beside `eloise.exe`, never in the game folder.
 
 - `.dll` and `.asi` mods, with what they need beside them, go to `mods\`.
-- The folders `scripts\`, `plugins\` and `packages\` go beside `tequila.exe`, where mod loaders read them.
+- The folders `scripts\`, `plugins\` and `packages\` go beside `eloise.exe`, where mod loaders read them.
 - A single `.luau` or `.lua` file goes to `scripts\`.
 
 Programs and installers in an archive are skipped.
 
 ## Other sources
 
-Tequila also reads the releases of a GitHub repository, WordPress sites, RSS and Atom feeds, and
-web pages that list mods. It asks under the name `TequilaLauncher`, slowly, and follows the
+Eloise also reads the releases of a GitHub repository, WordPress sites, RSS and Atom feeds, and
+web pages that list mods. It asks under the name `EloiseLauncher`, slowly, and follows the
 site's `robots.txt`. A download that a site only gives to people in a browser is left to the
 player.

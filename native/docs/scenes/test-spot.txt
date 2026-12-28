@@ -7,6 +7,10 @@
 #   camera X Y Z PITCH HEADING [FIELD-OF-VIEW]
 #                               pictures from a camera of the scene's own there (degrees; heading 0 is north, 90 west; field of view 50)
 #                               until the next `go` or `camera off`: the same view in every run, for comparing two builds
+#   ride SPEED X Y Z X Y Z ..   pictures from a camera that goes from place to place, so many metres a second, looking ahead, while the
+#                               next steps run (a car: 20 to 60); the world is loaded around it. Until the next `go` or `camera`
+#   drive MODEL SPEED           the player at the wheel of that model (as F1's vehicles name it: gauntlet4), and the title drives it along
+#                               the roads, so many metres a second where it can, while the next steps run
 #   clock H:MM                  the world clock
 #   weather NAME                a weather by the title's name, like am_sunny
 #   wait SECONDS                nothing for that long

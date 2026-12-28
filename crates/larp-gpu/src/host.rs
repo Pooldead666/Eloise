@@ -2741,8 +2741,8 @@ impl DeviceFailure {
         match self.error.code().0 as u32 {
             0x887e_0003 => "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)".into(),
             0x887a_0004 if self.missing_barriers =>
-                "Tequila requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
-            code => format!("Tequila could not initialize Direct3D 12 (0x{code:08X})."),
+                "Eloise requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
+            code => format!("Eloise could not initialize Direct3D 12 (0x{code:08X})."),
         }
     }
 }
@@ -2784,15 +2784,15 @@ mod device_startup_tests {
         let slot = OnceLock::<Result<(), String>>::new();
         assert!(initialize_once(&slot, || Err(failure(0x8000_4005))).ok().is_none());
         let required = initialize_once(&slot, || panic!("retried failed device creation"));
-        assert_eq!(required, Err("Tequila could not initialize Direct3D 12 (0x80004005)."));
+        assert_eq!(required, Err("Eloise could not initialize Direct3D 12 (0x80004005)."));
     }
 
     #[test]
     fn only_the_feature_check_diagnoses_missing_barriers() {
         let mut unsupported = failure(0x887a_0004);
-        assert_eq!(unsupported.startup_message(), "Tequila could not initialize Direct3D 12 (0x887A0004).");
+        assert_eq!(unsupported.startup_message(), "Eloise could not initialize Direct3D 12 (0x887A0004).");
         unsupported.missing_barriers = true;
-        assert_eq!(unsupported.startup_message(), "Tequila requires Direct3D 12 enhanced barriers (0x887A0004).");
+        assert_eq!(unsupported.startup_message(), "Eloise requires Direct3D 12 enhanced barriers (0x887A0004).");
         assert_eq!(
             failure(0x887e_0003).startup_message(),
             "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)"
@@ -2828,7 +2828,7 @@ mod device_startup_tests {
     #[test]
     fn a_caller_waits_for_a_device_being_made_on_another_thread_and_gets_its_result() {
         for (made, expected) in
-            [(true, Ok(&42)), (false, Err("Tequila could not initialize Direct3D 12 (0x80004005)."))]
+            [(true, Ok(&42)), (false, Err("Eloise could not initialize Direct3D 12 (0x80004005)."))]
         {
             let slot = OnceLock::new();
             let (begun, begins) = std::sync::mpsc::channel();
@@ -8903,7 +8903,7 @@ struct CopyDependencies {
 }
 
 /// `LARP_FENCE_PATHS` (off by default; `1` turns it on): [`CopyDependencies`].
-/// Tequila keeps it opt-in: the Whiskey analysis ranks narrowed queue waits
+/// Eloise keeps it opt-in: the Whiskey analysis ranks narrowed queue waits
 /// among the small-gain, high-risk changes, and it was never measured here.
 fn fence_paths() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -17676,7 +17676,7 @@ impl HostList {
 
     /// Overlays the layouts left by this closed predecessor in the same
     /// submission (`crate::rrraw`).
-    #[allow(dead_code)] // Beer RR: used by the surface guide layers, not wired in Tequila
+    #[allow(dead_code)] // Beer RR: used by the surface guide layers, not wired in Eloise
     pub(crate) fn raw_surface_prefix_layouts(&self, views: &mut crate::rrraw::guides::surfaces::PrefixLayouts) {
         if !self.has_dirty(DIRTY_ENTRIES) {
             return;

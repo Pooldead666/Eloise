@@ -2,11 +2,11 @@
 
 Source audit of v0.6.0 at `3b303a6a` against native after merging `native/v060` at `3464b3c1` and applying the settings fixes through `87ccb891`. The launcher and documentation inventory retains the v0.6.0 baseline. “Same” means equivalent settings handling for the stated inputs. CPU tests and source inspection cannot establish equal pixels, performance, driver support or a visible response from a title field that may have no reader.
 
-Paths below are relative to the repository. `C/` means `crates/`, `G/` means `crates/larp-gpu/src/`, `H/` means `crates/larp-hle/src/`, `A/` means `apps/larp/src/`, `L/` means `launcher/src-tauri/src/`, `N/` means `native/crates/`, `P/` means `native/crates/tequila-pc/src/` and `I/` means `native/crates/tequila-input/src/`. A dash means there is no corresponding implementation. For absent controls the native reference, where available, points to the alternative path or the place that ignores the value.
+Paths below are relative to the repository. `C/` means `crates/`, `G/` means `crates/larp-gpu/src/`, `H/` means `crates/larp-hle/src/`, `A/` means `apps/larp/src/`, `L/` means `launcher/src-tauri/src/`, `N/` means `native/crates/`, `P/` means `native/crates/eloise-pc/src/` and `I/` means `native/crates/eloise-input/src/`. A dash means there is no corresponding implementation. For absent controls the native reference, where available, points to the alternative path or the place that ignores the value.
 
 ## What changed after the merge
 
-* **Next start.** The choices in P/settings/mod.rs:45,75,250,615 keep the saved choice apart from the one in use. Neither confirming nor rolling back a restart-only choice queues work. Startup, preset loads and subsequent engine applies read the running values. Both menus use the same timing rule, including GI (P/panels/tequila/menu.rs:570,582 and P/panels/f1/base/settings.rs:769). HDR refusal keeps the saved request but withdraws HDR from the title and presents SDR (P/render/hdr.rs:54,93).
+* **Next start.** The choices in P/settings/mod.rs:45,75,250,615 keep the saved choice apart from the one in use. Neither confirming nor rolling back a restart-only choice queues work. Startup, preset loads and subsequent engine applies read the running values. Both menus use the same timing rule, including GI (P/panels/eloise/menu.rs:570,582 and P/panels/f1/base/settings.rs:769). HDR refusal keeps the saved request but withdraws HDR from the title and presents SDR (P/render/hdr.rs:54,93).
 * **During play.** DLSS generation promotes Reflex Off to On for the driver. Tequila's own warp is the default. VSync and the title's sync interval have separate jobs, and scaling mode writes only the title field. Launcher CPU profiles select both worker count and dispatch queue type. Custom mip offsets, DLSS numbers and Warp reach now follow classic parsing.
 * **XeSS stays live.** Classic needs a restart to change swap-chain ownership. Native takes one request per present, finishes the outstanding picture, fences the graphics and presentation queues, then releases and recreates the chain when ownership changes (P/render/screen.rs:272,279,292,691 and P/render/screen_generated.rs:234,239). The proxy can change its interpolation count per frame (P/render/xefg.rs:392). This is a code-level safety argument. No driver transition was run.
 * **F9.** The renderer supplies the VRAM policy threshold and separates active pipeline workers from queued jobs. Both layouts omit copy volume and Warp GPU time where there is no measurement; what card memory is made of comes from the renderer's own counts.
@@ -21,8 +21,8 @@ Earlier fixes for Auto recording workers, title async compute, opt-in guards and
 
 ## Reading the settings tables
 
-* Classic's 124 descriptors start at C/larp-game/src/settings.rs:630. Native checks the matching prefix, choices, field targets, defaults and timing at N/larp-game/src/settings.rs:1847. Each reference below gives the actual list of values, including irregular steps. Default for a block field is the title's value for that console, subject to the guards below. Both accept choice text or its numeric value within 0.0001. A valid environment choice wins. See H/settings.rs:243,297,641 and P/settings/mod.rs:45,101,120,211. Resolution is launch-only. The other 123 appear in settings.ini and F10. Page routing is H/settings/menu.rs:263 and P/panels/tequila/menu.rs:86.
-* “Live” means on confirmation, “reset” means at a renderer reset requested during play, and “start” means the next run. At load and on edit follow H/settings.rs:400,602,1486,1814 and H/settings/menu.rs:1303 versus P/settings/mod.rs:328,409,593,615,759,862. Classic writes before applying. Native selects and then writes, with F10 trying to roll back on failure (P/panels/tequila/menu.rs:425). Neither watches settings.ini continuously. Launcher presets write the file for a subsequent launch.
+* Classic's 124 descriptors start at C/larp-game/src/settings.rs:630. Native checks the matching prefix, choices, field targets, defaults and timing at N/larp-game/src/settings.rs:1847. Each reference below gives the actual list of values, including irregular steps. Default for a block field is the title's value for that console, subject to the guards below. Both accept choice text or its numeric value within 0.0001. A valid environment choice wins. See H/settings.rs:243,297,641 and P/settings/mod.rs:45,101,120,211. Resolution is launch-only. The other 123 appear in settings.ini and F10. Page routing is H/settings/menu.rs:263 and P/panels/eloise/menu.rs:86.
+* “Live” means on confirmation, “reset” means at a renderer reset requested during play, and “start” means the next run. At load and on edit follow H/settings.rs:400,602,1486,1814 and H/settings/menu.rs:1303 versus P/settings/mod.rs:328,409,593,615,759,862. Classic writes before applying. Native selects and then writes, with F10 trying to roll back on failure (P/panels/eloise/menu.rs:425). Neither watches settings.ini continuously. Launcher presets write the file for a subsequent launch.
 * For the PS5 Pro column embedded in Where, **Pro** gives the base recipe, **if unset** protects a player's existing choice, and **reset** removes an unlisted quality override. Hardware adjustments and the two console presets are detailed below. An explicit launch variable still wins. The common launcher only offers choices from the classic definitions. Some untested fields have no known title consumer.
 
 
@@ -157,33 +157,33 @@ Earlier fixes for Auto recording workers, title async compute, opt-in guards and
 
 ## F10 conditional rows and controls
 
-The six presentation rows below are **not** classic settings.ini keys. H/settings/menu.rs:547,692 tests for a callback. The only registration found is in tests (H/settings/menu.rs:2100), so the production menu filters these out. Likewise the live vignette and DoF callbacks are optional. Native has real extra rows. The bindings use the same 39 classic action names and defaults, with an additional Walk binding in native. The two menu capture paths are H/settings/menu.rs:1126 and P/panels/tequila/controls.rs:290. These write bindings.ini, separately from the graphics file.
+The six presentation rows below are **not** classic settings.ini keys. H/settings/menu.rs:547,692 tests for a callback. The only registration found is in tests (H/settings/menu.rs:2100), so the production menu filters these out. Likewise the live vignette and DoF callbacks are optional. Native has real extra rows. The bindings use the same 39 classic action names and defaults, with an additional Walk binding in native. The two menu capture paths are H/settings/menu.rs:1126 and P/panels/eloise/controls.rs:290. These write bindings.ini, separately from the graphics file.
 
 | Name | Where | Classic | Native | State |
 |---|---|---|---|---|
-| `rr_mode` | F10 conditional | C/larp-game/src/settings.rs:473, H/settings/menu.rs:547 | P/panels/tequila/menu.rs:109 | does not apply natively — classic has no registered control, no scale callback, no independent native RR scale |
-| `rr_preset` | F10 conditional | C/larp-game/src/settings.rs:489, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1277, P/panels/tequila/menu.rs:89 | does not apply natively — classic has no registered control, native offers a live, session-only choice on Picture |
-| `exposure` | F10 conditional | C/larp-game/src/settings.rs:499, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1327, P/panels/tequila/menu.rs:90 | does not apply natively — classic has no registered control, native stores and previews exposure on HDR & FX |
-| `hdr_peak_nits` | F10 conditional | H/settings/menu.rs:483, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1588, P/panels/tequila/menu.rs:90 | does not apply natively — classic has no registered control, native stores a next-start peak override on HDR & FX |
-| `hdr_brightness_multiplier` | F10 conditional | H/settings/menu.rs:476, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1564, P/panels/tequila/menu.rs:90 | does not apply natively — classic has no registered control, native stores a live multiplier on HDR & FX |
-| `hdr_tone_mapper` | F10 conditional | H/settings/menu.rs:490, H/settings/menu.rs:547 | P/panels/tequila/menu.rs:109 | does not apply natively — classic has no registered control, no mapper callback or equivalent row |
-| `AimSensitivity` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1025 | P/panels/tequila/controls.rs:186 | same — live, 0.0015, 13 steps 0.0004–0.0060 |
-| `Sensitivity` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1029 | P/panels/tequila/controls.rs:187 | same — live, 0.135, eight steps 0.045–0.350 |
-| `InvertY` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1033 | P/panels/tequila/controls.rs:188 | same — live, off |
-| `SprintMode` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1037 | P/panels/tequila/controls.rs:189 | same — live, tap, hold A, click or hold LS |
-| `KeyboardDriving` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1044 | P/panels/tequila/controls.rs:190 | same — live, on, F5 |
-| `VehicleAutoCenter` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1050 | P/panels/tequila/controls.rs:191 | same — live, auto, off or on, F8. Requires the vehicle hook |
-| `NativeActions` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1056 | P/panels/tequila/controls.rs:192 | same — live, on |
-| `WheelWeaponSwitch` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1062 | P/panels/tequila/controls.rs:193 | same — live, on |
-| `AutoPadLayout` | F10 Controls · bindings.ini | H/settings/menu.rs:1069 | P/panels/tequila/controls.rs:194 | same — live, on |
-| `Prompts` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1075 | P/panels/tequila/controls.rs:195 | same — auto, keys, Xbox or PlayStation at next start |
+| `rr_mode` | F10 conditional | C/larp-game/src/settings.rs:473, H/settings/menu.rs:547 | P/panels/eloise/menu.rs:109 | does not apply natively — classic has no registered control, no scale callback, no independent native RR scale |
+| `rr_preset` | F10 conditional | C/larp-game/src/settings.rs:489, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1277, P/panels/eloise/menu.rs:89 | does not apply natively — classic has no registered control, native offers a live, session-only choice on Picture |
+| `exposure` | F10 conditional | C/larp-game/src/settings.rs:499, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1327, P/panels/eloise/menu.rs:90 | does not apply natively — classic has no registered control, native stores and previews exposure on HDR & FX |
+| `hdr_peak_nits` | F10 conditional | H/settings/menu.rs:483, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1588, P/panels/eloise/menu.rs:90 | does not apply natively — classic has no registered control, native stores a next-start peak override on HDR & FX |
+| `hdr_brightness_multiplier` | F10 conditional | H/settings/menu.rs:476, H/settings/menu.rs:547 | N/larp-game/src/settings.rs:1564, P/panels/eloise/menu.rs:90 | does not apply natively — classic has no registered control, native stores a live multiplier on HDR & FX |
+| `hdr_tone_mapper` | F10 conditional | H/settings/menu.rs:490, H/settings/menu.rs:547 | P/panels/eloise/menu.rs:109 | does not apply natively — classic has no registered control, no mapper callback or equivalent row |
+| `AimSensitivity` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1025 | P/panels/eloise/controls.rs:186 | same — live, 0.0015, 13 steps 0.0004–0.0060 |
+| `Sensitivity` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1029 | P/panels/eloise/controls.rs:187 | same — live, 0.135, eight steps 0.045–0.350 |
+| `InvertY` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1033 | P/panels/eloise/controls.rs:188 | same — live, off |
+| `SprintMode` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1037 | P/panels/eloise/controls.rs:189 | same — live, tap, hold A, click or hold LS |
+| `KeyboardDriving` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1044 | P/panels/eloise/controls.rs:190 | same — live, on, F5 |
+| `VehicleAutoCenter` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1050 | P/panels/eloise/controls.rs:191 | same — live, auto, off or on, F8. Requires the vehicle hook |
+| `NativeActions` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1056 | P/panels/eloise/controls.rs:192 | same — live, on |
+| `WheelWeaponSwitch` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1062 | P/panels/eloise/controls.rs:193 | same — live, on |
+| `AutoPadLayout` | F10 Controls · bindings.ini | H/settings/menu.rs:1069 | P/panels/eloise/controls.rs:194 | same — live, on |
+| `Prompts` | F10 Controls · bindings.ini · launcher | H/settings/menu.rs:1075 | P/panels/eloise/controls.rs:195 | same — auto, keys, Xbox or PlayStation at next start |
 | `Enabled` | bindings.ini | H/modules/gameinput/mnk.rs:488 | I/mnk.rs:392 | same — input at startup |
 | `NativeAim` | bindings.ini · launcher | H/modules/gameinput/mnk.rs:490 | I/mnk.rs:394 | same — native aiming, on |
 | `MenuMouse` | bindings.ini · launcher | H/modules/gameinput/mnk.rs:493 | I/mnk.rs:397 | same — mouse cursor, on |
-| `Other controller LED` | F10 Controls | H/settings/menu.rs:1437, H/modules/gameinput.rs:89 | P/panels/tequila/controls.rs:58, P/panels/tequila/controls.rs:98 | same — session override, auto, dynamic, off or five colors |
-| `PlayStation light bar` | F10 Controls | H/settings/menu.rs:1441, H/modules/gameinput.rs:89 | P/panels/tequila/controls.rs:59, P/panels/tequila/controls.rs:98 | same — session override, dynamic, off or five colors |
-| `Trigger strength` | F10 Controls | H/settings/menu.rs:1445, H/modules/gameinput.rs:89 | P/panels/tequila/controls.rs:60, P/panels/tequila/controls.rs:98 | same — session override, strong, medium, weak or off |
-| `Controller speaker gain` | F10 Controls | H/settings/menu.rs:113 | P/panels/tequila/controls.rs:61 | differs — native adds a live −24 to +24 dB session control. Classic has the launcher setting |
+| `Other controller LED` | F10 Controls | H/settings/menu.rs:1437, H/modules/gameinput.rs:89 | P/panels/eloise/controls.rs:58, P/panels/eloise/controls.rs:98 | same — session override, auto, dynamic, off or five colors |
+| `PlayStation light bar` | F10 Controls | H/settings/menu.rs:1441, H/modules/gameinput.rs:89 | P/panels/eloise/controls.rs:59, P/panels/eloise/controls.rs:98 | same — session override, dynamic, off or five colors |
+| `Trigger strength` | F10 Controls | H/settings/menu.rs:1445, H/modules/gameinput.rs:89 | P/panels/eloise/controls.rs:60, P/panels/eloise/controls.rs:98 | same — session override, strong, medium, weak or off |
+| `Controller speaker gain` | F10 Controls | H/settings/menu.rs:113 | P/panels/eloise/controls.rs:61 | differs — native adds a live −24 to +24 dB session control. Classic has the launcher setting |
 | `MoveUp` | F10 Controls · bindings.ini · launcher | H/modules/gameinput/mnk.rs:441 | I/mnk.rs:341 | same — live rebind, default W |
 | `MoveDown` | F10 Controls · bindings.ini · launcher | H/modules/gameinput/mnk.rs:442 | I/mnk.rs:342 | same — live rebind, default S |
 | `MoveLeft` | F10 Controls · bindings.ini · launcher | H/modules/gameinput/mnk.rs:443 | I/mnk.rs:343 | same — live rebind, default A |
@@ -228,37 +228,37 @@ The six presentation rows below are **not** classic settings.ini keys. H/setting
 
 ## F9, F11 and pause
 
-F9 is read-only apart from cycling Off → Mini strip → Simple → Full → Off. Native imports the classic sampler, layout, alert rules and theme by path (N/tequila-overlay/src/overlay.rs:6–21). A shared layout does not guarantee the same counters. P/render/facts.rs feeds N/tequila-overlay/src/lib.rs. Some additional figures only appear in the legacy grid.
+F9 is read-only apart from cycling Off → Mini strip → Simple → Full → Off. Native imports the classic sampler, layout, alert rules and theme by path (N/eloise-overlay/src/overlay.rs:6–21). A shared layout does not guarantee the same counters. P/render/facts.rs feeds N/eloise-overlay/src/lib.rs. Some additional figures only appear in the legacy grid.
 
 | Name | Where | Classic | Native | State |
 |---|---|---|---|---|
-| `Cycle panel` | F9 | G/overlay/perf.rs:83 | P/panels/tequila/mod.rs:44 | same — preserves history when expanding |
-| `FPS and frame time` | F9 | G/overlay/tequila_perf.rs:1176 | N/tequila-overlay/src/lib.rs:71 | same — title frames and generated presents counted separately |
-| `Render and output size` | F9 | G/overlay/tequila_perf.rs:1232 | P/render/facts.rs:20 | same — from current upscaler and output |
-| `Upscaler and model` | F9 | G/overlay/tequila_perf.rs:1232 | P/render/facts.rs:24 | same — model letter or library version of the upscaler that made the last picture |
-| `Frame-time graph` | F9 | G/overlay/tequila_perf.rs:1282 | N/tequila-overlay/src/lib.rs:71 | same — shared frame history |
-| `1% low` | F9 | G/overlay/tequila_perf.rs:1327 | N/tequila-overlay/src/overlay.rs:14 | same — shared tail calculation |
-| `0.1% low` | F9 Full | G/overlay/tequila_perf.rs:1328 | N/tequila-overlay/src/overlay.rs:14 | same — shared tail calculation |
-| `Longest frame` | F9 Full | G/overlay/tequila_perf.rs:1329 | N/tequila-overlay/src/overlay.rs:14 | same — shared samples |
-| `Frame generation rate` | F9 Full | G/overlay/perf.rs:1071 | N/tequila-overlay/src/lib.rs:78 | same — measured presents over game rate, backend from native facts |
-| `GPU utilization` | F9 | G/overlay/tequila_perf.rs:1442 | N/tequila-overlay/src/lib.rs:83 | same — sampled where available |
-| `Copied MB/frame` | F9 legacy | G/overlay/perf.rs:1079 | N/tequila-overlay/src/readings.rs:14 | does not apply natively — no equivalent frame copy count. Legacy keeps GPU utilization alone |
-| `CPU utilization` | F9 Full | G/overlay/tequila_perf.rs:1443 | N/tequila-overlay/src/overlay.rs:14 | same — shared process and system sampling |
-| `Busiest thread` | F9 Full | G/overlay/tequila_perf.rs:1444 | N/tequila-overlay/src/overlay.rs:14 | same — shared thread sample |
-| `RAM` | F9 Full | G/overlay/tequila_perf.rs:1445 | N/tequila-overlay/src/lib.rs:309 | same — private resident memory |
-| `VRAM used and target` | F9 | G/overlay/tequila_perf.rs:1477 | P/render/facts.rs:35, P/render/limit.rs:52,57, N/tequila-overlay/src/lib.rs:252 | same — DXGI usage and budget, with the effective native texture spill threshold or lower user cap when set. No separate target otherwise |
-| `DXGI budget` | F9 Full | G/overlay/perf.rs:803 | N/tequila-overlay/src/lib.rs:272 | same — queried budget |
-| `Memory pools` | F9 Full | G/overlay/tequila_perf.rs:1521 | N/tequila-overlay/src/lib.rs:447, N/tequila-overlay/src/overlay.rs:817, N/tequila-overlay/src/readings.rs:14 | does not apply natively — no equivalent pool ledger. Full HUD shows one measured usage bar without a legend. Legacy keeps the numeric totals |
-| `NoPool hint` | F9 legacy | G/overlay/perf.rs:962 | N/tequila-overlay/src/lib.rs:457 | does not apply natively — no classic pool accounting |
-| `Shared GPU memory` | F9 Full | G/overlay/tequila_perf.rs:1529 | N/tequila-overlay/src/lib.rs:272 | same — nonlocal usage when large enough |
-| `Reclaims` | F9 legacy | G/overlay/perf.rs:1111 | N/tequila-overlay/src/lib.rs:215 | does not apply natively — Windows handles residency |
-| `Pipelines ready` | F9 Full | G/overlay/tequila_perf.rs:1541 | P/render/facts.rs:38 | same — native pipeline count |
-| `Compiling and queued` | F9 Full | G/overlay/tequila_perf.rs:1537 | P/render/pipelines.rs:324,782, P/render/facts.rs:38, N/tequila-overlay/src/lib.rs:225 | same — counts workers making pipelines and subtracts those from outstanding requests to show the queue |
-| `Frame Warp status` | F9 Full | G/overlay/tequila_perf.rs:1548 | P/render/warp.rs:117,210 | same — status, angle and the actual WITH_FG switch distinguish disabled DLSS integration from unsupported generators |
-| `Input age` | F9 Full and legacy | G/overlay/perf.rs:1361 | P/render/facts.rs:33, N/tequila-overlay/src/readings.rs:9 | same — age supplied |
-| `Warp GPU time` | F9 Full and legacy | G/overlay/perf.rs:1363 | N/tequila-overlay/src/readings.rs:9,14, N/tequila-overlay/src/overlay.rs:817 | does not apply natively — no isolated GPU timestamp. Both layouts keep input age and angle and omit elapsed GPU time |
-| `Limiter and alerts` | F9 / F10 | G/overlay/tequila_perf.rs:1377 | P/panels/tequila/mod.rs:33 | same — auto, always or off. Diagnosis limited to supplied measurements |
-| `Dismiss / toggle limiter` | F11 | H/modules/gameinput.rs:559 | P/panels/tequila/mod.rs:49 | same — default panels, optional F1 mode has its own controls |
+| `Cycle panel` | F9 | G/overlay/perf.rs:83 | P/panels/eloise/mod.rs:44 | same — preserves history when expanding |
+| `FPS and frame time` | F9 | G/overlay/eloise_perf.rs:1176 | N/eloise-overlay/src/lib.rs:71 | same — title frames and generated presents counted separately |
+| `Render and output size` | F9 | G/overlay/eloise_perf.rs:1232 | P/render/facts.rs:20 | same — from current upscaler and output |
+| `Upscaler and model` | F9 | G/overlay/eloise_perf.rs:1232 | P/render/facts.rs:24 | same — model letter or library version of the upscaler that made the last picture |
+| `Frame-time graph` | F9 | G/overlay/eloise_perf.rs:1282 | N/eloise-overlay/src/lib.rs:71 | same — shared frame history |
+| `1% low` | F9 | G/overlay/eloise_perf.rs:1327 | N/eloise-overlay/src/overlay.rs:14 | same — shared tail calculation |
+| `0.1% low` | F9 Full | G/overlay/eloise_perf.rs:1328 | N/eloise-overlay/src/overlay.rs:14 | same — shared tail calculation |
+| `Longest frame` | F9 Full | G/overlay/eloise_perf.rs:1329 | N/eloise-overlay/src/overlay.rs:14 | same — shared samples |
+| `Frame generation rate` | F9 Full | G/overlay/perf.rs:1071 | N/eloise-overlay/src/lib.rs:78 | same — measured presents over game rate, backend from native facts |
+| `GPU utilization` | F9 | G/overlay/eloise_perf.rs:1442 | N/eloise-overlay/src/lib.rs:83 | same — sampled where available |
+| `Copied MB/frame` | F9 legacy | G/overlay/perf.rs:1079 | N/eloise-overlay/src/readings.rs:14 | does not apply natively — no equivalent frame copy count. Legacy keeps GPU utilization alone |
+| `CPU utilization` | F9 Full | G/overlay/eloise_perf.rs:1443 | N/eloise-overlay/src/overlay.rs:14 | same — shared process and system sampling |
+| `Busiest thread` | F9 Full | G/overlay/eloise_perf.rs:1444 | N/eloise-overlay/src/overlay.rs:14 | same — shared thread sample |
+| `RAM` | F9 Full | G/overlay/eloise_perf.rs:1445 | N/eloise-overlay/src/lib.rs:309 | same — private resident memory |
+| `VRAM used and target` | F9 | G/overlay/eloise_perf.rs:1477 | P/render/facts.rs:35, P/render/limit.rs:52,57, N/eloise-overlay/src/lib.rs:252 | same — DXGI usage and budget, with the effective native texture spill threshold or lower user cap when set. No separate target otherwise |
+| `DXGI budget` | F9 Full | G/overlay/perf.rs:803 | N/eloise-overlay/src/lib.rs:272 | same — queried budget |
+| `Memory pools` | F9 Full | G/overlay/eloise_perf.rs:1521 | N/eloise-overlay/src/lib.rs:447, N/eloise-overlay/src/overlay.rs:817, N/eloise-overlay/src/readings.rs:14 | does not apply natively — no equivalent pool ledger. Full HUD shows one measured usage bar without a legend. Legacy keeps the numeric totals |
+| `NoPool hint` | F9 legacy | G/overlay/perf.rs:962 | N/eloise-overlay/src/lib.rs:457 | does not apply natively — no classic pool accounting |
+| `Shared GPU memory` | F9 Full | G/overlay/eloise_perf.rs:1529 | N/eloise-overlay/src/lib.rs:272 | same — nonlocal usage when large enough |
+| `Reclaims` | F9 legacy | G/overlay/perf.rs:1111 | N/eloise-overlay/src/lib.rs:215 | does not apply natively — Windows handles residency |
+| `Pipelines ready` | F9 Full | G/overlay/eloise_perf.rs:1541 | P/render/facts.rs:38 | same — native pipeline count |
+| `Compiling and queued` | F9 Full | G/overlay/eloise_perf.rs:1537 | P/render/pipelines.rs:324,782, P/render/facts.rs:38, N/eloise-overlay/src/lib.rs:225 | same — counts workers making pipelines and subtracts those from outstanding requests to show the queue |
+| `Frame Warp status` | F9 Full | G/overlay/eloise_perf.rs:1548 | P/render/warp.rs:117,210 | same — status, angle and the actual WITH_FG switch distinguish disabled DLSS integration from unsupported generators |
+| `Input age` | F9 Full and legacy | G/overlay/perf.rs:1361 | P/render/facts.rs:33, N/eloise-overlay/src/readings.rs:9 | same — age supplied |
+| `Warp GPU time` | F9 Full and legacy | G/overlay/perf.rs:1363 | N/eloise-overlay/src/readings.rs:9,14, N/eloise-overlay/src/overlay.rs:817 | does not apply natively — no isolated GPU timestamp. Both layouts keep input age and angle and omit elapsed GPU time |
+| `Limiter and alerts` | F9 / F10 | G/overlay/eloise_perf.rs:1377 | P/panels/eloise/mod.rs:33 | same — auto, always or off. Diagnosis limited to supplied measurements |
+| `Dismiss / toggle limiter` | F11 | H/modules/gameinput.rs:559 | P/panels/eloise/mod.rs:49 | same — default panels, optional F1 mode has its own controls |
 | `Settings` | Pause | — | P/achievements/pause.rs:855 | same — original title row retained. No classic Tequila pause injection found |
 | `Achievements` | Pause | — | P/achievements/pause.rs:574 | differs — native addition, only with tracking on and LARP_PAUSE_ENTRIES=1 (off by default) |
 | `Tequila menu` | Pause | — | P/achievements/pause.rs:1130 | differs — native addition. Only with LARP_PAUSE_ENTRIES=1 (off by default), opens after resuming |
@@ -313,7 +313,7 @@ Names use the launcher configuration spelling for search. Paths and launch optio
 | `subrender_workers` | Launcher Launch | L/config.rs:82, L/process.rs:554 | P/engine/threads.rs:832 | same — Auto, 5–8, CPU profile can override. Auto keeps five below 16 logical processors |
 | `cpu_profile` | Launcher Launch | L/config.rs:85, L/process.rs:541 | P/engine/threads.rs:832, P/render/submit.rs:232,247 | same — Custom by default. Profile selects recording workers and the host queue type |
 | `lazy_pipelines` | Launcher Launch | L/config.rs:90, L/process.rs:561 | A/native/prepare.rs:1 | does not apply natively — classic lazy translation/preload policy, native has a separate precompile stage |
-| `perf_overlay` | Launcher Launch | L/config.rs:91, L/process.rs:565 | N/tequila-overlay/src/overlay.rs:14 | same — off, or Full at startup. F9 cycles |
+| `perf_overlay` | Launcher Launch | L/config.rs:91, L/process.rs:565 | N/eloise-overlay/src/overlay.rs:14 | same — off, or Full at startup. F9 cycles |
 | `ultrawide` | Launcher Launch | L/config.rs:92, L/process.rs:521 | P/engine/wide.rs:35 | same — unchecked leaves automatic support for unlisted sizes. Explicit on loads uw-options.ini |
 | `allow_tearing` | Launcher Launch | L/config.rs:93, L/process.rs:569 | P/render/screen.rs:779 | same — allowed by default subject to DXGI, VSync and FG restrictions |
 | `vsync` | Launcher Launch | L/config.rs:94, L/process.rs:572 | P/render/refresh.rs:23, P/render/screen.rs:870,883 | same — off by default. 1/on/true requests Present(1, 0) including generated frames. Classic’s Streamline-specific support check has no native NGX equivalent |
@@ -333,26 +333,26 @@ Names use the launcher configuration spelling for search. Paths and launch optio
 | `dstorage_cache_gb` | Launcher Launch | L/config.rs:117, L/process.rs:637 | P/start.rs:135 | same — 256 GiB unset, zero disables, least recently used first |
 | `use_mfg_unlocker` | Launcher Launch | L/config.rs:118, L/process.rs:485 | P/render/unlock.rs:53 | same — enabled by default when available and compatible, INT8 package takes precedence |
 | `mfg_unlocker` | Launcher Launch | L/config.rs:119, L/process.rs:485 | P/render/unlock.rs:53 | same — optional external unlocker path, subject to checks |
-| `theme.preset` | Launcher Appearance | L/config.rs:238, L/process.rs:242 | N/tequila-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared Tequila overlay theme, additional F1 uses its own style |
-| `theme.colors` | Launcher Appearance | L/config.rs:239, L/process.rs:270 | N/tequila-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared Tequila overlay theme, additional F1 uses its own style |
-| `Palette sunset` | Launcher Appearance | launcher/src/palette.ts:39 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color bg` | Launcher Appearance | launcher/src/palette.ts:45 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color bg-elevated` | Launcher Appearance | launcher/src/palette.ts:46 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color surface` | Launcher Appearance | launcher/src/palette.ts:47 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color surface-hover` | Launcher Appearance | launcher/src/palette.ts:48 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color border` | Launcher Appearance | launcher/src/palette.ts:49 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color border-strong` | Launcher Appearance | launcher/src/palette.ts:50 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color fg` | Launcher Appearance | launcher/src/palette.ts:51 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color fg-muted` | Launcher Appearance | launcher/src/palette.ts:52 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color fg-subtle` | Launcher Appearance | launcher/src/palette.ts:53 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color accent` | Launcher Appearance | launcher/src/palette.ts:54 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color accent-fg` | Launcher Appearance | launcher/src/palette.ts:55 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color ok` | Launcher Appearance | launcher/src/palette.ts:56 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color warn` | Launcher Appearance | launcher/src/palette.ts:57 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Color danger` | Launcher Appearance | launcher/src/palette.ts:58 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Palette obsidian` | Launcher Appearance | launcher/src/palette.ts:62 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Palette paper` | Launcher Appearance | launcher/src/palette.ts:85 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
-| `Palette ink` | Launcher Appearance | launcher/src/palette.ts:108 | N/tequila-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `theme.preset` | Launcher Appearance | L/config.rs:238, L/process.rs:242 | N/eloise-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared Tequila overlay theme, additional F1 uses its own style |
+| `theme.colors` | Launcher Appearance | L/config.rs:239, L/process.rs:270 | N/eloise-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared Tequila overlay theme, additional F1 uses its own style |
+| `Palette sunset` | Launcher Appearance | launcher/src/palette.ts:39 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color bg` | Launcher Appearance | launcher/src/palette.ts:45 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color bg-elevated` | Launcher Appearance | launcher/src/palette.ts:46 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color surface` | Launcher Appearance | launcher/src/palette.ts:47 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color surface-hover` | Launcher Appearance | launcher/src/palette.ts:48 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color border` | Launcher Appearance | launcher/src/palette.ts:49 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color border-strong` | Launcher Appearance | launcher/src/palette.ts:50 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color fg` | Launcher Appearance | launcher/src/palette.ts:51 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color fg-muted` | Launcher Appearance | launcher/src/palette.ts:52 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color fg-subtle` | Launcher Appearance | launcher/src/palette.ts:53 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color accent` | Launcher Appearance | launcher/src/palette.ts:54 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color accent-fg` | Launcher Appearance | launcher/src/palette.ts:55 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color ok` | Launcher Appearance | launcher/src/palette.ts:56 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color warn` | Launcher Appearance | launcher/src/palette.ts:57 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Color danger` | Launcher Appearance | launcher/src/palette.ts:58 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Palette obsidian` | Launcher Appearance | launcher/src/palette.ts:62 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Palette paper` | Launcher Appearance | launcher/src/palette.ts:85 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
+| `Palette ink` | Launcher Appearance | launcher/src/palette.ts:108 | N/eloise-overlay/src/overlay.rs:20 | same — shared preset and override serialization |
 | `discord.enabled` | Launcher Discord | L/config.rs:254 | L/config.rs:254 | same — launcher service, on and showing activity by default, IDs and URL blank by default |
 | `discord.client_id` | Launcher Discord | L/config.rs:257 | L/config.rs:257 | same — launcher service, on and showing activity by default, IDs and URL blank by default |
 | `discord.config_url` | Launcher Discord | L/config.rs:260 | L/config.rs:260 | same — launcher service, on and showing activity by default, IDs and URL blank by default |
@@ -536,7 +536,7 @@ Unless marked otherwise these are process-start or first-use inputs, not live en
 | `LARP_OBJECT_DELTA` | docs/notes/whiskey-switches.tsv:121 | docs/notes/whiskey-switches.tsv:121 | — | does not apply natively — no active classic reader found |
 | `LARP_OBJECT_REPEAT_AUDIT` | docs/notes/whiskey-switches.tsv:122 | docs/notes/whiskey-switches.tsv:122 | — | does not apply natively — no active classic reader found |
 | `LARP_OBJECT_SLAB` | docs/TEQUILA_v0.3.0_REPORT.md:350 | G/bufobj.rs:82 | P/rows.rs:50 | does not apply natively — classic resource translation, paging or pool implementation |
-| `LARP_OVERLAY_THEME` | L/process.rs:433 | G/overlay/theme.rs:542 | N/tequila-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared parser and preparation window. Optional F1 has a separate style |
+| `LARP_OVERLAY_THEME` | L/process.rs:433 | G/overlay/theme.rs:542 | N/eloise-overlay/src/overlay.rs:20, A/native/window.rs:458 | same — shared parser and preparation window. Optional F1 has a separate style |
 | `LARP_OWNED` | L/process.rs:535 | H/modules/xstore.rs:154 | P/start.rs:126 | same — comma-separated local product IDs |
 | `LARP_P11_SPLIT` | CHANGELOG.md:80 | A/subrender.rs:4548 | P/engine/split.rs:1847 | same — optional phase split with expanded workers |
 | `LARP_PACKED_SHIFTS` | docs/notes/whiskey-switches.tsv:46 | C/larp-shader/src/emit/lower.rs:15168 | C/larp-pack/src/lib.rs:182, C/larp-shader/src/emit/lower.rs:15168 | same — shared emitter at pack creation, no runtime toggle |
@@ -549,7 +549,7 @@ Unless marked otherwise these are process-start or first-use inputs, not live en
 | `LARP_PATCH_INSERTQ` | CHANGELOG.md:132 | C/larp-loader/src/console_insn/insertq_thunk.rs:31 | N/larp-loader/src/console_insn/insertq_thunk.rs:31 | same — loader instruction compatibility option |
 | `LARP_PC_RENDER_SHARED` | docs/notes/native-larpsandwich.md:16 | docs/notes/native-larpsandwich.md:16 | P/render/cvv.rs:55 | differs — native shared-render diagnostic only |
 | `LARP_PERFORMANCE` | docs/TEQUILA_v0.3.0_REPORT.md:616 | docs/TEQUILA_v0.3.0_REPORT.md:616 | — | does not apply natively — no active classic reader found |
-| `LARP_PERF_OVERLAY` | L/process.rs:565 | G/overlay/perf.rs:58 | N/tequila-overlay/src/overlay.rs:14 | same — Off, mini/small/simple or Full via shared F9 sampler |
+| `LARP_PERF_OVERLAY` | L/process.rs:565 | G/overlay/perf.rs:58 | N/eloise-overlay/src/overlay.rs:14 | same — Off, mini/small/simple or Full via shared F9 sampler |
 | `LARP_PINGPONG_EXCHANGE` | docs/notes/whiskey-switches.tsv:49 | C/larp-shader/src/emit/lower.rs:23714 | C/larp-pack/src/lib.rs:182, C/larp-shader/src/emit/lower.rs:23714 | same — shared emitter at pack creation, no runtime toggle |
 | `LARP_PIPELINE_BANNER` | docs/RECOMMENDED_CONFIG.md:31 | G/pipeline/make.rs:3216 | P/panels/building.rs:93 | same — off and startup hide the note in play, `LARP_HIDE_PIPELINE_BANNER=1` too |
 | `LARP_PIPELINE_WAIT_MS` | CHANGELOG.md:294 | G/pipeline/make.rs:1460 | P/render/programs.rs:221 | own way — a draw waits, and none is left out: a state from the disk takes 1 to 4 ms ([PARITY_FIXES.md](PARITY_FIXES.md)) |
@@ -709,16 +709,16 @@ Unless marked otherwise these are process-start or first-use inputs, not live en
 | `LARP_XESS_ALLOW_TEARING` | CHANGELOG.md:124 | G/host.rs:20937 | P/render/screen.rs:866 | same — explicit opt-in under XeSS subject to screen and VSync restrictions |
 | `LARP_XESS_FG` | L/process.rs:480 | G/xefg.rs:182 | P/settings/mod.rs:355, P/render/generate.rs:59,70,100,210 | same — startup multiplier 2–4 with optional x. Other nonempty values disable XeSS. A subsequent live choice supersedes the launch value |
 | `LARP_XESS_PATH` | L/process.rs:455 | G/xefg.rs:462 | P/render/xess.rs:90 | same — XeSS library search root |
-| `TEQUILA_BUILD_ID` | README.md:103 | A/main.rs:231 | A/native.rs:295 | same — build identifier compiled into both paths |
-| `TEQUILA_BUNDLE_SAMPLE` | L/support.rs:732 | L/support.rs:734 | L/support.rs:734 | does not apply natively — launcher test fixture, no player setting |
-| `TEQUILA_DISCORD_APP_ID` | docs/discord-rpc.md:14 | L/discord_rpc.rs:40 | L/discord_rpc.rs:40 | same — launcher build or service configuration, independent of game engine |
-| `TEQUILA_DISCORD_CONFIG_URL` | docs/discord-rpc.md:17 | L/discord_rpc.rs:41 | L/discord_rpc.rs:41 | same — launcher build or service configuration, independent of game engine |
-| `TEQUILA_TEST_ZIP` | L/updater.rs:1380 | L/updater.rs:1384 | L/updater.rs:1384 | does not apply natively — launcher test fixture, no player setting |
-| `TEQUILA_UPDATE_REPO` | docs/discord-rpc.md:18 | L/updater.rs:23 | L/updater.rs:23 | same — launcher build or service configuration, independent of game engine |
+| `ELOISE_BUILD_ID` | README.md:103 | A/main.rs:231 | A/native.rs:295 | same — build identifier compiled into both paths |
+| `ELOISE_BUNDLE_SAMPLE` | L/support.rs:732 | L/support.rs:734 | L/support.rs:734 | does not apply natively — launcher test fixture, no player setting |
+| `ELOISE_DISCORD_APP_ID` | docs/discord-rpc.md:14 | L/discord_rpc.rs:40 | L/discord_rpc.rs:40 | same — launcher build or service configuration, independent of game engine |
+| `ELOISE_DISCORD_CONFIG_URL` | docs/discord-rpc.md:17 | L/discord_rpc.rs:41 | L/discord_rpc.rs:41 | same — launcher build or service configuration, independent of game engine |
+| `ELOISE_TEST_ZIP` | L/updater.rs:1380 | L/updater.rs:1384 | L/updater.rs:1384 | does not apply natively — launcher test fixture, no player setting |
+| `ELOISE_UPDATE_REPO` | docs/discord-rpc.md:18 | L/updater.rs:23 | L/updater.rs:23 | same — launcher build or service configuration, independent of game engine |
 
 ## Optional F1 and native-only rows
 
-Classic does not install this menu. F1 is just a key name in C/larp-game/src/prompts.rs:212. Native P/panels/tequila/mod.rs:23 selects the imported menu with `LARP_F1_MENU=1`. The entries below are additions, not missing classic features. The comparison for a shared value is in its main row above. Quick, Favourites, Recent and search reuse rows. View and input mode can hide them. P/panels/f1/look.rs:1035,1123 adds unplaced Picture options to Other and groups unplaced Untested options. P/panels/f1/base/settings.rs:766 substitutes the native choices, timing and launch variables. Ordinary edits and temporary presets go through P/panels/f1/mod.rs:173, with a separate language path. F1 start options use P/panels/f1/base/ready.rs:44,66 to reject unavailable rows. A visible row is not proof of a backend.
+Classic does not install this menu. F1 is just a key name in C/larp-game/src/prompts.rs:212. Native P/panels/eloise/mod.rs:23 selects the imported menu with `LARP_F1_MENU=1`. The entries below are additions, not missing classic features. The comparison for a shared value is in its main row above. Quick, Favourites, Recent and search reuse rows. View and input mode can hide them. P/panels/f1/look.rs:1035,1123 adds unplaced Picture options to Other and groups unplaced Untested options. P/panels/f1/base/settings.rs:766 substitutes the native choices, timing and launch variables. Ordinary edits and temporary presets go through P/panels/f1/mod.rs:173, with a separate language path. F1 start options use P/panels/f1/base/ready.rs:44,66 to reject unavailable rows. A visible row is not proof of a backend.
 
 | Name | Where | Classic | Native | State |
 |---|---|---|---|---|
@@ -1202,4 +1202,4 @@ Extra native actions only. They are not v0.6.0 INI options. P/trainer/rows.rs:15
 
 ## Verification and limits
 
-The inventory covers 124 classic descriptors, 322 distinct literal launcher and documentation switches, 24 more names from descriptors and the explicit Warp backend selector. The prior starter test inspected the command environment without starting a child. After the merge, 44 focused tequila-pc tests, 25 larp-game settings tests and two tequila-overlay tests passed offline. They covered the descriptor comparison, saved versus running choices, preset loads, unrelated block applies, rollback, HDR refusal, generation, Reflex, Warp, queue types, presentation flags, sampler offsets and both F9 layouts’ data adapters. P/settings/mod.rs:1137 uses a temporary INI to test saving, write failure, rollback and reload. No game, launcher, GPU work, driver switch, live frame pacing, in-game hook or end-to-end restart was exercised. Optional F1 entries describe routing and availability.
+The inventory covers 124 classic descriptors, 322 distinct literal launcher and documentation switches, 24 more names from descriptors and the explicit Warp backend selector. The prior starter test inspected the command environment without starting a child. After the merge, 44 focused eloise-pc tests, 25 larp-game settings tests and two eloise-overlay tests passed offline. They covered the descriptor comparison, saved versus running choices, preset loads, unrelated block applies, rollback, HDR refusal, generation, Reflex, Warp, queue types, presentation flags, sampler offsets and both F9 layouts’ data adapters. P/settings/mod.rs:1137 uses a temporary INI to test saving, write failure, rollback and reload. No game, launcher, GPU work, driver switch, live frame pacing, in-game hook or end-to-end restart was exercised. Optional F1 entries describe routing and availability.

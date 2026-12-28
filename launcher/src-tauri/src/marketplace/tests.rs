@@ -186,7 +186,7 @@ struct Bench {
 impl Bench {
     fn new() -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().join("tequila");
+        let root = tmp.path().join("eloise");
         let downloads = tmp.path().join("Downloads");
         fs::create_dir_all(&root).unwrap();
         fs::create_dir_all(&downloads).unwrap();
@@ -292,7 +292,7 @@ impl Bench {
         fs::read(self.places.root.join(rel)).unwrap()
     }
 
-    /// Files in the folder of tequila.exe.
+    /// Files in the folder of eloise.exe.
     fn installed_files(&self) -> usize {
         fn count(folder: &Path) -> usize {
             fs::read_dir(folder)
@@ -493,7 +493,7 @@ fn the_launcher_says_who_it_is_and_follows_robots_txt() {
     bench.add(&server.at("/a.json"));
     assert_eq!(server.asked("/robots.txt"), 1, "asked once an hour");
     let asked = server.asked.lock().unwrap();
-    assert!(asked.iter().all(|(_, agent, _)| agent.starts_with("TequilaLauncher/")));
+    assert!(asked.iter().all(|(_, agent, _)| agent.starts_with("EloiseLauncher/")));
     drop(asked);
 
     // A site in trouble may have rules.

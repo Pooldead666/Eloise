@@ -202,8 +202,8 @@ fn kind(path: &Path) -> Option<&'static str> {
         Some("Mandy")
     } else if s.contains("whiskey") {
         Some("Whiskey")
-    } else if s.contains("tequila") {
-        Some("Tequila")
+    } else if s.contains("eloise") {
+        Some("Eloise")
     } else if ["larp", "lmb", "americas", "gta"]
         .iter()
         .any(|k| s.contains(k))
@@ -581,8 +581,8 @@ mod tests {
         let base = tmp.path();
         let roaming = base.join("roaming");
         let local = base.join("local");
-        let current = base.join("ports/tequila/data");
-        let exe = base.join("ports/tequila");
+        let current = base.join("ports/eloise/data");
+        let exe = base.join("ports/eloise");
         let own = fixture(&current, b"old");
         let vk = roaming.join("app.skuza.vodka");
         fixture(&vk.join("data"), b"new");
@@ -632,14 +632,14 @@ mod tests {
     fn sibling_port_configs_and_browse_return_importable_absolute_paths() {
         let tmp = tempfile::tempdir().unwrap();
         let ports = tmp.path().join("ports");
-        let exe = ports.join("Tequila");
+        let exe = ports.join("Eloise");
         let data = exe.join("data");
         fixture(&data, b"old");
         let vk = ports.join("vodka");
         fixture(&vk.join("profile"), b"VK");
         fs::write(vk.join("launcher-config.json"), r#"{"dataDir":"profile"}"#).unwrap();
         let lmb = fixture(&ports.join("LMB"), b"lmb");
-        fixture(&ports.join("Tequila-old/data"), b"tequila");
+        fixture(&ports.join("Eloise-old/data"), b"eloise");
 
         let found = scan(&data, &exe, &[lmb], []).unwrap();
         assert_eq!(found.sources.len(), 3);

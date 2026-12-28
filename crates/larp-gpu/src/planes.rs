@@ -119,7 +119,7 @@ float4 cover_of_scene(Corner c) : SV_Target {
 // is brighter than the paper white rolled off toward the display's peak by its
 // luminance, so that its hue stays; only near the peak a little goes to white.
 // The paper white itself stays where it is. As the native version's `renodx`
-// (native/crates/tequila-pc/shaders/screen.hlsl).
+// (native/crates/eloise-pc/shaders/screen.hlsl).
 float3 renodx(float3 nits, float3 luminance) {
     float pw = max(paper_white_nits, 80.0);
     float3 norm = clamp(nits, 0.0, 65504.0) / pw;

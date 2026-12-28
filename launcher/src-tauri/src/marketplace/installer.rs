@@ -41,7 +41,7 @@ struct Manifest {
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub key: ModKey,
-    /// The folder of the tequila.exe it was installed for.
+    /// The folder of the eloise.exe it was installed for.
     root: PathBuf,
     title: String,
     author: String,
@@ -175,7 +175,7 @@ impl Entry {
     }
 }
 
-/// The mods installed for this tequila.exe that are still there.
+/// The mods installed for this eloise.exe that are still there.
 pub fn entries(places: &Places) -> Result<Vec<Entry>> {
     let mut entries = Vec::new();
     for entry in Manifest::read(&places.manifest)?.mods {
@@ -355,7 +355,7 @@ pub fn install(
     });
     if is_new && needs_loader {
         report.notes.push(
-            "Its scripts or plugins need a mod loader that reads them from beside tequila.exe."
+            "Its scripts or plugins need a mod loader that reads them from beside eloise.exe."
                 .to_owned(),
         );
     }
@@ -492,7 +492,7 @@ fn switch(entry: &Entry, enabled: bool, undo: &mut Undo) -> Result<()> {
     Ok(())
 }
 
-/// The folders an install made, from `root`. (`mods` itself is Tequila's.)
+/// The folders an install made, from `root`. (`mods` itself is Eloise's.)
 fn made_folders(root: &Path, undo: &Undo) -> Vec<String> {
     undo.steps
         .iter()
@@ -561,9 +561,9 @@ mod tests {
     impl Bench {
         fn new() -> Self {
             let tmp = tempfile::tempdir().unwrap();
-            let root = tmp.path().join("tequila");
+            let root = tmp.path().join("eloise");
             fs::create_dir_all(&root).unwrap();
-            fs::write(root.join("tequila.exe"), b"exe").unwrap();
+            fs::write(root.join("eloise.exe"), b"exe").unwrap();
             let manifest = tmp.path().join("launcher/marketplace-installed.json");
             Bench {
                 places: Places { root, manifest },
@@ -806,7 +806,7 @@ mod tests {
     }
 
     #[test]
-    fn another_tequila_has_its_own_mods() {
+    fn another_eloise_has_its_own_mods() {
         let bench = Bench::new();
         bench
             .put(1, "1.0", &[("scripts/a.luau", b"1")], false)
@@ -836,12 +836,12 @@ mod tests {
             .put(1, "1.0", &[("scripts/a.luau", b"1")], false)
             .unwrap();
         let text = fs::read_to_string(&bench.places.manifest).unwrap();
-        for evil in ["../tequila/tequila.exe", "tequila.exe", "C:/Windows/x.dll"] {
+        for evil in ["../eloise/eloise.exe", "eloise.exe", "C:/Windows/x.dll"] {
             let text = text.replacen("scripts/a.luau", evil, 1);
             fs::write(&bench.places.manifest, text).unwrap();
             assert!(list(&bench.places).is_err(), "{evil}");
             assert!(uninstall(&bench.places, &key(1)).is_err(), "{evil}");
         }
-        assert!(bench.has("tequila.exe"));
+        assert!(bench.has("eloise.exe"));
     }
 }

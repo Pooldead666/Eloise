@@ -3,7 +3,7 @@
 //!
 //! The header checks are adapted from larp-more-better v0.8.1 (LMB,
 //! GPL-3.0-or-later), `launcher/apps/larp-launcher/src/mods/pe.rs`. The import
-//! table reader is Tequila's own.
+//! table reader is Eloise's own.
 
 use std::{
     fs::File,

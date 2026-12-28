@@ -20,12 +20,12 @@ use zip::ZipArchive;
 
 use crate::{config::Config, process};
 
-pub const REPO: &str = match option_env!("TEQUILA_UPDATE_REPO") {
+pub const REPO: &str = match option_env!("ELOISE_UPDATE_REPO") {
     Some(r) => r,
-    None => "recompdev/tequila",
+    None => "Pooldead666/Eloise",
 };
 
-/// Where releases are published when `TEQUILA_UPDATE_REPO` is configured at build time.
+/// Where releases are published when `ELOISE_UPDATE_REPO` is configured at build time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     GitHub,
@@ -50,7 +50,7 @@ impl Source {
         }
     }
 }
-pub const ASSET_NAME: &str = "tequila-win64.zip";
+pub const ASSET_NAME: &str = "eloise-win64.zip";
 pub const CHECKSUMS_NAME: &str = "SHA256SUMS.txt";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -69,7 +69,7 @@ pub struct UpdateInfo {
     pub asset_url: Option<String>,
     pub asset_size: Option<u64>,
     pub checksums_url: Option<String>,
-    /// Which release host this came from ("GitHub" or "git.gtahub.st").
+    /// Which release host this came from.
     pub source: String,
 }
 
@@ -198,10 +198,11 @@ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
     if bytes.len() as u64 != meta.len() || !bytes.starts_with(b"MZ") {
         return None;
     }
+    const MARK: &[u8] = b"ELOISE-BUILD-ID:";
     let mut stamp = None;
-    for (offset, _) in bytes.iter().enumerate().filter(|(_, b)| **b == b'T') {
+    for (offset, _) in bytes.iter().enumerate().filter(|(_, b)| **b == MARK[0]) {
         let Some(id) = bytes[offset..]
-            .strip_prefix(b"TEQUILA-BUILD-ID:")
+            .strip_prefix(MARK)
             .and_then(|t| t.get(..28))
         else {
             continue;
@@ -255,7 +256,6 @@ fn allowed_update_url(url: &str) -> bool {
             | "objects.githubusercontent.com"
             | "release-assets.githubusercontent.com"
             | "uploads.github.com"
-            | "git.gtahub.st"
     )
 }
 
@@ -270,7 +270,7 @@ fn http_client(timeout: Duration) -> Result<Client> {
                 attempt.follow()
             }
         }))
-        .user_agent(format!("TEQUILA-Launcher/{CURRENT_VERSION}"))
+        .user_agent(format!("ELOISE-Launcher/{CURRENT_VERSION}"))
         .build()
         .context("Creating HTTP client for updater")
 }
@@ -296,21 +296,26 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// The latest release, from GitHub when `TEQUILA_UPDATE_REPO` is configured.
+/// What is known while no release can be newer: this build is the latest.
+fn no_release(source: &str) -> UpdateInfo {
+    UpdateInfo {
+        current_version: CURRENT_VERSION.to_owned(),
+        latest_version: CURRENT_VERSION.to_owned(),
+        update_available: false,
+        release_name: format!("ELOISE v{CURRENT_VERSION}"),
+        release_url: format!("https://github.com/{REPO}"),
+        notes: String::new(),
+        asset_url: None,
+        asset_size: None,
+        checksums_url: None,
+        source: source.to_owned(),
+    }
+}
+
+/// The latest release, from GitHub unless the build was made with an empty `ELOISE_UPDATE_REPO`.
 pub fn check() -> Result<UpdateInfo> {
     if REPO.is_empty() {
-        return Ok(UpdateInfo {
-            current_version: CURRENT_VERSION.to_owned(),
-            latest_version: CURRENT_VERSION.to_owned(),
-            update_available: false,
-            release_name: format!("TEQUILA v{CURRENT_VERSION}"),
-            release_url: "https://github.com/recompdev/tequila".to_owned(),
-            notes: "Standalone Tequila community build (auto-update repository not configured).".to_owned(),
-            asset_url: None,
-            asset_size: None,
-            checksums_url: None,
-            source: "Local".to_owned(),
-        });
+        return Ok(no_release("Local"));
     }
     check_source(Source::GitHub)
 }
@@ -322,7 +327,7 @@ fn check_source(source: Source) -> Result<UpdateInfo> {
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
-        .with_context(|| format!("Checking {} for TEQUILA updates", source.name()))?;
+        .with_context(|| format!("Checking {} for ELOISE updates", source.name()))?;
     // Follow /latest without fetching the release HTML or spending another API request.
     check_response(source, response, || {
         client.head(source.latest_page()).send()
@@ -388,6 +393,10 @@ fn check_response(
 ) -> Result<UpdateInfo> {
     let name = source.name();
     let status = response.status();
+    if status == StatusCode::NOT_FOUND {
+        // The repository is there and has published no release yet.
+        return Ok(no_release(name));
+    }
     if !status.is_success() {
         if matches!(
             status,
@@ -469,7 +478,7 @@ fn download_verified_zip(
     let asset_url = info
         .asset_url
         .as_deref()
-        .context("Release is missing tequila-win64.zip")?;
+        .context("Release is missing eloise-win64.zip")?;
     ensure!(
         allowed_update_url(asset_url),
         "Refusing download from an unknown host"
@@ -507,14 +516,14 @@ fn download_verified_zip(
     emit_progress(
         app,
         "downloading",
-        format!("Downloading TEQUILA v{}…", info.latest_version),
+        format!("Downloading ELOISE v{}…", info.latest_version),
         0,
         info.asset_size,
     );
     let mut response = client
         .get(asset_url)
         .send()
-        .context("Downloading tequila-win64.zip")?;
+        .context("Downloading eloise-win64.zip")?;
     ensure!(
         response.status().is_success(),
         "Update download returned HTTP {}",
@@ -551,7 +560,7 @@ fn download_verified_zip(
             emit_progress(
                 app,
                 "downloading",
-                format!("Downloading TEQUILA v{}…", info.latest_version),
+                format!("Downloading ELOISE v{}…", info.latest_version),
                 downloaded,
                 total,
             );
@@ -608,10 +617,10 @@ fn update_shader_name(name: &str) -> bool {
         )
 }
 
-/// Relative path allowed to be extracted from a TEQUILA release archive.
+/// Relative path allowed to be extracted from an ELOISE release archive.
 /// Never touches `data/`, `cache/`, runtime DLL folders, `launcher-config.json`, or game files. Of
 /// `native/`, only the release's own files: what a start made there from the game (`render.pack` and
-/// its like) stays, and `tequila.exe` makes it again where a new version asks for that.
+/// its like) stays, and `eloise.exe` makes it again where a new version asks for that.
 fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let normalized = raw.replace('\\', "/");
     let trimmed = normalized.trim_start_matches("./");
@@ -631,7 +640,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let second = iter.next();
     match (first, second) {
         (
-            "tequila.exe" | "tequila-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
+            "eloise.exe" | "eloise-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
             | "CHANGELOG.md",
             None,
         ) => Some(clean),
@@ -670,7 +679,7 @@ fn write_atomic_file(dest: &Path, bytes: &[u8]) -> Result<()> {
             if dest.exists() {
                 fs::remove_file(dest).with_context(|| {
                     format!(
-                        "Could not replace {} — close TEQUILA / the game before updating",
+                        "Could not replace {} — close ELOISE / the game before updating",
                         dest.display()
                     )
                 })?;
@@ -684,7 +693,7 @@ fn write_atomic_file(dest: &Path, bytes: &[u8]) -> Result<()> {
 
 // Keep the previous package until the new launcher actually starts.
 // Publish the rollback directory with one rename, before the first live write.
-const JOURNAL: &str = ".tequila-rollback";
+const JOURNAL: &str = ".eloise-rollback";
 #[derive(Serialize, Deserialize)]
 struct Journal {
     launcher_sha: String,
@@ -694,8 +703,8 @@ struct Journal {
 
 fn install_lock(root: &Path) -> Result<File> {
     let file = File::options().read(true).write(true).create(true).truncate(false)
-        .open(root.join(".tequila-install.lock"))?;
-    file.try_lock().context("Another TEQUILA installation is running")?;
+        .open(root.join(".eloise-install.lock"))?;
+    file.try_lock().context("Another ELOISE installation is running")?;
     Ok(file)
 }
 
@@ -704,7 +713,7 @@ fn sha_hex(bytes: &[u8]) -> String {
 }
 
 fn plan_rollback(root: &Path, launcher_sha: &str, paths: &[PathBuf]) -> Result<()> {
-    let temp = tempfile::Builder::new().prefix(".tequila-backup-").tempdir_in(root)?;
+    let temp = tempfile::Builder::new().prefix(".eloise-backup-").tempdir_in(root)?;
     let mut files = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for path in paths {
@@ -756,7 +765,7 @@ fn recover(root: &Path, launched: Option<&Path>) -> Result<()> {
             });
             ensure!(
                 (checked.as_ref() == Some(path) || retired)
-                    && path != Path::new("tequila-launcher.exe"),
+                    && path != Path::new("eloise-launcher.exe"),
                 "Unexpected rollback destination"
             );
             let dest = root.join(path);
@@ -772,7 +781,7 @@ fn recover(root: &Path, launched: Option<&Path>) -> Result<()> {
         }
     }
     // A second interruption during cleanup can only leave an inert temp dir.
-    let retired = tempfile::Builder::new().prefix(".tequila-done-").tempdir_in(root)?;
+    let retired = tempfile::Builder::new().prefix(".eloise-done-").tempdir_in(root)?;
     fs::rename(dir, retired.path().join("completed"))?;
     Ok(())
 }
@@ -782,7 +791,7 @@ pub fn recover_installation() -> Result<()> {
     let root = exe.parent().context("Missing install directory")?;
     if root.join(JOURNAL).try_exists()? {
         let _lock = install_lock(root)?;
-        recover(root, Some(&exe)).context("Restoring an interrupted TEQUILA update")?;
+        recover(root, Some(&exe)).context("Restoring an interrupted ELOISE update")?;
     }
     Ok(())
 }
@@ -874,14 +883,14 @@ fn collect_retired_shaders(
 }
 
 /// Extract validated payload entries from `archive_file` into `install_dir`.
-/// Returns any new `tequila-launcher.exe` bytes separately so the caller can perform
-/// self-replacement only after every non-launcher file (including `tequila.exe`) succeeds.
+/// Returns any new `eloise-launcher.exe` bytes separately so the caller can perform
+/// self-replacement only after every non-launcher file (including `eloise.exe`) succeeds.
 fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u8>>, bool)> {
-    ensure!(!install_dir.join(JOURNAL).try_exists()?, "Restart TEQUILA to recover the previous update");
+    ensure!(!install_dir.join(JOURNAL).try_exists()?, "Restart ELOISE to recover the previous update");
     let mut archive = ZipArchive::new(archive_file).context("Opening downloaded ZIP archive")?;
     let mut entries: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut launcher_bytes: Option<Vec<u8>> = None;
-    let mut installed_tequila_exe = false;
+    let mut installed_eloise_exe = false;
 
     for i in 0..archive.len() {
         let mut member = archive.by_index(i).context("Reading ZIP entry")?;
@@ -913,11 +922,11 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
             "Archive member {} exceeded size limit",
             rel.display()
         );
-        if rel == Path::new("tequila-launcher.exe") {
+        if rel == Path::new("eloise-launcher.exe") {
             launcher_bytes = Some(bytes);
         } else {
-            if rel == Path::new("tequila.exe") {
-                installed_tequila_exe = true;
+            if rel == Path::new("eloise.exe") {
+                installed_eloise_exe = true;
             }
             entries.push((rel, bytes));
         }
@@ -925,14 +934,14 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
 
     ensure!(
         !entries.is_empty() || launcher_bytes.is_some(),
-        "Downloaded release archive contained no TEQUILA files"
+        "Downloaded release archive contained no ELOISE files"
     );
 
-    // Replace tequila.exe first so if an external game process holds a lock we abort cleanly
+    // Replace eloise.exe first so if an external game process holds a lock we abort cleanly
     // before touching shader-replace/ or the launcher executable.
     // The native version's files come next, for the same reason.
     entries.sort_by_key(|(rel, _)| match rel {
-        rel if rel == Path::new("tequila.exe") => 0,
+        rel if rel == Path::new("eloise.exe") => 0,
         rel if rel.starts_with(crate::native::FOLDER) => 1,
         _ => 2,
     });
@@ -980,14 +989,14 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
         fs::remove_file(install_dir.join(rel))?;
     }
     File::create(install_dir.join(JOURNAL).join("complete"))?.sync_all()?;
-    Ok((launcher_bytes, installed_tequila_exe))
+    Ok((launcher_bytes, installed_eloise_exe))
 }
 
 /// Download, SHA-256 verify, extract, self-replace, and relaunch VK from the latest GitHub Release.
 pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Result<UpdateInfo> {
     let info = check()?;
     if !info.update_available {
-        bail!("TEQUILA v{} is already up to date", info.current_version);
+        bail!("ELOISE v{} is already up to date", info.current_version);
     }
 
     let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
@@ -996,12 +1005,12 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
             .parent()
             .map(Path::to_owned)
             .or_else(|| current_exe.parent().map(Path::to_owned))
-            .context("Could not determine TEQUILA install directory")?
+            .context("Could not determine ELOISE install directory")?
     } else {
         current_exe
             .parent()
             .map(Path::to_owned)
-            .context("Could not determine TEQUILA install directory")?
+            .context("Could not determine ELOISE install directory")?
     };
 
     let client = http_client(Duration::from_secs(300))?;
@@ -1010,7 +1019,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
     emit_progress(
         app,
         "installing",
-        format!("Installing TEQUILA v{}…", info.latest_version),
+        format!("Installing ELOISE v{}…", info.latest_version),
         0,
         None,
     );
@@ -1023,7 +1032,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
         }
         Ok((launcher_bytes, installed))
     });
-    let (launcher_bytes, installed_tequila_exe) = match applied {
+    let (launcher_bytes, installed_eloise_exe) = match applied {
         Ok(done) => done,
         Err(error) => {
             recover(&install_dir, None).context("Update failed and recovery needs a restart")?;
@@ -1033,7 +1042,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
     drop(temp);
     drop(lock);
 
-    if installed_tequila_exe {
+    if installed_eloise_exe {
         if let Ok(mut cfg) = Config::load(base) {
             if crate::config::migrate_core_exe(&mut cfg.paths, Some(&install_dir)) {
                 let _ = cfg.save(base);
@@ -1043,7 +1052,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
 
     let mut relaunch_target = current_exe.clone();
     if let Some(new_launcher) = launcher_bytes {
-        let canonical_launcher = install_dir.join("tequila-launcher.exe");
+        let canonical_launcher = install_dir.join("eloise-launcher.exe");
         if canonical_launcher != current_exe {
             let _ = write_atomic_file(&canonical_launcher, &new_launcher);
             relaunch_target = canonical_launcher;
@@ -1053,7 +1062,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
     emit_progress(
         app,
         "restarting",
-        format!("Updated to v{} — restarting TEQUILA…", info.latest_version),
+        format!("Updated to v{} — restarting ELOISE…", info.latest_version),
         0,
         None,
     );
@@ -1149,7 +1158,7 @@ mod tests {
             assert_eq!(info.release_url, format!("{base}/tag/v99.1.2"));
             assert_eq!(
                 info.asset_url.unwrap(),
-                format!("{base}/download/v99.1.2/tequila-win64.zip")
+                format!("{base}/download/v99.1.2/eloise-win64.zip")
             );
             assert_eq!(
                 info.checksums_url.unwrap(),
@@ -1162,6 +1171,14 @@ mod tests {
             let page = page_response(200, &format!("tag/v{version}"));
             assert!(!github_page_info(page).unwrap().update_available);
         }
+    }
+
+    #[test]
+    fn a_repository_without_a_release_is_up_to_date() {
+        let api = http::Response::builder().status(404).body("").unwrap();
+        let info = check_response(Source::GitHub, api.into(), || unreachable!("nothing to follow")).unwrap();
+        assert!(!info.update_available);
+        assert_eq!(info.latest_version, CURRENT_VERSION);
     }
 
     #[test]
@@ -1184,7 +1201,7 @@ mod tests {
     fn github_preserves_successful_metadata_and_unrelated_errors() {
         let no_page = || panic!("unexpected release fallback");
         let body = r#"{"tag_name":"v99.1.2","body":"notes","assets":[
-            {"name":"tequila-win64.zip","browser_download_url":"https://github.com/zip","size":42}
+            {"name":"eloise-win64.zip","browser_download_url":"https://github.com/zip","size":42}
         ]}"#;
         // The final request in the quota is still a successful API response.
         let api = http::Response::builder()
@@ -1196,7 +1213,7 @@ mod tests {
         assert_eq!(info.asset_size, Some(42));
         assert_eq!(info.asset_url.as_deref(), Some("https://github.com/zip"));
         assert!(info.checksums_url.is_none());
-        for status in [200, 401, 404, 500, 503] {
+        for status in [200, 401, 500, 503] {
             let api = http::Response::builder()
                 .status(status)
                 .body("invalid")
@@ -1227,33 +1244,33 @@ mod tests {
     fn live_self_replace_and_relaunch() {
         const NAME: &str = "updater::tests::live_self_replace_and_relaunch";
         let exe = std::env::current_exe().unwrap();
-        if exe.file_name().is_some_and(|n| n == "tequila-launcher.exe")
-            && exe.parent().unwrap().file_name().is_some_and(|n| n.to_string_lossy().starts_with("tequila-test-"))
+        if exe.file_name().is_some_and(|n| n == "eloise-launcher.exe")
+            && exe.parent().unwrap().file_name().is_some_and(|n| n.to_string_lossy().starts_with("eloise-test-"))
         {
             let root = exe.parent().unwrap();
             if root.join(JOURNAL).exists() {
                 recover_installation().unwrap();
                 assert!(!root.join(JOURNAL).exists());
-                assert_eq!(fs::read(root.join("tequila.exe")).unwrap(), b"new core");
+                assert_eq!(fs::read(root.join("eloise.exe")).unwrap(), b"new core");
                 fs::write(root.join("restarted"), b"ok").unwrap();
                 return;
             }
             let mut bytes = fs::read(&exe).unwrap();
             // Harmless PE overlay distinguishes the two process images.
-            bytes.extend_from_slice(b"TEQUILA test fixture");
+            bytes.extend_from_slice(b"ELOISE test fixture");
             let lock = install_lock(root).unwrap();
-            plan_rollback(root, &sha_hex(&bytes), &[PathBuf::from("tequila.exe")]).unwrap();
-            write_atomic_file(&root.join("tequila.exe"), b"new core").unwrap();
+            plan_rollback(root, &sha_hex(&bytes), &[PathBuf::from("eloise.exe")]).unwrap();
+            write_atomic_file(&root.join("eloise.exe"), b"new core").unwrap();
             fs::write(root.join(JOURNAL).join("complete"), b"").unwrap();
             self_replace_executable(&exe, &bytes).unwrap();
             drop(lock);
             assert!(process::command(&exe).args(["--exact", NAME]).status().unwrap().success());
             return;
         }
-        let temp = tempfile::Builder::new().prefix("tequila-test-").tempdir().unwrap();
-        let target = temp.path().join("tequila-launcher.exe");
+        let temp = tempfile::Builder::new().prefix("eloise-test-").tempdir().unwrap();
+        let target = temp.path().join("eloise-launcher.exe");
         fs::copy(exe, &target).unwrap();
-        fs::write(temp.path().join("tequila.exe"), b"old core").unwrap();
+        fs::write(temp.path().join("eloise.exe"), b"old core").unwrap();
         assert!(process::command(&target).args(["--exact", NAME]).status().unwrap().success());
         assert_eq!(fs::read(temp.path().join("restarted")).unwrap(), b"ok");
         assert!(append_suffix(&target, ".old").is_file());
@@ -1263,12 +1280,12 @@ mod tests {
     fn recovery_is_repeatable_and_keeps_the_active_release_coherent() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let core = root.join("tequila.exe");
-        let launcher = root.join("tequila-launcher.exe");
+        let core = root.join("eloise.exe");
+        let launcher = root.join("eloise-launcher.exe");
         let added = root.join("README.md");
         fs::write(&core, b"original").unwrap();
         fs::write(&launcher, b"old launcher").unwrap();
-        let paths = vec![PathBuf::from("tequila.exe"), PathBuf::from("README.md")];
+        let paths = vec![PathBuf::from("eloise.exe"), PathBuf::from("README.md")];
         plan_rollback(root, &sha_hex(b"next"), &paths).unwrap();
         fs::write(&core, b"incomplete").unwrap();
         fs::write(&added, b"partial").unwrap();
@@ -1290,27 +1307,27 @@ mod tests {
     #[test]
     fn parses_sha256sums_lines() {
         let hash = "6d8e088e9e26c112fccf49f4655b974637f537947412da59fe8942ec71a720ae";
-        let text = format!("# release sums\n{hash}  tequila-win64.zip\n");
+        let text = format!("# release sums\n{hash}  eloise-win64.zip\n");
         assert_eq!(parse_checksum(&text, ASSET_NAME).as_deref(), Some(hash));
-        let star = format!("{} *dist/tequila-win64.zip\n", hash.to_uppercase());
+        let star = format!("{} *dist/eloise-win64.zip\n", hash.to_uppercase());
         assert_eq!(parse_checksum(&star, ASSET_NAME).as_deref(), Some(hash));
-        assert_eq!(parse_checksum("badhash  tequila-win64.zip", ASSET_NAME), None);
+        assert_eq!(parse_checksum("badhash  eloise-win64.zip", ASSET_NAME), None);
     }
 
     #[test]
     fn release_stamps_reject_mixed_or_development_binaries() {
         let temp = tempfile::tempdir().unwrap();
-        let exe = temp.path().join("tequila.exe");
+        let exe = temp.path().join("eloise.exe");
         let id = "123456abcdef-20261216000000";
-        fs::write(&exe, format!("MZ...TEQUILA-BUILD-ID:{id};")).unwrap();
+        fs::write(&exe, format!("MZ...ELOISE-BUILD-ID:{id};")).unwrap();
         assert_eq!(installed_build_id(&exe).as_deref(), Some(id));
         fs::write(
             &exe,
-            format!("MZ...TEQUILA-BUILD-ID:{id};TEQUILA-BUILD-ID:000000abcdef-20261216000000;"),
+            format!("MZ...ELOISE-BUILD-ID:{id};ELOISE-BUILD-ID:000000abcdef-20261216000000;"),
         )
         .unwrap();
         assert_eq!(installed_build_id(&exe), None);
-        fs::write(&exe, "MZ...TEQUILA-BUILD-ID:0.2.0-dev;").unwrap();
+        fs::write(&exe, "MZ...ELOISE-BUILD-ID:0.2.0-dev;").unwrap();
         assert_eq!(installed_build_id(&exe), None);
     }
 
@@ -1318,11 +1335,11 @@ mod tests {
     fn orphaned_sidecars_abort_before_the_update_is_published() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        fs::write(root.join("tequila.exe"), b"original").unwrap();
+        fs::write(root.join("eloise.exe"), b"original").unwrap();
         let zip = root.join("partial.zip");
         let mut archive = zip::ZipWriter::new(File::create(&zip).unwrap());
         archive
-            .start_file("tequila.exe", SimpleFileOptions::default())
+            .start_file("eloise.exe", SimpleFileOptions::default())
             .unwrap();
         archive.write_all(b"replacement").unwrap();
         archive
@@ -1335,7 +1352,7 @@ mod tests {
         drop(archive.finish().unwrap());
         let error = apply_archive(File::open(zip).unwrap(), root).unwrap_err();
         assert!(error.to_string().contains("Orphaned shader file"));
-        assert_eq!(fs::read(root.join("tequila.exe")).unwrap(), b"original");
+        assert_eq!(fs::read(root.join("eloise.exe")).unwrap(), b"original");
         assert!(!root.join(JOURNAL).exists());
     }
 
@@ -1400,21 +1417,21 @@ mod tests {
     }
 
     /// A package as scripts/build-release.ps1 made it, over an older install: everything in it arrives, what it no longer
-    /// has goes, and what is the player's stays. TEQUILA_TEST_ZIP names the package.
+    /// has goes, and what is the player's stays. ELOISE_TEST_ZIP names the package.
     #[test]
     #[ignore = "needs a built package"]
     fn a_built_package_updates_an_older_install() {
-        let zip = std::env::var_os("TEQUILA_TEST_ZIP").expect("TEQUILA_TEST_ZIP");
+        let zip = std::env::var_os("ELOISE_TEST_ZIP").expect("ELOISE_TEST_ZIP");
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let put = |name: &str, bytes: &[u8]| {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), bytes).unwrap();
         };
-        let mine = ["native/render.pack", "native/render.pack.from", "native/tequila.exe", "native/prepared.txt", "mods/some.dll", "dlss/nvngx_dlss.dll", "ultrawide/uw-options.ini", "bindings.ini"];
+        let mine = ["native/render.pack", "native/render.pack.from", "native/eloise.exe", "native/prepared.txt", "mods/some.dll", "dlss/nvngx_dlss.dll", "ultrawide/uw-options.ini", "bindings.ini"];
         let retired = ["dxil", "cbvs", "srvs", "tsrvs"].map(|ext| format!("shader-replace/7e39ed4b99383eeb.pixel.{ext}"));
         let shipped = crate::native::SHIPPED;
-        for name in mine.into_iter().chain(retired.iter().map(String::as_str)).chain(shipped).chain(["tequila.exe"]) {
+        for name in mine.into_iter().chain(retired.iter().map(String::as_str)).chain(shipped).chain(["eloise.exe"]) {
             put(name, b"old");
         }
         let (launcher, installed) = apply_archive(File::open(&zip).unwrap(), root).unwrap();
@@ -1427,7 +1444,7 @@ mod tests {
             member.read_to_end(&mut bytes).unwrap();
             if fs::read(root.join(&name)).is_ok_and(|there| there == bytes) { arrived += 1 } else { left_out.push(name) }
         }
-        assert_eq!(left_out, ["tequila-launcher.exe"], "(that one is replaced on its own)");
+        assert_eq!(left_out, ["eloise-launcher.exe"], "(that one is replaced on its own)");
         assert!(arrived > 400, "{arrived}");
         assert!(retired.iter().all(|name| !root.join(name).exists()));
         assert!(mine.iter().all(|name| fs::read(root.join(name)).unwrap() == b"old"));
@@ -1446,19 +1463,19 @@ mod tests {
 
         let native = dir.path().join("native");
         fs::create_dir_all(&native).unwrap();
-        for made in ["render.pack", "render.pipelines", "tequila.exe"] {
+        for made in ["render.pack", "render.pipelines", "eloise.exe"] {
             fs::write(native.join(made), b"MADE").unwrap();
         }
-        fs::write(native.join("tequila_native.dll"), b"OLD").unwrap();
+        fs::write(native.join("eloise_native.dll"), b"OLD").unwrap();
 
         let zip_path = dir.path().join("release.zip");
         {
             let f = File::create(&zip_path).unwrap();
             let mut zw = zip::ZipWriter::new(f);
             let opts = SimpleFileOptions::default();
-            zw.start_file("tequila.exe", opts).unwrap();
-            zw.write_all(b"NEW-TEQUILA-CORE").unwrap();
-            zw.start_file("tequila-launcher.exe", opts).unwrap();
+            zw.start_file("eloise.exe", opts).unwrap();
+            zw.write_all(b"NEW-ELOISE-CORE").unwrap();
+            zw.start_file("eloise-launcher.exe", opts).unwrap();
             zw.write_all(b"NEW-LAUNCHER").unwrap();
             zw.start_file("shader-replace/0123456789abcdef.pixel.dxil", opts)
                 .unwrap();
@@ -1468,7 +1485,7 @@ mod tests {
                 zw.write_all(b"NEW-NATIVE").unwrap();
             }
             // What a native start makes on the player's PC is never a release's to bring.
-            for name in ["native/render.pack", "native/tequila.exe", "native/D3D12/other.dll", "native/x/tequila_native.dll"] {
+            for name in ["native/render.pack", "native/eloise.exe", "native/D3D12/other.dll", "native/x/eloise_native.dll"] {
                 zw.start_file(name, opts).unwrap();
                 zw.write_all(b"OVERWRITE").unwrap();
             }
@@ -1480,11 +1497,11 @@ mod tests {
             zw.finish().unwrap();
         }
 
-        let (launcher, installed_tequila) =
+        let (launcher, installed_eloise) =
             apply_archive(File::open(&zip_path).unwrap(), dir.path()).unwrap();
-        assert!(installed_tequila);
+        assert!(installed_eloise);
         assert_eq!(launcher.as_deref(), Some(b"NEW-LAUNCHER".as_slice()));
-        assert_eq!(fs::read(dir.path().join("tequila.exe")).unwrap(), b"NEW-TEQUILA-CORE");
+        assert_eq!(fs::read(dir.path().join("eloise.exe")).unwrap(), b"NEW-ELOISE-CORE");
         assert_eq!(
             fs::read(dir.path().join("shader-replace/0123456789abcdef.pixel.dxil")).unwrap(),
             b"SHADER"
@@ -1492,7 +1509,7 @@ mod tests {
         for name in crate::native::SHIPPED {
             assert_eq!(fs::read(dir.path().join(name)).unwrap(), b"NEW-NATIVE", "{name}");
         }
-        for made in ["render.pack", "render.pipelines", "tequila.exe"] {
+        for made in ["render.pack", "render.pipelines", "eloise.exe"] {
             assert_eq!(fs::read(native.join(made)).unwrap(), b"MADE", "{made}");
         }
         assert!(!native.join("D3D12/other.dll").exists() && !native.join("x").exists());
@@ -1504,17 +1521,14 @@ mod tests {
     #[test]
     fn allowed_github_hosts_rejects_untrusted_urls() {
         assert!(allowed_update_url(
-            "https://github.com/recompdev/tequila/releases/download/v0.2.0/tequila-win64.zip"
+            "https://github.com/Pooldead666/Eloise/releases/download/v0.2.0/eloise-win64.zip"
         ));
         assert!(allowed_update_url(
-            "https://objects.githubusercontent.com/abc/tequila-win64.zip"
+            "https://objects.githubusercontent.com/abc/eloise-win64.zip"
         ));
-        assert!(!allowed_update_url("http://github.com/recompdev/tequila"));
-        assert!(allowed_update_url(
-            "https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"
-        ));
-        assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));
-        assert!(!allowed_update_url("https://evil.example.com/tequila-win64.zip"));
+        assert!(!allowed_update_url("http://github.com/Pooldead666/Eloise"));
+        assert!(!allowed_update_url("https://github.com.evil.example/x.zip"));
+        assert!(!allowed_update_url("https://evil.example.com/eloise-win64.zip"));
     }
 
     /// Network: `cargo test -- --ignored github_release_is_usable`.

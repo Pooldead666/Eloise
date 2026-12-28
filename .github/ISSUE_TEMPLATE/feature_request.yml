@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea or improvement for TEQUILA.
+description: An idea or improvement for ELOISE.
 labels: ["enhancement"]
 body:
   - type: textarea

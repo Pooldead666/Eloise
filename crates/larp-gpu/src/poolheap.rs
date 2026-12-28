@@ -1578,7 +1578,7 @@ impl TileHeap {
 /// W5A (kept): a texture's tiles over pages it does not share (and the
 /// host's extra tiles, which stand for none) never land on the live tiles
 /// of another texture because the two shared one unrelated page. Adapted
-/// from larp-more-better v0.6.1 (`1ba3715`, GPL-3.0-or-later): Tequila's
+/// from larp-more-better v0.6.1 (`1ba3715`, GPL-3.0-or-later): Eloise's
 /// tiled packer had dropped both the covered-page check and the pair
 /// budget, so members on disjoint halves of one page shared its tile.
 fn tile_layout(sizes: &[(u64, u64)], rules: &Tiles) -> (Vec<u64>, Vec<Option<Vec<u32>>>, u64) {

@@ -1,15 +1,15 @@
-//! The game as a Windows program of its own (`native/`, from Hustler by CoinTosser and Darner by C-GDev, both GPL-3.0-or-later): `tequila run <game>
+//! The game as a Windows program of its own (`native/`, from Hustler by CoinTosser and Darner by C-GDev, both GPL-3.0-or-later): `eloise run <game>
 //! --execute` makes that program from the player's own copy of the game and starts it instead of loading the console's. This start is Darner's
 //! (`apps/darner/src/native.rs`), as are the parts below it.
 //!
-//! All of it lies in the folder `native` beside `tequila.exe`; nothing is ever written among the game's files:
+//! All of it lies in the folder `native` beside `eloise.exe`; nothing is ever written among the game's files:
 //!
-//! - `tequila_native.dll` and `tequila-native.exe` are carried in `tequila.exe` and written there ([`parts`]), and Microsoft's `D3D12Core.dll` is copied
-//!   from Tequila's own `D3D12\`;
+//! - `eloise_native.dll` and `eloise-native.exe` are carried in `eloise.exe` and written there ([`parts`]), and Microsoft's `D3D12Core.dll` is copied
+//!   from Eloise's own `D3D12\`;
 //! - `render.pack` is made there once from the game's files ([`making`]);
 //! - `render.pipelines`, the list of the engine's pipelines, is no part of the game's files: only the game having run says it. It is made of what
-//!   Tequila saw the engine create here, and of a list `tequila.exe` may carry ([`list`]);
-//! - `tequila.exe`, the game's program, is made by `tequila-native.exe` at every start that finds another version of it;
+//!   Eloise saw the engine create here, and of a list `eloise.exe` may carry ([`list`]);
+//! - `eloise.exe`, the game's program, is made by `eloise-native.exe` at every start that finds another version of it;
 //! - what this card's driver makes of the pipelines goes into the cache folder before the first play ([`prepare`]).
 //!
 //! `LARP_ENGINE` (`native`, `classic` or `auto`) chooses; with `auto`, or without it, `engine` in the native menu's file (`menu_style.ini` beside
@@ -31,7 +31,7 @@ mod window;
 
 mod preflight {
     //! Whether a card of this PC can draw what the native program asks of it, before anything is made for it: the same questions as the program's own
-    //! (`native/`'s `render/card.rs`), asked in a process of its own (`tequila native-card`), so that the classic start has no device of ours in it and a
+    //! (`native/`'s `render/card.rs`), asked in a process of its own (`eloise native-card`), so that the classic start has no device of ours in it and a
     //! driver that fails here ends nobody else. From Darner's `native/card.rs` (GPL-3.0-or-later).
 
     use super::card::{self, NVIDIA};
@@ -223,8 +223,8 @@ enum Engine {
 const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
 /// Its file.
 const GAME: &str = "game_scarlett_master.exe";
-/// The program made: NVIDIA's profile, which `tequila nvprofile` sets, goes by this name.
-const PROGRAM: &str = "tequila.exe";
+/// The program made: NVIDIA's profile, which `eloise nvprofile` sets, goes by this name.
+const PROGRAM: &str = "eloise.exe";
 /// What the program's log says once all of ours is in place, and how long a start may take to get there.
 const BEGINS: &str = "everything is in place; the game begins";
 const START: Duration = Duration::from_secs(90);
@@ -238,17 +238,17 @@ const PROGRAMS: u64 = 512 << 20;
 const SPARE: u64 = 4 << 30;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Puts Microsoft's Direct3D runtime beside `tequila.exe` where it is missing ([`parts::own_runtime`]). What goes wrong is said, and Windows decides.
+/// Puts Microsoft's Direct3D runtime beside `eloise.exe` where it is missing ([`parts::own_runtime`]). What goes wrong is said, and Windows decides.
 pub(crate) fn own_runtime() {
     let beside = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_owned));
     match beside.as_deref().map(parts::own_runtime) {
-        Some(Ok(true)) => tracing::info!("Direct3D: D3D12\\D3D12Core.dll was missing beside tequila.exe, or another version, and is there now"),
-        Some(Err(why)) => tracing::warn!("Direct3D: D3D12\\D3D12Core.dll beside tequila.exe: {why:#}"),
+        Some(Ok(true)) => tracing::info!("Direct3D: D3D12\\D3D12Core.dll was missing beside eloise.exe, or another version, and is there now"),
+        Some(Err(why)) => tracing::warn!("Direct3D: D3D12\\D3D12Core.dll beside eloise.exe: {why:#}"),
         _ => {}
     }
 }
 
-/// What `tequila run` was given.
+/// What `eloise run` was given.
 pub(crate) struct Run<'a> {
     pub(crate) game: &'a Path,
     pub(crate) series_s: bool,
@@ -280,10 +280,10 @@ static MAKING_FIRST: Look = Look {
     play: "Start classic",
     play_about: "Start classic keeps what is made and starts the classic version this time.",
 };
-/// The same where a file of an earlier Tequila is there, which will do.
+/// The same where a file of an earlier Eloise is there, which will do.
 static UPDATING: Look = Look {
     title: "Preparing the game",
-    about: "The game's shaders here were made by another Tequila. This one makes its own.",
+    about: "The game's shaders here were made by another Eloise. This one makes its own.",
     play: "Play now",
     play_about: "Play now keeps what is made and uses the old shaders; the next start goes on.",
 };
@@ -355,7 +355,7 @@ pub(crate) fn start(run: &Run) -> Start {
 }
 
 fn choose(run: &Run, config: &larp_core::Config, action: Action) -> Result<Start> {
-    let beside = std::env::current_exe()?.parent().context("the folder of tequila.exe")?.to_owned();
+    let beside = std::env::current_exe()?.parent().context("the folder of eloise.exe")?.to_owned();
     let folder = beside.join("native");
     // (Also before a classic start: what goes on behind the last game would take the card and the processor from this one.)
     prepare::stop_later(&folder);
@@ -367,7 +367,7 @@ fn choose(run: &Run, config: &larp_core::Config, action: Action) -> Result<Start
         return Ok(Start::Classic);
     }
     if parts::PARTS.is_empty() && !folder.is_dir() {
-        bail!("this tequila.exe does not carry it, and there is no {}", folder.display());
+        bail!("this eloise.exe does not carry it, and there is no {}", folder.display());
     }
     println!("engine         native");
     let asked = |variable: &str, file: &Path, key: &str| std::env::var(variable).ok().filter(|v| !v.trim().is_empty()).or_else(|| kept(file, key));
@@ -377,7 +377,7 @@ fn choose(run: &Run, config: &larp_core::Config, action: Action) -> Result<Start
     };
     let options = card::options(&settings_text(&settings), std::env::var("LARP_CVV").ok().as_deref(), std::env::var("LARP_ADAPTER").ok().as_deref());
     let own = std::env::var_os("LARP_LOG_FILE").map(PathBuf::from).filter(|log| log.is_absolute());
-    let logs = Logs { log: log_beside(own.as_deref().unwrap_or(&settings.with_file_name("logs").join("tequila.log"))), said_here: own.is_none() };
+    let logs = Logs { log: log_beside(own.as_deref().unwrap_or(&settings.with_file_name("logs").join("eloise.log"))), said_here: own.is_none() };
     let start = Native { run, title, beside: &beside, folder: &folder, logs: &logs, config, threads, options };
     match start.go(standalone) {
         // (Two games would write over each other's saves.)
@@ -448,7 +448,7 @@ struct Native<'a> {
     run: &'a Run<'a>,
     /// The game's folder.
     title: &'a Path,
-    /// That of `tequila.exe`, and `native` in it.
+    /// That of `eloise.exe`, and `native` in it.
     beside: &'a Path,
     folder: &'a Path,
     logs: &'a Logs,
@@ -554,7 +554,7 @@ impl Native<'_> {
     fn make_program(&self, program: &Path) -> Result<()> {
         use std::os::windows::process::CommandExt;
         let mut maker = Command::new(self.folder.join(parts::MAKER));
-        maker.arg("pc-program").args([self.run.game, program]).arg(env!("TEQUILA_BUILD_ID"));
+        maker.arg("pc-program").args([self.run.game, program]).arg(env!("ELOISE_BUILD_ID"));
         let made = maker.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW).output().context("making the game's Windows program")?;
         if !made.status.success() {
             bail!("the game's Windows program was not made: {} {}", made.status, String::from_utf8_lossy(&made.stderr).trim());
@@ -577,13 +577,13 @@ impl Native<'_> {
                 run.env(variable, models);
             }
         }
-        // One file of keys for both engines: the one beside `tequila.exe`, where there is one.
+        // One file of keys for both engines: the one beside `eloise.exe`, where there is one.
         let keys = self.beside.join("bindings.ini");
         if unset("LARP_MNK_BINDINGS") && keys.is_file() {
             run.env("LARP_MNK_BINDINGS", keys);
         }
         rr::forward(run, unset("LARP_DLSS_RR_PRESET"), std::env::var("LARP_RR_PRESET").ok().as_deref());
-        // What `tequila run` takes on its command line, where the environment says nothing. (Series X is what the program takes for itself.)
+        // What `eloise run` takes on its command line, where the environment says nothing. (Series X is what the program takes for itself.)
         let given = [
             ("LARP_CONSOLE", self.run.series_s.then(|| "series-s".to_owned())),
             ("LARP_STREAM_BUDGET_MB", self.run.stream_budget.map(|mb| mb.to_string())),
@@ -713,7 +713,7 @@ fn make_list(folder: &Path, game: &Path, from: &[PathBuf]) {
     }
 }
 
-/// Has the files made that are missing or of another version, in a process of its own, with the window. Those of an earlier Tequila are used where the
+/// Has the files made that are missing or of another version, in a process of its own, with the window. Those of an earlier Eloise are used where the
 /// new ones cannot be made, or the player does not want to wait for them.
 fn make(game: &Path, folder: &Path, source: &making::Source, job: &prepare::Job, standalone: bool) -> Result<Next> {
     let missing = making::missing(folder, source, &making::STEPS);
@@ -726,10 +726,10 @@ fn make(game: &Path, folder: &Path, source: &making::Source, job: &prepare::Job,
         if !will_do {
             return Err(why);
         }
-        println!("native         {names}: that of an earlier Tequila stays in use: {why:#}");
+        println!("native         {names}: that of an earlier Eloise stays in use: {why:#}");
         return Ok(Next::On(0));
     }
-    println!("native         made from the game's files now{}: {names}", if will_do { ", for it is of an earlier Tequila" } else { "" });
+    println!("native         made from the game's files now{}: {names}", if will_do { ", for it is of an earlier Eloise" } else { "" });
     let mut other = Command::new(std::env::current_exe()?);
     other.arg("native-make").args([game, folder]).args([source.build, source.by]);
     let look = if standalone {
@@ -745,7 +745,7 @@ fn make(game: &Path, folder: &Path, source: &making::Source, job: &prepare::Job,
     Ok(match window::show(other, look, (0, usize::from(job.no_room().is_none()))) {
         Outcome::Finished(Ok(ended)) if ended.success() => Next::On(missing.len()),
         Outcome::Finished(ended) if will_do => {
-            println!("native         {names}: that of an earlier Tequila stays in use: {}", failed(ended));
+            println!("native         {names}: that of an earlier Eloise stays in use: {}", failed(ended));
             Next::On(0)
         }
         Outcome::Finished(ended) => bail!("the files were not made: {}", failed(ended)),
@@ -801,7 +801,7 @@ fn without_classics_switch() -> bool {
     set
 }
 
-/// What a start has done in a process of its own (`tequila native-...`, not for players): its exit code. `None`: this process is something else.
+/// What a start has done in a process of its own (`eloise native-...`, not for players): its exit code. `None`: this process is something else.
 pub(crate) fn helper() -> Option<i32> {
     let mut given = std::env::args_os().skip(1);
     let what = given.next()?;
@@ -838,7 +838,7 @@ pub(crate) fn helper() -> Option<i32> {
     Some(code)
 }
 
-/// The command line of this start. Usually its own; but the native program, asked by the player for the classic version, starts `tequila.exe` with
+/// The command line of this start. Usually its own; but the native program, asked by the player for the classic version, starts `eloise.exe` with
 /// nothing but the game's own arguments (`native/`'s `system::ending`). `None`: a start that still waits for that game takes it from here.
 pub(crate) fn arguments() -> Option<Vec<OsString>> {
     let own: Vec<OsString> = std::env::args_os().collect();
@@ -912,7 +912,7 @@ mod tests {
 
     impl Scratch {
         pub(super) fn new(name: &str) -> Scratch {
-            let at = std::env::temp_dir().join(format!("tequila-native-{name}-{}", std::process::id()));
+            let at = std::env::temp_dir().join(format!("eloise-native-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&at);
             std::fs::create_dir_all(&at).unwrap();
             Scratch(at)
@@ -983,8 +983,8 @@ mod tests {
         let config = larp_core::Config { game_dir: None, cache_dir: at.0.join("cache"), data_dir: at.0.join("data") };
         let run = Run { game: &at.0.join("game").join(GAME), series_s: true, stream_budget: Some(3000), card_budget: None, arguments: &[] };
         let (title, folder) = (at.0.join("game"), at.0.join("native"));
-        let logs = Logs { log: log_beside(&at.0.join("tequila.log")), said_here: false };
-        assert_eq!(logs.log, at.0.join("tequila-native.log"));
+        let logs = Logs { log: log_beside(&at.0.join("eloise.log")), said_here: false };
+        assert_eq!(logs.log, at.0.join("eloise-native.log"));
         let native = Native { run: &run, title: &title, beside: &at.0, folder: &folder, logs: &logs, config: &config, threads: 1, options: card::Options::default() };
         let mut command = Command::new("x");
         native.around(&mut command, 0xfedc_ba98_0000_0012);
@@ -1013,8 +1013,8 @@ mod tests {
 
     #[test]
     fn a_classic_start_asked_for_in_the_game_is_a_run() {
-        let own = ["tequila.exe", "-skipToIIS"].map(OsString::from).to_vec();
-        assert_eq!(classic_arguments(own, "g.exe".into()), ["tequila.exe", "run", "g.exe", "--execute", "--", "-skipToIIS"].map(OsString::from));
+        let own = ["eloise.exe", "-skipToIIS"].map(OsString::from).to_vec();
+        assert_eq!(classic_arguments(own, "g.exe".into()), ["eloise.exe", "run", "g.exe", "--execute", "--", "-skipToIIS"].map(OsString::from));
     }
 
     #[test]
@@ -1035,7 +1035,7 @@ mod tests {
     fn a_game_that_ends_while_starting_says_why() {
         let at = Scratch::new("watch");
         let log = at.0.join("game.log");
-        std::fs::write(&log, "INFO one\nERROR tequila_pc::start: the game cannot start: there is no card\nINFO gone\n").unwrap();
+        std::fs::write(&log, "INFO one\nERROR eloise_pc::start: the game cannot start: there is no card\nINFO gone\n").unwrap();
         let ends = |code: &str| Command::new("cmd").args(["/c", "exit", code]).spawn().unwrap();
         let why = watch(&mut ends("1"), &log).map(|_| ()).unwrap_err().to_string();
         assert!(why.starts_with("the game ended while starting: there is no card (its log: "), "{why}");

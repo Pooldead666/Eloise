@@ -265,7 +265,7 @@ pub(crate) struct Texture {
 
 impl Texture {
     #[inline]
-    #[allow(dead_code)] // Beer RR: used by the surface guide layers, not wired in Tequila
+    #[allow(dead_code)] // Beer RR: used by the surface guide layers, not wired in Eloise
     pub(crate) fn resource(&self) -> *mut core::ffi::c_void {
         self.resource
     }

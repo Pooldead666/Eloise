@@ -1,5 +1,5 @@
-//! Release guard for v0.7.2 (eeb86ae); in Tequila the two source digests are
-//! Tequila's own (its translator carries its rules), pinned at the v0.7.3 sync. Run after building larp with the release DXC.
+//! Release guard for v0.7.2 (eeb86ae); in Eloise the two source digests are
+//! Eloise's own (its translator carries its rules), pinned at the v0.7.3 sync. Run after building larp with the release DXC.
 //! Set VODKA_SHADER_REPLACE_DIR to check a staged package instead of the build tree.
 //! Before building, use `-- --skip shipped_replacements` to check just the source invariants.
 //! A new executable still changes the manifest identity. These checks guard the

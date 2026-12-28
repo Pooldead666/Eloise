@@ -344,7 +344,7 @@ fn parse_file(text: &str, compat: bool) -> Result<Bindings> {
             b.extra_lines.push(raw.to_owned());
             continue;
         }
-        // Tequila writes no sections, so each one belongs to another tool: its
+        // Eloise writes no sections, so each one belongs to another tool: its
         // keys stay there untouched, even if they are named like ours.
         if in_section {
             b.extra_lines.push(raw.to_owned());
@@ -610,7 +610,7 @@ mod tests {
     }
 
     #[test]
-    fn foreign_section_keys_never_replace_tequilas_own() {
+    fn foreign_section_keys_never_replace_eloises_own() {
         let own = "Sensitivity = 2\nNativeAim = 0\nMoveUp = W\nA = Space\n";
         let section = "[Mod]\nEnabled = 0\nSensitivity = 99\nNativeAim = 1\nMoveUp = Up\nA = nonsense\nFocus = 3 ; note\n";
         let expected = parse(own).unwrap();

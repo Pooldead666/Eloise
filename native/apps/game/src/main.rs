@@ -1,10 +1,10 @@
-//! `tequila-native pc-program <the game's exe> <the PC program> [<the version's name>]`: makes the game's program into one Windows starts
-//! (`tequila_pc::system::program`, docs/PC_SYSTEM.md). The new file belongs beside `tequila_native.dll`, in which it begins, and stays on this computer: it is the player's own game.
+//! `eloise-native pc-program <the game's exe> <the PC program> [<the version's name>]`: makes the game's program into one Windows starts
+//! (`eloise_pc::system::program`, docs/PC_SYSTEM.md). The new file belongs beside `eloise_native.dll`, in which it begins, and stays on this computer: it is the player's own game.
 use std::path::Path;
 use std::process::ExitCode;
 
-use tequila_pc::system::program;
-use tequila_pc::title;
+use eloise_pc::system::program;
+use eloise_pc::title;
 
 fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args_os().skip(1).collect();
@@ -12,7 +12,7 @@ fn main() -> ExitCode {
         [what, exe, out] => (what, exe, out, String::new()),
         [what, exe, out, name] => (what, exe, out, name.to_string_lossy().into_owned()),
         _ => {
-            eprintln!("tequila-native pc-program <the game's {}> <the PC program> [<the version's name>]", title::PROGRAM);
+            eprintln!("eloise-native pc-program <the game's {}> <the PC program> [<the version's name>]", title::PROGRAM);
             return ExitCode::from(2);
         }
     };

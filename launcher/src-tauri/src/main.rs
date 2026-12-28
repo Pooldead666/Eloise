@@ -368,7 +368,7 @@ async fn install_update(
                 .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
             ensure!(
                 !state.runner.busy(),
-                "Stop TEQUILA before installing an update"
+                "Stop ELOISE before installing an update"
             );
             ensure!(!native::running(), native::RUNNING);
             if let Some(folder) = native::folder(&larp_exe) {
@@ -383,16 +383,14 @@ async fn install_update(
 
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
-    ("bmc", "https://buymeacoffee.com/recompdev"),
-    ("kofi", "https://buymeacoffee.com/recompdev"),
-    ("fluxer", "https://fluxer.gg/bRXXJq3X"),
+    ("project", "https://github.com/Pooldead666/Eloise"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
     ("discord-dev", "https://discord.com/developers/applications"),
 ];
 
-/// The folder `tequila.exe` runs from (its runtimes, the MFG ini), or the
-/// launcher's own folder when tequila.exe is not chosen yet.
+/// The folder `eloise.exe` runs from (its runtimes, the MFG ini), or the
+/// launcher's own folder when eloise.exe is not chosen yet.
 fn runtime_root(state: &Launcher, config: &Config) -> PathBuf {
     process::runtime_dir(&config.paths.larp_exe).unwrap_or_else(|_| state.base.clone())
 }
@@ -450,7 +448,7 @@ async fn native_state(config: Config) -> Reply<native::State> {
 fn game_running(state: State<'_, Launcher>) -> bool {
     match state.runner.kind() {
         Some(process::Kind::Play) => true,
-        // (That `tequila.exe` is at work for the launcher.)
+        // (That `eloise.exe` is at work for the launcher.)
         Some(_) => native::running(),
         None => game_state::sample(None, None).is_some(),
     }
@@ -471,7 +469,7 @@ async fn clean_native(state: State<'_, Launcher>, config: Config) -> Reply<u64> 
                 .operations
                 .try_lock()
                 .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
-            ensure!(!state.runner.busy(), "Stop TEQUILA before deleting its files");
+            ensure!(!state.runner.busy(), "Stop ELOISE before deleting its files");
             native::clean(&config)
         })())
     })
@@ -498,7 +496,7 @@ fn with_saves<T>(state: &Launcher, access: SaveAccess, action: impl FnOnce() -> 
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
     if matches!(access, SaveAccess::Replace) {
-        ensure!(!state.runner.busy(), "Stop TEQUILA before replacing saves");
+        ensure!(!state.runner.busy(), "Stop ELOISE before replacing saves");
         // (Also one that an earlier launcher started.)
         ensure!(!native::running(), native::RUNNING);
     }
@@ -588,34 +586,34 @@ fn launcher_folder() -> Option<PathBuf> {
 }
 
 #[tauri::command]
-async fn inspect_tequila_install(
+async fn inspect_eloise_install(
     state: State<'_, Launcher>,
     data_dir: PathBuf,
     cache_dir: Option<PathBuf>,
     custom_dir: Option<PathBuf>,
-) -> Reply<migrate::TequilaInstallPreview> {
+) -> Reply<migrate::EloiseInstallPreview> {
     let base = state.base.clone();
     async_runtime::spawn_blocking(move || {
-        migrate::inspect_tequila_install(&base, &data_dir, launcher_folder().as_deref(), cache_dir.as_deref(), custom_dir.as_deref())
+        migrate::inspect_eloise_install(&base, &data_dir, launcher_folder().as_deref(), cache_dir.as_deref(), custom_dir.as_deref())
     })
     .await
     .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
-async fn import_from_tequila(
+async fn import_from_eloise(
     state: State<'_, Launcher>,
     config: Config,
     source_dir: PathBuf,
-    options: migrate::TequilaImportOptions,
-) -> Reply<migrate::TequilaImportReport> {
+    options: migrate::EloiseImportOptions,
+) -> Reply<migrate::EloiseImportReport> {
     save_operation(state, SaveAccess::Replace, move |state| {
         let _settings = state.settings_io.lock().unwrap();
         let install_dir = launcher_folder();
         if options.shaders && let Some(install) = &install_dir {
             native::stop_later(&install.join("native"))?;
         }
-        migrate::import_from_tequila(&state.base, install_dir.as_deref(), config, &source_dir, &options)
+        migrate::import_from_eloise(&state.base, install_dir.as_deref(), config, &source_dir, &options)
     })
     .await
 }
@@ -699,7 +697,7 @@ fn support_bundle(state: State<'_, Launcher>) -> Reply<SupportBundle> {
         let hardware = hardware::detect();
         let env = state.runner.last_launch_env();
         let (text, saved_to) =
-            support::collect(&state.base, &hardware, &env, env!("TEQUILA_BUILD_ID"))?;
+            support::collect(&state.base, &hardware, &env, env!("ELOISE_BUILD_ID"))?;
         Ok(SupportBundle { text, saved_to })
     })())
 }
@@ -726,7 +724,7 @@ async fn make_report(state: State<'_, Launcher>) -> Reply<report::Report> {
             hardware: &hardware,
             pc: &pc,
             launch_env: &state.runner.last_launch_env(),
-            build_id: env!("TEQUILA_BUILD_ID"),
+            build_id: env!("ELOISE_BUILD_ID"),
             checks: checks.join().unwrap_or_default(),
             anonymizer: &support::Anonymizer::from_env(),
         }))
@@ -746,14 +744,14 @@ fn show_report(state: State<'_, Launcher>, name: String) -> Reply<()> {
 }
 
 /// The build's identity (`build.rs`), kept in the executable as
-/// `TEQUILA-BUILD-ID:<id>;`.
+/// `ELOISE-BUILD-ID:<id>;`.
 #[used]
-static BUILD_ID: &str = concat!("TEQUILA-BUILD-ID:", env!("TEQUILA_BUILD_ID"), ";");
+static BUILD_ID: &str = concat!("ELOISE-BUILD-ID:", env!("ELOISE_BUILD_ID"), ";");
 
 // Adapted from VK v0.8.1 (da4549a), GPL-3.0-or-later.
 fn portable_directory(dir: &Path) -> bool {
     // Native Windows file lookup accepts mixed-case marker names.
-    ["tequila-portable.txt", "vodka-portable.txt", "launcher-config.json"]
+    ["eloise-portable.txt", "vodka-portable.txt", "launcher-config.json"]
         .iter()
         .any(|name| dir.join(name).is_file())
 }
@@ -762,7 +760,7 @@ fn portable_directory(dir: &Path) -> bool {
 fn portable_markers_and_existing_config_each_enable_portable_mode() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
-    for name in ["tequila-portable.txt", "vodka-portable.txt", "launcher-config.json"] {
+    for name in ["eloise-portable.txt", "vodka-portable.txt", "launcher-config.json"] {
         let path = dir.join(name);
         fs::write(&path, b"").unwrap();
         assert!(portable_directory(dir), "{name}");
@@ -775,7 +773,7 @@ fn portable_markers_and_existing_config_each_enable_portable_mode() {
 fn portable_mode_requires_a_marker_file_or_config() {
     let tmp = tempfile::tempdir().unwrap();
     assert!(!portable_directory(tmp.path()));
-    fs::create_dir(tmp.path().join("tequila-portable.txt")).unwrap();
+    fs::create_dir(tmp.path().join("eloise-portable.txt")).unwrap();
     fs::write(tmp.path().join("launcher-config.json.bak"), b"").unwrap();
     assert!(!portable_directory(tmp.path()));
 }
@@ -784,7 +782,7 @@ fn portable_mode_requires_a_marker_file_or_config() {
 #[test]
 fn portable_marker_accepts_mixed_case_on_windows() {
     let tmp = tempfile::tempdir().unwrap();
-    fs::write(tmp.path().join("Tequila-Portable.TXT"), b"").unwrap();
+    fs::write(tmp.path().join("Eloise-Portable.TXT"), b"").unwrap();
     assert!(portable_directory(tmp.path()));
 }
 
@@ -815,16 +813,16 @@ fn wants_play(args: impl IntoIterator<Item = std::ffi::OsString>) -> bool {
 #[test]
 fn play_flag_is_found_among_the_arguments_only() {
     let wants = |args: &[&str]| wants_play(args.iter().map(std::ffi::OsString::from));
-    assert!(wants(&["tequila-launcher.exe", "--play"]));
-    assert!(wants(&["tequila-launcher.exe", "--other", "--PLAY"]));
+    assert!(wants(&["eloise-launcher.exe", "--play"]));
+    assert!(wants(&["eloise-launcher.exe", "--other", "--PLAY"]));
     for args in [
         &[][..],
-        &["tequila-launcher.exe"],
+        &["eloise-launcher.exe"],
         &["--play"],
-        &["tequila-launcher.exe", "play"],
-        &["tequila-launcher.exe", "-play"],
-        &["tequila-launcher.exe", "--player"],
-        &["tequila-launcher.exe", "--play=1"],
+        &["eloise-launcher.exe", "play"],
+        &["eloise-launcher.exe", "-play"],
+        &["eloise-launcher.exe", "--player"],
+        &["eloise-launcher.exe", "--play=1"],
     ] {
         assert!(!wants(args), "{args:?}");
     }
@@ -892,7 +890,7 @@ fn play_and_exit(app: AppHandle, config: Result<Config>) {
     if let Err(error) = &result {
         app.dialog()
             .message(format!("{error:#}"))
-            .title("TEQUILA")
+            .title("ELOISE")
             .kind(MessageDialogKind::Error)
             .blocking_show();
     }
@@ -918,7 +916,7 @@ fn main() {
             let base = if let Some(dir) = portable {
                 dir
             } else if user_data.is_dir() {
-                user_data.join("tequila-launcher")
+                user_data.join("eloise-launcher")
             } else {
                 app.path().app_config_dir()?
             };
@@ -1023,8 +1021,8 @@ fn main() {
             list_save_backups,
             restore_save_backup,
             open_saves_folder,
-            inspect_tequila_install,
-            import_from_tequila,
+            inspect_eloise_install,
+            import_from_eloise,
             inspect_vk_profile,
             import_from_vk,
             mods::list_mods,

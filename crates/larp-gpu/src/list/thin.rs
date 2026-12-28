@@ -1393,7 +1393,7 @@ fn tail_boost() -> Option<&'static TailBoost> {
     }).as_ref()
 }
 
-/// Tequila rechecks takeovers every 2 ms. Accumulate only uninterrupted
+/// Eloise rechecks takeovers every 2 ms. Accumulate only uninterrupted
 /// timed-out waits on the same owner before granting the 5 ms tail boost.
 #[derive(Default)]
 struct TailWait {

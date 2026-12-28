@@ -25,7 +25,7 @@ use tauri::async_runtime;
 
 use super::{robots::Robots, types::HealthStatus};
 
-const USER_AGENT: &str = concat!("TequilaLauncher/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("EloiseLauncher/", env!("CARGO_PKG_VERSION"));
 const GITHUB_API: &str = "https://api.github.com";
 
 const MOST_PAGE: u64 = 16 * 1024 * 1024;

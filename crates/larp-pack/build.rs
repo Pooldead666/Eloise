@@ -77,8 +77,8 @@ fn main() {
     }
     let (mut usual, mut raw, mut native) = (merged.into_iter().collect::<Vec<_>>(), sources(&root.join("raw")), sources(&native));
     // Only mesh programs with a declared pack interface provide forms 83/84.
-    // Sources that already ship as verified form-0 native_overrides in tequila-pc are excluded here.
-    let native_overrides = shaders.join("../native/crates/tequila-pc/shaders/native_overrides");
+    // Sources that already ship as verified form-0 native_overrides in eloise-pc are excluded here.
+    let native_overrides = shaders.join("../native/crates/eloise-pc/shaders/native_overrides");
     println!("cargo:rerun-if-changed={}", native_overrides.display());
     native.retain(|(name, path)| {
         name.ends_with(".mesh")

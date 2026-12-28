@@ -62,7 +62,7 @@ impl BlobStore {
             return ReadOutcome::Miss;
         }
         let path = legacy_path(&self.dir, name);
-        // Tequila and LMB use <first two hex digits>/<remaining digits>
+        // Eloise and LMB use <first two hex digits>/<remaining digits>
         // without an extension. Also accept explicit .blob files.
         let mut legacy = read_legacy(&path);
         if legacy == ReadOutcome::Miss {

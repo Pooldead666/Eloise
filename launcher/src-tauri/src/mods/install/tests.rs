@@ -358,9 +358,9 @@ fn settings_alone_replace_those_of_an_installed_mod() {
     assert_eq!(bench.read("removed/One.ini"), b"first");
 }
 
-/// The names Tequila uses in the mods folder cannot be written by a mod.
+/// The names Eloise uses in the mods folder cannot be written by a mod.
 #[test]
-fn tequilas_own_names_are_skipped() {
+fn eloises_own_names_are_skipped() {
     let bench = Bench::new();
     let zip = bench.zip(
         "own.zip",

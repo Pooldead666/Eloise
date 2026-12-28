@@ -35,7 +35,7 @@ const STALL_LINES: usize = 300;
 const MOST_NATIVE_LOGS: usize = 4;
 /// So many reports are kept.
 const MOST_REPORTS: usize = 10;
-const PREFIX: &str = "tequila-report-";
+const PREFIX: &str = "eloise-report-";
 
 /// What a report is made from.
 pub struct Request<'a> {
@@ -109,10 +109,10 @@ fn hiding_folders(anonymizer: &Anonymizer, base: &Path, config: Option<&Config>)
         add(Some(&paths.data_dir), "<DATA>");
         add(Some(&paths.cache_dir), "<CACHE>");
         add(Some(&paths.shader_replace), "<SHADERS>");
-        add(paths.larp_exe.parent(), "<TEQUILA>");
+        add(paths.larp_exe.parent(), "<ELOISE>");
         add(paths.bindings.parent(), "<BINDINGS>");
     }
-    add(Some(base), "<TEQUILA>");
+    add(Some(base), "<ELOISE>");
     all
 }
 
@@ -128,7 +128,7 @@ fn add_native(sessions: &mut Vec<Session>, logs: &[PathBuf]) {
         let Some(text) = text_of(path) else { continue };
         let own = Session { play: true, text, ..Session::default() };
         let (Some(started), Some(ended)) = (own.started(), own.ended()) else { continue };
-        if !own.text.contains(" tequila_pc::") {
+        if !own.text.contains(" eloise_pc::") {
             continue;
         }
         match sessions.iter_mut().find(|session| session.play && session.holds(started)) {
@@ -198,7 +198,7 @@ fn modules(config: &Config) -> (Vec<Module>, Vec<Module>) {
     let native = root.join(native::FOLDER);
     let is_mod = |name: &str| name.to_ascii_lowercase().ends_with(".asi");
     let mut proxies = Vec::new();
-    for (folder, place) in [(root, "beside tequila.exe"), (native.as_path(), "native")] {
+    for (folder, place) in [(root, "beside eloise.exe"), (native.as_path(), "native")] {
         mods.extend(pcinfo::files(folder, is_mod).iter().filter_map(|path| pcinfo::module(path, place, true)));
         proxies.extend(pcinfo::files(folder, pcinfo::is_proxy).iter().filter_map(|path| pcinfo::module(path, place, true)));
         for (inner, ends) in [("plugins", [".dll", ".asi"]), ("scripts", [".dll", ".lua"])] {
@@ -527,29 +527,29 @@ mod tests {
         config.paths.data_dir = data.clone();
         config.paths.cache_dir = base.join("cache");
         config.paths.game_dir = base.join("game");
-        config.paths.larp_exe = base.join("bin").join("tequila.exe");
+        config.paths.larp_exe = base.join("bin").join("eloise.exe");
         config.launch.mfg_unlocker = PathBuf::from(r"C:\Users\Jane Doe\Desktop\MFGUnlocker.dll");
         fs::write(base.join("launcher-config.json"), serde_json::to_string(&config).unwrap()).unwrap();
-        fs::write(base.join("bin").join("tequila.exe"), "MZ").unwrap();
+        fs::write(base.join("bin").join("eloise.exe"), "MZ").unwrap();
         fs::write(base.join("bin").join("xinput1_4.dll"), "MZ proxy").unwrap();
         fs::write(base.join("bin").join("mods").join("Jane Doe.asi"), "MZ mod").unwrap();
         fs::write(base.join("game").join("bindings.ini"), "; made by jane doe\n[keys]\nforward = W\n").unwrap();
         fs::write(title.join("settings.ini"), "[picture]\nray_tracing = off\nscreenshot_folder = C:\\Users\\Jane Doe\\Shots\n").unwrap();
         fs::write(title.join("saves").join("SGTA50000"), "THE-SAVE").unwrap();
         fs::write(title.join("temp").join("a.dmp"), "THE-DUMP").unwrap();
-        fs::write(title.join("crashes.log"), format!("unix time {}, process 7\nlarp: unhandled exception 0x80000003 at tequila.exe+0x56abfa5\n  in C:\\Users\\Jane Doe\\x.dll\n", sessions::time_in(&format!("{DAY}30:05Z")).unwrap())).unwrap();
+        fs::write(title.join("crashes.log"), format!("unix time {}, process 7\nlarp: unhandled exception 0x80000003 at eloise.exe+0x56abfa5\n  in C:\\Users\\Jane Doe\\x.dll\n", sessions::time_in(&format!("{DAY}30:05Z")).unwrap())).unwrap();
         fs::write(data.join("stalls.log"), "stall: C:/Users/jane doe/x\n").unwrap();
         fs::write(
             base.join("logs").join("launcher.log"),
             format!(
-                "[launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\tequila.exe\n[stdout] {DAY}00:00.1Z  INFO tequila_pc::start: this version: aaaaaaaaaaaa-20261226000000\n[stdout] on JANES-RIG as JANE DOE, jane@doe.org, token=hunter2, pad \\\\?\\hid#vid_054c&pid_0ce6&mi_03#9&7cc23df&0&0000#{{x}}\n[stdout] {DAY}05:00.1Z  INFO x: end\n[launcher] Play finished\n\
-                 [launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\tequila.exe\n[launcher] Launcher 0.7.1 (b) {DAY}29:00Z\n[stdout] {DAY}30:00.1Z  INFO tequila_pc::start: this version: bbbbbbbbbbbb-20261226000000\n[launcher] Ended {DAY}30:06Z with 0x80000003\n[launcher] Game Assertion / Breakpoint (0x80000003): Check\n"
+                "[launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\eloise.exe\n[stdout] {DAY}00:00.1Z  INFO eloise_pc::start: this version: aaaaaaaaaaaa-20261226000000\n[stdout] on JANES-RIG as JANE DOE, jane@doe.org, token=hunter2, pad \\\\?\\hid#vid_054c&pid_0ce6&mi_03#9&7cc23df&0&0000#{{x}}\n[stdout] {DAY}05:00.1Z  INFO x: end\n[launcher] Play finished\n\
+                 [launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\eloise.exe\n[launcher] Launcher 0.7.1 (b) {DAY}29:00Z\n[stdout] {DAY}30:00.1Z  INFO eloise_pc::start: this version: bbbbbbbbbbbb-20261226000000\n[launcher] Ended {DAY}30:06Z with 0x80000003\n[launcher] Game Assertion / Breakpoint (0x80000003): Check\n"
             ),
         )
         .unwrap();
-        fs::write(base.join("logs").join("tequila-native.log"), format!("{DAY}40:00.1Z  INFO tequila_pc::start: this version: cccccccccccc-20261226000000\n{DAY}41:00.1Z  INFO x: C:\\Users\\Jane Doe\\y\n{DAY}41:00.2Z  INFO x: game {}, once D:\\Old Games\\GTA\\a.xex\n", base.join("game").display())).unwrap();
-        fs::write(base.join("logs").join("tequila-native-pipelines.log"), format!("{}\\x by jane doe\n", base.join("cache").display())).unwrap();
-        fs::write(base.join("logs").join("tequila.log"), format!("{DAY}40:00.1Z  INFO larp: starting {} on JANES-RIG\n", base.join("bin").display())).unwrap();
+        fs::write(base.join("logs").join("eloise-native.log"), format!("{DAY}40:00.1Z  INFO eloise_pc::start: this version: cccccccccccc-20261226000000\n{DAY}41:00.1Z  INFO x: C:\\Users\\Jane Doe\\y\n{DAY}41:00.2Z  INFO x: game {}, once D:\\Old Games\\GTA\\a.xex\n", base.join("game").display())).unwrap();
+        fs::write(base.join("logs").join("eloise-native-pipelines.log"), format!("{}\\x by jane doe\n", base.join("cache").display())).unwrap();
+        fs::write(base.join("logs").join("eloise.log"), format!("{DAY}40:00.1Z  INFO larp: starting {} on JANES-RIG\n", base.join("bin").display())).unwrap();
         let mut anonymizer = Anonymizer::new(Some(r"C:\Users\Jane Doe"), Some("Jane Doe"));
         anonymizer.add_name("JANES-RIG", "<PC>");
         (temp, anonymizer)
@@ -594,14 +594,14 @@ mod tests {
         }
         for name in [
             "report.json", "summary.txt", "sessions/session-1.log", "sessions/session-2.log", "sessions/session-3.log", "crashes.log", "stalls.log",
-            "native/tequila-native.log", "settings/settings.ini", "settings/launch.json", "settings/bindings.ini",
+            "native/eloise-native.log", "settings/settings.ini", "settings/launch.json", "settings/bindings.ini",
         ] {
             assert!(files.contains_key(name), "{name}");
         }
         assert_eq!(files.len(), report.files.len());
         let expected_summary = format!("{}\n", anonymizer.clean(&report.summary));
         assert!(expected_summary.lines().count() == String::from_utf8_lossy(&files["summary.txt"]).lines().count());
-        let native = String::from_utf8_lossy(&files["native/tequila-native.log"]).into_owned();
+        let native = String::from_utf8_lossy(&files["native/eloise-native.log"]).into_owned();
         assert!(native.contains(r"game <GAME>, once <path>\a.xex"), "{native}");
         let about: Value = serde_json::from_slice(&files["report.json"]).unwrap();
         assert_eq!(about["format"], json!(1));
@@ -614,7 +614,7 @@ mod tests {
         assert_eq!(told("started")[1], "2026-12-26T18:29:00Z");
         assert!(about["sessions"][1].get("screenshots").is_none());
         assert_eq!(about["mods"][0]["name"], "<USER>.asi");
-        assert_eq!((&about["proxies"][0]["name"], &about["proxies"][0]["where"]), (&json!("xinput1_4.dll"), &json!("beside tequila.exe")));
+        assert_eq!((&about["proxies"][0]["name"], &about["proxies"][0]["where"]), (&json!("xinput1_4.dll"), &json!("beside eloise.exe")));
         assert!(String::from_utf8_lossy(&files["settings/launch.json"]).contains("<path>"));
         // What it was made from is as it was.
         assert_eq!(fs::read(base.join("data").join(saves::TITLE).join("saves").join("SGTA50000")).unwrap(), b"THE-SAVE");
@@ -639,8 +639,8 @@ mod tests {
         fs::write(reports.join("mine.zip"), "x").unwrap();
         tidy(&reports);
         assert_eq!(fs::read_dir(&reports).unwrap().count(), MOST_REPORTS + 1);
-        assert!(path_of(temp.path(), "tequila-report-20261226-100024.zip").is_ok());
-        for name in ["mine.zip", "tequila-report-20261226-100010.zip", r"..\..\x.zip", r"tequila-report-..\x.zip"] {
+        assert!(path_of(temp.path(), "eloise-report-20261226-100024.zip").is_ok());
+        for name in ["mine.zip", "eloise-report-20261226-100010.zip", r"..\..\x.zip", r"eloise-report-..\x.zip"] {
             assert!(path_of(temp.path(), name).is_err(), "{name}");
         }
     }
@@ -651,7 +651,7 @@ mod tests {
         let reports = folder(temp.path());
         fs::create_dir_all(&reports).unwrap();
         fs::write(reports.join("mine.zip"), "x").unwrap();
-        for name in ["mine.zip", r"..\..\x.zip", "tequila-report-20261226-100024.zip"] {
+        for name in ["mine.zip", r"..\..\x.zip", "eloise-report-20261226-100024.zip"] {
             assert!(copy(temp.path(), name).is_err(), "{name}");
         }
     }
@@ -660,7 +660,7 @@ mod tests {
     fn dropfiles_bytes_encodes_header_and_double_nul_utf16() {
         #[cfg(windows)]
         assert_eq!(std::mem::size_of::<windows::Win32::UI::Shell::DROPFILES>(), 20);
-        let raw = Path::new(r"\\?\C:\Temp\tequila-report-20261226-120000.zip");
+        let raw = Path::new(r"\\?\C:\Temp\eloise-report-20261226-120000.zip");
         let bytes = dropfiles_bytes(raw).unwrap();
         assert_eq!(u32::from_le_bytes(bytes[0..4].try_into().unwrap()), 20);
         assert_eq!(i32::from_le_bytes(bytes[4..8].try_into().unwrap()), 0);
@@ -668,7 +668,7 @@ mod tests {
         assert_eq!(i32::from_le_bytes(bytes[12..16].try_into().unwrap()), 0);
         assert_eq!(i32::from_le_bytes(bytes[16..20].try_into().unwrap()), 1);
         let units: Vec<u16> = bytes[20..].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-        let expected: Vec<u16> = r"C:\Temp\tequila-report-20261226-120000.zip".encode_utf16().chain([0, 0]).collect();
+        let expected: Vec<u16> = r"C:\Temp\eloise-report-20261226-120000.zip".encode_utf16().chain([0, 0]).collect();
         assert_eq!(units, expected);
     }
 
@@ -684,7 +684,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let reports = folder(temp.path());
         fs::create_dir_all(&reports).unwrap();
-        let name = "tequila-report-20261226-120000.zip";
+        let name = "eloise-report-20261226-120000.zip";
         let path = reports.join(name);
         fs::write(&path, b"PK").unwrap();
         copy(temp.path(), name).unwrap();
@@ -709,13 +709,13 @@ mod tests {
         }
     }
 
-    /// `TEQUILA_REPORT_BASE=<the launcher's folder> cargo test -- --ignored make_a_real_report --nocapture`: reads that
+    /// `ELOISE_REPORT_BASE=<the launcher's folder> cargo test -- --ignored make_a_real_report --nocapture`: reads that
     /// folder and writes the report into a temporary one.
     #[test]
-    #[ignore = "reads a real launcher's folder named by TEQUILA_REPORT_BASE"]
+    #[ignore = "reads a real launcher's folder named by ELOISE_REPORT_BASE"]
     fn make_a_real_report() {
-        let from = PathBuf::from(std::env::var("TEQUILA_REPORT_BASE").expect("TEQUILA_REPORT_BASE"));
-        let base = std::env::temp_dir().join("tequila-report-test");
+        let from = PathBuf::from(std::env::var("ELOISE_REPORT_BASE").expect("ELOISE_REPORT_BASE"));
+        let base = std::env::temp_dir().join("eloise-report-test");
         fs::create_dir_all(base.join("logs")).unwrap();
         let _ = fs::copy(from.join("launcher-config.json"), base.join("launcher-config.json"));
         for entry in fs::read_dir(from.join("logs")).unwrap().flatten().filter(|entry| entry.file_name().to_string_lossy().ends_with(".log")) {
@@ -730,7 +730,7 @@ mod tests {
             hardware: &hardware,
             pc: &pcinfo::look(&hardware, &base),
             launch_env: &[],
-            build_id: env!("TEQUILA_BUILD_ID"),
+            build_id: env!("ELOISE_BUILD_ID"),
             checks: Vec::new(),
             anonymizer: &Anonymizer::from_env(),
         })

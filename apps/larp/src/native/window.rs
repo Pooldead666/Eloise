@@ -2,7 +2,7 @@
 //! long it still takes, and two buttons: go on without it (the work stops, what it made is kept, and the next start goes on from there) or quit
 //! (nothing starts).
 //!
-//! The work is done in a process of its own (`tequila native-...`), which prints how far it is ([`step_line`]). That is shown as a bar, and said on
+//! The work is done in a process of its own (`eloise native-...`), which prints how far it is ([`step_line`]). That is shown as a bar, and said on
 //! this process' own output each time another hundredth is done, for the launcher and for a console:
 //!
 //! ```text
@@ -49,7 +49,7 @@ const STEP: &str = "step ";
 pub(super) const STEPS_DONE: &str = "steps done";
 pub(super) const FAILED: &str = "failed: ";
 /// When set by the launcher, progress is written here instead of opening a separate Win32 window.
-pub(super) const EMBED_ENV: &str = "TEQUILA_NATIVE_EMBED_DIR";
+pub(super) const EMBED_ENV: &str = "ELOISE_NATIVE_EMBED_DIR";
 
 pub(super) fn clear_embed() {
     if let Some(dir) = std::env::var_os(EMBED_ENV).filter(|v| !v.is_empty()).map(std::path::PathBuf::from) {
@@ -394,10 +394,12 @@ const fn theme_of(all: [u32; 8]) -> Theme {
     }
 }
 
-const SUNSET: Theme = theme_of([0x07142b, 0x17376e, 0x1e3e78, 0xf3f7ff, 0xa9c2e8, 0xff74be, 0x5eead4, 0xfbbf24]);
-const PRESETS: [(&str, Theme); 8] = [
-    ("sunset", SUNSET),
-    ("tequila", SUNSET),
+const ELOISE: Theme = theme_of([0x07060c, 0x221b34, 0x222c4e, 0xf8f5ff, 0xc4bddc, 0xff2d95, 0x3ec6ff, 0xff9ad1]);
+const PRESETS: [(&str, Theme); 9] = [
+    ("eloise", ELOISE),
+    // Tequila's names for the launcher's own theme.
+    ("sunset", ELOISE),
+    ("tequila", ELOISE),
     ("ember", theme_of([0x0c0b0a, 0x26221f, 0x2a2522, 0xf5f2ee, 0xa89f96, 0xf97316, 0x4ade80, 0xfbbf24])),
     ("obsidian", theme_of([0x0c0c0c, 0x222222, 0x262626, 0xf2f2f2, 0xa3a3a3, 0xf5f5f5, 0x7fa68a, 0xbfa06c])),
     ("paper", theme_of([0xf7f6f3, 0xe5e2db, 0xdedbd4, 0x141413, 0x52504c, 0x141413, 0x3f6b4b, 0x8f6c2e])),
@@ -407,9 +409,9 @@ const PRESETS: [(&str, Theme); 8] = [
 ];
 
 impl Theme {
-    /// `sunset;bg=#07142b;accent=#ff74be`: a preset's name, and colours of its own.
+    /// `eloise;bg=#07060c;accent=#ff2d95`: a preset's name, and colours of its own.
     fn parse(spec: &str) -> Theme {
-        let mut theme = SUNSET;
+        let mut theme = ELOISE;
         for part in spec.split(';').map(str::trim) {
             let Some((key, value)) = part.split_once('=') else {
                 if let Some((_, preset)) = PRESETS.iter().find(|(name, _)| part.eq_ignore_ascii_case(name)) {
@@ -434,10 +436,10 @@ impl Theme {
         theme
     }
 
-    /// The gradient of the bar and of the line on top: the overlay's blue, pink and orange for Sunset, the accent's own else.
+    /// The gradient of the bar and of the line on top: the overlay's blue and pink for Eloise's own theme, the accent's own else.
     fn stops(&self) -> [Rgb; 3] {
-        if self.accent == SUNSET.accent {
-            return [rgb(0x3b82f6), rgb(0xff74be), rgb(0xffb347)];
+        if self.accent == ELOISE.accent {
+            return [rgb(0x1e7bff), rgb(0x4cc2ff), rgb(0xff2d95)];
         }
         let end = mix(self.accent, self.warn, 0.35);
         [self.accent, mix(self.accent, end, 0.5), end]
@@ -624,7 +626,7 @@ mod gdi {
             gradient(dc, &RECT { bottom: scaled(3), ..*client }, client.right, theme.stops());
             SetBkMode(dc, TRANSPARENT as i32);
             text(dc, look.title, [MARGIN, 18, right, 48], (22, true), theme.fg, DT_LEFT);
-            text(dc, "Tequila", [MARGIN, 18, right, 48], (13, true), theme.accent, DT_RIGHT);
+            text(dc, "Eloise", [MARGIN, 18, right, 48], (13, true), theme.accent, DT_RIGHT);
             text(dc, &step, [MARGIN, 56, right, 78], (15, false), if p.finished { theme.ok } else { theme.fg }, DT_LEFT);
             let bar = rect([MARGIN, 88, right, 98]);
             let radius = (bar.bottom - bar.top) / 2;
@@ -725,7 +727,7 @@ mod gdi {
         // SAFETY: a window of our own class on this thread, with its message loop.
         let made = unsafe {
             let instance = GetModuleHandleW(std::ptr::null());
-            let class = wide("TequilaNative");
+            let class = wide("EloiseNative");
             let wc = WNDCLASSEXW {
                 cbSize: size_of::<WNDCLASSEXW>() as u32,
                 style: CS_HREDRAW | CS_VREDRAW,
@@ -741,7 +743,7 @@ mod gdi {
             AdjustWindowRect(&mut r, style, 0);
             let (w, h) = (r.right - r.left, r.bottom - r.top);
             let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
-            let (none, title) = (std::ptr::null_mut(), wide("Tequila"));
+            let (none, title) = (std::ptr::null_mut(), wide("Eloise"));
             let hwnd = CreateWindowExW(0, class.as_ptr(), title.as_ptr(), style, x.max(0), y.max(0), w, h, none, none, instance, std::ptr::null());
             if hwnd.is_null() {
                 println!("native         the window could not be made ({}): it goes on without", std::io::Error::last_os_error());
@@ -948,8 +950,9 @@ mod tests {
 
     #[test]
     fn the_launchers_theme_is_taken() {
-        assert_eq!(Theme::parse(""), SUNSET);
-        assert_eq!(Theme::parse("sunset;bg=#07142b;accent=#ff74be"), SUNSET);
+        assert_eq!(Theme::parse(""), ELOISE);
+        assert_eq!(Theme::parse("eloise;bg=#07060c;accent=#ff2d95"), ELOISE);
+        assert_eq!(Theme::parse("sunset"), ELOISE);
         let own = Theme::parse("ink;accent=#ff5500;fg=#zz0000;what=#112233");
         assert_eq!((own.bg, own.accent, own.fg), ([0; 3], [0xff, 0x55, 0], [0xff; 3]));
     }
@@ -969,7 +972,7 @@ mod tests {
 
     #[test]
     fn embed_writes_state_and_handles_actions() {
-        let dir = std::env::temp_dir().join(format!("tequila-win-embed-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("eloise-win-embed-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let p = after(&[&step_line(1, 2, PIPELINES, (50, 100), Some((40000, 80000)))]);
@@ -996,7 +999,7 @@ mod tests {
         }
     }
 
-    /// Draws every state without a window; with `TEQUILA_TEST_PICTURE` as a bitmap, to look at.
+    /// Draws every state without a window; with `ELOISE_TEST_PICTURE` as a bitmap, to look at.
     #[test]
     fn every_state_is_drawn() {
         use windows_sys::Win32::Foundation::RECT;
@@ -1025,7 +1028,7 @@ mod tests {
             }
             let colours: std::collections::HashSet<u32> = pixels.iter().map(|p| p & 0xff_ffff).collect();
             assert!(colours.len() > 50, "{n}: {}", colours.len());
-            if let Some(to) = std::env::var_os("TEQUILA_TEST_PICTURE") {
+            if let Some(to) = std::env::var_os("ELOISE_TEST_PICTURE") {
                 let mut file = b"BM".to_vec();
                 [54 + 4 * pixels.len() as u32, 0, 54, 40, w as u32, (-h) as u32, 1 | 32 << 16, 0, 0, 0, 0, 0, 0].iter().for_each(|n| file.extend(n.to_le_bytes()));
                 pixels.iter().for_each(|p| file.extend(p.to_le_bytes()));

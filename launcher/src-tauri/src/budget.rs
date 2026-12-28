@@ -1,4 +1,4 @@
-//! VK v0.8.1 (94ca6b8), GPL-3.0-or-later. Tequila does not ship the
+//! VK v0.8.1 (94ca6b8), GPL-3.0-or-later. Eloise does not ship the
 //! shared advisor crate, so keep its MiB cost model and coefficients here.
 use crate::{Config, hardware::Hardware, settings::Values};
 

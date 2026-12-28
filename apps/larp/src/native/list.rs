@@ -1,5 +1,5 @@
-//! `tequila pipeline-list <out>`: the native version's `render.pipelines`, made on the player's PC from the list `tequila.exe` carries, where it was built
-//! with one (`TEQUILA_NATIVE_LIST`), and from what the engine created here.
+//! `eloise pipeline-list <out>`: the native version's `render.pipelines`, made on the player's PC from the list `eloise.exe` carries, where it was built
+//! with one (`ELOISE_NATIVE_LIST`), and from what the engine created here.
 //!
 //! The list only says what to compile before play (`native/docs/PC_RENDER.md`, "Pipelines before play"); without it the game compiles at first use.
 //! It comes from what the engine was seen to create on this PC: the lists the classic version (`created-pipelines.bin`) and the native one (`pc\created.bin`) write
@@ -252,7 +252,7 @@ pub(crate) struct Made {
 pub(crate) fn make(from: &[PathBuf], given: Option<&[u8]>, game: Option<&Path>, out: &Path) -> Result<Option<Made>> {
     let (mut all, mut have, mut refused) = (Vec::new(), HashSet::new(), 0);
     let lists = from.iter().filter(|list| list.is_file()).map(|list| read(list));
-    for list in lists.chain(given.map(|given| parse(given).context("the list this tequila.exe carries"))) {
+    for list in lists.chain(given.map(|given| parse(given).context("the list this eloise.exe carries"))) {
         let (some, not) = list?;
         refused += not;
         all.extend(some.into_iter().filter(|record| have.insert(record.clone())));
@@ -272,7 +272,7 @@ pub(crate) fn make(from: &[PathBuf], given: Option<&[u8]>, game: Option<&Path>, 
     Ok(Some(Made { pipelines: all.len(), shadows, without_shadows, refused }))
 }
 
-/// Makes the list for a `tequila.exe` to carry (`TEQUILA_NATIVE_LIST`): each pipeline of `from` once, in the one form and in the order of its bytes. Shadow
+/// Makes the list for an `eloise.exe` to carry (`ELOISE_NATIVE_LIST`): each pipeline of `from` once, in the one form and in the order of its bytes. Shadow
 /// maps of other sizes are left to the player's copy of the game. How many there are. An entry that cannot be read is an error here, and what was
 /// written is read again: it has to be the same pipelines.
 pub(crate) fn to_carry(from: &[PathBuf], out: &Path) -> Result<usize> {
@@ -305,7 +305,7 @@ fn clean(data: &[u8]) -> Result<Vec<Record>> {
         bytes.extend(&record.bytes);
     }
     if refused > 0 || bytes != data || !all.is_sorted_by(|a, b| a.bytes < b.bytes) {
-        bail!("it is not as `tequila pipeline-list --carry` makes it");
+        bail!("it is not as `eloise pipeline-list --carry` makes it");
     }
     Ok(all)
 }
@@ -455,7 +455,7 @@ mod tests {
 
     #[test]
     fn lists_become_one_and_are_compared() {
-        let folder = std::env::temp_dir().join(format!("tequila-pipeline-list-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("eloise-pipeline-list-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let [a, b, out] = ["a.bin", "b.bin", "render.pipelines"].map(|name| folder.join(name));
         assert!(make(&[a.clone()], None, None, &out).unwrap().is_none() && !out.exists());
@@ -480,7 +480,7 @@ mod tests {
 
     #[test]
     fn a_list_to_carry_has_nothing_but_the_pipelines() {
-        let folder = std::env::temp_dir().join(format!("tequila-list-to-carry-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("eloise-list-to-carry-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let [a, out] = ["a.bin", "carried.pipelines"].map(|name| folder.join(name));
         std::fs::write(&a, list(&[words(3, [0, 0], 0xAB, 4), words(1, [5, 6], 0xAB, 0), words(3, [0, 0], 0xCD, 0)])).unwrap();

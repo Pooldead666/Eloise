@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 use crate::config::{Config, LaunchOptions};
 use crate::settings::{self, Values};
 
-const FORMAT: &str = "tequila-settings";
+const FORMAT: &str = "eloise-settings";
 const VERSION: u32 = 1;
 const MAX_FILE_BYTES: u64 = 1 << 20;
 const MAX_SETTINGS: usize = 1000;
@@ -49,9 +49,9 @@ const LOCAL_SETTINGS: &[&str] = &[
 pub struct SettingsFile {
     pub format: String,
     pub version: u32,
-    /// The Tequila version that wrote the file, for the reader's information.
+    /// The Eloise version that wrote the file, for the reader's information.
     #[serde(default)]
-    pub tequila: String,
+    pub eloise: String,
     #[serde(default)]
     pub launch: Map<String, Value>,
     #[serde(default)]
@@ -65,7 +65,7 @@ pub struct Imported {
     pub values: Values,
     pub launch_count: usize,
     pub settings_count: usize,
-    pub tequila: String,
+    pub eloise: String,
 }
 
 fn launch_map(launch: &LaunchOptions) -> Result<Map<String, Value>> {
@@ -105,7 +105,7 @@ pub fn build(launch: &LaunchOptions, values: &Values) -> Result<SettingsFile> {
     Ok(SettingsFile {
         format: FORMAT.into(),
         version: VERSION,
-        tequila: env!("CARGO_PKG_VERSION").into(),
+        eloise: env!("CARGO_PKG_VERSION").into(),
         launch: map,
         settings,
     })
@@ -122,18 +122,18 @@ pub fn read(path: &Path) -> Result<SettingsFile> {
     let size = fs::metadata(path)
         .with_context(|| format!("Reading {}", path.display()))?
         .len();
-    ensure!(size <= MAX_FILE_BYTES, "This file is too large to be a Tequila settings file");
+    ensure!(size <= MAX_FILE_BYTES, "This file is too large to be an Eloise settings file");
     let bytes = fs::read(path).with_context(|| format!("Reading {}", path.display()))?;
     parse(&bytes)
 }
 
 pub fn parse(bytes: &[u8]) -> Result<SettingsFile> {
     let file: SettingsFile = serde_json::from_slice(bytes)
-        .context("This is not a Tequila settings file")?;
-    ensure!(file.format == FORMAT, "This is not a Tequila settings file");
+        .context("This is not an Eloise settings file")?;
+    ensure!(file.format == FORMAT, "This is not an Eloise settings file");
     ensure!(
         file.version <= VERSION,
-        "This settings file comes from a newer Tequila. Update Tequila to import it"
+        "This settings file comes from a newer Eloise. Update Eloise to import it"
     );
     ensure!(file.settings.len() <= MAX_SETTINGS, "This settings file has too many entries");
     for (key, value) in &file.settings {
@@ -219,7 +219,7 @@ pub fn import(base: &Path, path: &Path, data_dir: &Path, config: Config) -> Resu
         values,
         launch_count,
         settings_count,
-        tequila: file.tequila,
+        eloise: file.eloise,
     })
 }
 
@@ -293,10 +293,10 @@ mod tests {
     fn rejects_foreign_and_unsafe_files() {
         assert!(parse(b"{}").is_err());
         assert!(parse(br#"{"format":"other","version":1}"#).is_err());
-        assert!(parse(br#"{"format":"tequila-settings","version":99}"#).is_err());
-        assert!(parse(br#"{"format":"tequila-settings","version":1,"settings":{"a\nb":"1"}}"#).is_err());
-        assert!(parse(br#"{"format":"tequila-settings","version":1,"settings":{"hdr":"on\n[x]"}}"#).is_err());
-        assert!(parse(br#"{"format":"tequila-settings","version":1,"settings":{"upscaler":"dlss"}}"#).is_ok());
+        assert!(parse(br#"{"format":"eloise-settings","version":99}"#).is_err());
+        assert!(parse(br#"{"format":"eloise-settings","version":1,"settings":{"a\nb":"1"}}"#).is_err());
+        assert!(parse(br#"{"format":"eloise-settings","version":1,"settings":{"hdr":"on\n[x]"}}"#).is_err());
+        assert!(parse(br#"{"format":"eloise-settings","version":1,"settings":{"upscaler":"dlss"}}"#).is_ok());
     }
 
     #[test]

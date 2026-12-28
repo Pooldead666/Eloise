@@ -1,4 +1,4 @@
-//! Tequila's open format for a list of mods, which anyone can write and host:
+//! Eloise's open format for a list of mods, which anyone can write and host:
 //! `launcher/MOD-CATALOG.md`. A mod that lacks something is shown without it,
 //! and one without a title or an id is left out.
 

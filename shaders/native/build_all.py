@@ -45,7 +45,7 @@ STAGES = {"Compute": "compute", "Pixel": "pixel", "Quad": "quad-mask-pixel", "Me
 PROFILES = {"compute": "cs_6_6", "pixel": "ps_6_6", "quad-mask-pixel": "ps_6_6", "mesh": "ms_6_6"}
 
 # Programs changed since BASE outside native_overrides and pt (all of those are new).
-CHANGED = {"clean_pair", "fog_even", "guides", "programs/0e90505eff274aa4", "programs/34fb51b8a0312e82",
+CHANGED = {"clean_pair", "fog_even", "guides", "neural", "programs/0e90505eff274aa4", "programs/34fb51b8a0312e82",
            "programs/rays_corners4",
            "rays_corners_vector", "rays_instances_vector", "rays_positions_vector", "rays_triangles_vector",
            "screen_corner", "screen_pane", "screen_texel"}

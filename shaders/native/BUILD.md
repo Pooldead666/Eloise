@@ -36,7 +36,7 @@ of `dxc -dumpbin`, and `native/tools/meshes/asm.cpp` assembles, validates and si
 - `3e6992c064c72c10.mesh`: after `restore_mad`, the unreferenced `t255, space1` view and an empty primitive signature were
   added to the listing by hand. No script here does that, so the bytes are not reproduced.
 
-## Programs new or changed since `207a096c` (158)
+## Programs new or changed since `207a096c` (159)
 
 | DXIL | HLSL source | Profile | Entry | Defines | After dxc | Command |
 |---|---|---|---|---|---|---|
@@ -165,6 +165,7 @@ of `dxc -dumpbin`, and `native/tools/meshes/asm.cpp` assembles, validates and si
 | `clean_pair.dxil` | `native/crates/eloise-pc/shaders/clean_pair.hlsl` | `cs_6_0` | `main` | - | - | `dxc -T cs_6_0 -E main -Fo clean_pair.dxil native/crates/eloise-pc/shaders/clean_pair.hlsl` |
 | `fog_even.dxil` | `native/crates/eloise-pc/shaders/fog_even.hlsl` | `cs_6_0` | `main` | - | - | `dxc -T cs_6_0 -E main -Fo fog_even.dxil native/crates/eloise-pc/shaders/fog_even.hlsl` |
 | `guides.dxil` | `native/crates/eloise-pc/shaders/guides.hlsl` | `cs_6_0` | `main` | - | - | `dxc -T cs_6_0 -E main -Fo guides.dxil native/crates/eloise-pc/shaders/guides.hlsl` |
+| `neural.dxil` | `native/crates/eloise-pc/shaders/neural.hlsl` | `cs_6_6` | `main` | - | - | `dxc -T cs_6_6 -E main -Fo neural.dxil native/crates/eloise-pc/shaders/neural.hlsl` |
 | `programs/0e90505eff274aa4.dxil` | `native/crates/eloise-pc/shaders/programs/0e90505eff274aa4.compute.hlsl` | `cs_6_6` | `main` | - | - | `dxc -T cs_6_6 -E main -HV 2021 -O3 -Qstrip_reflect -Qstrip_debug -Fo 0e90505eff274aa4.dxil native/crates/eloise-pc/shaders/programs/0e90505eff274aa4.compute.hlsl` |
 | `programs/34fb51b8a0312e82.dxil` | `native/crates/eloise-pc/shaders/programs/34fb51b8a0312e82.compute.hlsl` | `cs_6_6` | `main` | - | - | `dxc -T cs_6_6 -E main -HV 2021 -O3 -Qstrip_reflect -Qstrip_debug -Gis -Fo 34fb51b8a0312e82.dxil native/crates/eloise-pc/shaders/programs/34fb51b8a0312e82.compute.hlsl` |
 | `programs/rays_corners4.dxil` | `native/crates/eloise-pc/shaders/programs/rays.hlsl` | `cs_6_6` | `corners4` | - | - | `dxc -T cs_6_6 -E corners4 -Fo rays_corners4.dxil native/crates/eloise-pc/shaders/programs/rays.hlsl` |
@@ -220,7 +221,6 @@ of `dxc -dumpbin`, and `native/tools/meshes/asm.cpp` assembles, validates and si
 | `estimate_raise.dxil` | `native/crates/eloise-pc/shaders/estimate.hlsl` | `cs_6_6` | `raise` | - | - | `dxc -HV 2018 -T cs_6_6 -E raise -Fo estimate_raise.dxil native/crates/eloise-pc/shaders/estimate.hlsl` |
 | `estimate_reflect_light.dxil` | `native/crates/eloise-pc/shaders/estimate.hlsl` | `cs_6_6` | `reflect_light` | - | - | `dxc -HV 2018 -T cs_6_6 -E reflect_light -Fo estimate_reflect_light.dxil native/crates/eloise-pc/shaders/estimate.hlsl` |
 | `mask.dxil` | `native/crates/eloise-pc/shaders/mask.hlsl` | `cs_6_0` | `main` | - | - | `dxc -T cs_6_0 -E main -Fo mask.dxil native/crates/eloise-pc/shaders/mask.hlsl` |
-| `neural.dxil` | `native/crates/eloise-pc/shaders/neural.hlsl` | `cs_6_6` | `main` | - | - | `dxc -T cs_6_6 -E main -Fo neural.dxil native/crates/eloise-pc/shaders/neural.hlsl` |
 | `nis.dxil` | `native/crates/eloise-pc/shaders/nis.hlsl` | `cs_6_0` | `main` | `NIS_HDR_MODE=0`, `NIS_CLAMP_OUTPUT=1` | - | `dxc -HV 2018 -T cs_6_0 -E main -D NIS_HDR_MODE=0 -D NIS_CLAMP_OUTPUT=1 -Fo nis.dxil native/crates/eloise-pc/shaders/nis.hlsl` |
 | `nis_hdr.dxil` | `native/crates/eloise-pc/shaders/nis.hlsl` | `cs_6_0` | `main` | `NIS_HDR_MODE=1`, `NIS_CLAMP_OUTPUT=0` | - | `dxc -HV 2018 -T cs_6_0 -E main -D NIS_HDR_MODE=1 -D NIS_CLAMP_OUTPUT=0 -Fo nis_hdr.dxil native/crates/eloise-pc/shaders/nis.hlsl` |
 | `parts.dxil` | `native/crates/eloise-pc/shaders/parts.hlsl` | `cs_6_6` | `main` | - | - | `dxc -T cs_6_6 -E main -Qstrip_reflect -Fo parts.dxil native/crates/eloise-pc/shaders/parts.hlsl` |

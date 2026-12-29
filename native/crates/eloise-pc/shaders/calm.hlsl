@@ -1,8 +1,8 @@
 // What rushes past, smoothed along its way: DLSS has next to nothing to go by for road close to the camera, which moves by a tenth of the picture and
 // more from one frame to the next. A third of the grain it makes of it is another in each frame, and more of it is gone in the pictures generated
 // between them: it flickers. A camera with a shutter would show it as streaks. The picture DLSS made (src/render/sharpen.rs) is smoothed by a part of the
-// way a place went on the screen, without what the camera's own turning did: the picture stays clear when one only looks around. Only the grain is:
-// where the light changes a lot, at an edge, a line on the road or a sign, it stays as sharp as it was.
+// way a place went on the screen, without what the camera's own turning did: the picture stays clear when one only looks around. (Edges are
+// no exception: kept sharp, that of the car's shadow and the road that comes out of it, new to DLSS in each frame, go on flickering.)
 //
 //   dxc -T cs_6_0 -E main -Fo calm.dxil calm.hlsl
 cbuffer Constants : register(b0)
@@ -28,8 +28,6 @@ static const float LEAST = 1.0;
 static const float MOST = 64.0;
 static const float EACH = 2.5;
 static const int LOOKS = 17;
-// Light that differs by this part from that of the place itself is no grain any more, and from twice as much on it does not count.
-static const float GRAIN = 0.3;
 
 // Which way it went, in pixels, but for the camera's turning.
 float2 went(float2 at)
@@ -66,8 +64,7 @@ void main(uint3 id : SV_DispatchThreadID)
     }
     int looks = clamp(2 * int(ceil(wide / EACH * 0.5)) + 1, 3, LOOKS);
     float2 each = way / far * wide / float(looks - 1);
-    float same = 0.25 * far + 2.0;
-    float own = light_of(here.rgb);
+    float same = 0.1 * far + 1.0;
     float3 found[LOOKS];
     float counts[LOOKS];
     float mean = 0.0;
@@ -84,9 +81,7 @@ void main(uint3 id : SV_DispatchThreadID)
             float2 other = went(there) - way;
             bool in_it = there.x >= 0.0 && there.y >= 0.0 && there.x < float(size.x) && there.y < float(size.y);
             found[i] = picture_in.SampleLevel(smooth_edges, there / float2(size), 0).rgb;
-            float light = light_of(found[i]);
-            float unlike = abs(light - own) / max(max(light, own), 1e-5);
-            counts[i] = in_it ? saturate(2.0 - length(other) / same) * saturate(2.0 - unlike / GRAIN) : 0.0;
+            counts[i] = in_it ? saturate(2.0 - length(other) / same) : 0.0;
         }
         mean += light_of(found[i]) * counts[i];
         counted += counts[i];

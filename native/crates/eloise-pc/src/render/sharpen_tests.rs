@@ -334,7 +334,8 @@ fn sharpening_a_prepared_picture_survives_a_later_variant_failure() {
 }
 
 /// Specks on a plain ground, the left half at rest and the right half fast: only the right half gets softer, by what is asked. Not in the first frame,
-/// of which nobody knows how the camera turned, and not where all that moved is the camera's look.
+/// of which nobody knows how the camera turned, not where all that moved is the camera's look, not what keeps its place while that turns, and not
+/// on a walk.
 #[test]
 fn what_rushes_past_is_smoothed_and_the_rest_is_not() {
     use super::super::generate::tests::view_to;
@@ -365,21 +366,25 @@ fn what_rushes_past_is_smoothed_and_the_rest_is_not() {
         let got = gpu.read_buffer(&staging, 0, u64::from(PITCH * SIZE[1]));
         [6usize, 22].map(|x| u16::from_le_bytes(got[6 * PITCH as usize + 8 * x..][..2].try_into().unwrap()))
     };
-    let ahead = view_to(0.0);
-    let same = |strength, calm| at(strength, calm, &halves, Some(ahead), ahead);
+    let (ahead, behind) = (view_to(0.0, 0.0), view_to(20.0, 0.0));
+    let same = |strength, calm| at(strength, calm, &halves, Some(behind), ahead);
     let [still, fast] = same(0.0, 0.4);
     assert!(still == ONE && fast < 0x3B00 && fast >= GROUND, "{still:#x} {fast:#x}");
     let ([still, sharp], [as_still, soft], [_, softer]) = (same(0.4, 0.0), same(0.4, 0.2), same(0.4, 0.5));
     assert_eq!(still, as_still);
     assert!(sharp >= ONE && soft < sharp && softer < soft, "{sharp:#x} {soft:#x} {softer:#x}");
-    assert_eq!(at(0.0, 0.4, &halves, None, ahead), [ONE; 2]);
+    for before in [None, Some(ahead)] {
+        assert_eq!(at(0.0, 0.4, &halves, before, ahead), [ONE; 2]);
+    }
     // The look went so far that the middle was four pixels further right in the frame before; the other way round, it is twice as far off.
-    let [left, right] = [-0.2132, 0.2132].map(view_to);
+    let [left, right] = [-0.02, 0.02].map(|yaw| view_to(0.0, yaw));
     let middle = |v: &View| v.turned(&ahead).map(|of| of[2]);
     let (aside, other) = if middle(&left)[0] / middle(&left)[2] > 0.0 { (left, right) } else { (right, left) };
     assert!((middle(&aside)[0] / middle(&aside)[2] - 0.25).abs() < 0.01, "{:?}", middle(&aside));
-    assert_eq!(at(0.0, 0.5, &whole, Some(ahead), aside), [ONE; 2]);
-    let wrong = at(0.0, 0.5, &whole, Some(ahead), other);
-    assert!(wrong.iter().all(|&v| v < 0x3B00), "{wrong:#x?}");
+    assert_eq!(at(0.0, 0.5, &whole, Some(behind), aside), [ONE; 2]);
+    assert_eq!(at(0.0, 0.5, &halves, Some(behind), aside)[0], ONE);
+    let wrong = at(0.0, 0.5, &whole, Some(behind), other);
+    // (Eight pixels off, but only the four it went on the screen are smoothed.)
+    assert!(wrong.iter().all(|&v| (0x3B00..ONE).contains(&v)), "{wrong:#x?}");
     assert!(gpu.complaints().is_empty(), "{:?}", gpu.complaints());
 }

@@ -227,9 +227,24 @@ pub(in super::super) fn view_at(x: f32) -> View {
     View::of(&camera_at([x, 0.0, 0.0], 0.0), [900.0, 0.2], 60f32.to_radians(), true).unwrap()
 }
 
-/// Looking so far to the side.
-pub(in super::super) fn view_to(yaw: f32) -> View {
-    View::of(&camera_at([0.0; 3], yaw), [900.0, 0.2], 60f32.to_radians(), true).unwrap()
+/// A drive is one straight on and in a curve, but no look around the player, on foot or at the wheel, and no walk.
+#[test]
+fn a_look_around_the_player_is_no_drive() {
+    // The player went `gone` metres ahead while the camera, `arm` metres behind them, was turned by so many degrees.
+    let went = |gone: f32, arm: f32, degrees: f32| {
+        let at = |yaw: f32, ahead: f32| View::of(&camera_at([arm * yaw.sin(), 0.0, arm * yaw.cos() - ahead], yaw), [900.0, 0.2], 60f32.to_radians(), true).unwrap();
+        at(degrees.to_radians(), gone).drives(&at(0.0, 0.0))
+    };
+    // Straight on, in a bend, and around a corner in town.
+    assert_eq!([went(0.9, 6.0, 0.0), went(0.9, 6.0, 0.6), went(0.26, 6.0, 1.8)], [1.0; 3]);
+    assert!((0.3..0.95).contains(&went(0.9, 6.0, 3.0)), "{}", went(0.9, 6.0, 3.0));
+    assert_eq!([went(0.0, 3.0, 1.0), went(0.0, 1.4, 1.4), went(0.0, 6.0, 5.0), went(0.05, 3.0, 0.0), went(0.05, 3.0, 1.0), went(0.9, 6.0, 5.0)], [0.0; 6]);
+}
+
+/// Looking so far to the side, through a long lens.
+pub(in super::super) fn view_to(x: f32, yaw: f32) -> View {
+    let long = Camera { degrees: 6.107, ..camera_at([x, 0.0, 0.0], yaw) };
+    View::of(&long, [900.0, 0.2], long.degrees.to_radians(), true).unwrap()
 }
 
 #[test]

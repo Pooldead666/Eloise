@@ -358,6 +358,20 @@ impl View {
         [of(r, before.to_clip[0][0]), of(u, before.to_clip[1][1]), of(b, -1.0)]
     }
 
+    /// How much what rushes past this camera since `before` is a drive's, 0 to 1. What it went around a point at most [`Self::ARM`] metres in front of it is a
+    /// swing around the player and no way of theirs; a walk is none either, and a camera that turns faster than a bend turns a car is one they look around with.
+    pub(super) fn drives(&self, before: &View) -> f32 {
+        let gone = |row: usize| -> [f64; 3] { std::array::from_fn(|i| self.to_world[row][i] - before.to_world[row][i]) };
+        let dot = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| a[i] * b[i]).sum::<f64>();
+        let (way, back) = (gone(3), gone(2));
+        let arm = (dot(way, back) / dot(back, back).max(1e-12)).clamp(0.0, Self::ARM);
+        let driven: [f64; 3] = std::array::from_fn(|i| way[i] - arm * back[i]);
+        let ease = |v: f64, from: f64, to: f64| ((v - from) / (to - from)).clamp(0.0, 1.0);
+        // (Measured at the wheel: 0.2 to 0.65 m a frame through a town, and no corner turned it by more than 0.032; a look around does by 0.1 to 0.26.)
+        (ease(dot(driven, driven).sqrt(), 0.1, 0.2) * (1.0 - ease(dot(back, back).sqrt(), 0.045, 0.08))) as f32
+    }
+    const ARM: f64 = 8.0;
+
     /// Right, up, forward, and where it is.
     pub(super) fn axes(&self) -> [[f32; 3]; 4] {
         let row = |i: usize, sign: f64| [0, 1, 2].map(|j| (self.to_world[i][j] * sign) as f32);

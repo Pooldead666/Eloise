@@ -258,8 +258,9 @@ impl All {
             }
             let scale = [0, 1].map(|i| moves.scale[i] * size[i] as f32 / moves.size[i].max(1) as f32);
             // (Without both cameras nobody knows what only turned.)
-            let turn = moves.view.zip(self.before).map(|(now, before)| now.turned(&before));
-            let share = if turn.is_some() { calm } else { 0.0 };
+            let cameras = moves.view.zip(self.before);
+            let turn = cameras.map(|(now, before)| now.turned(&before));
+            let share = cameras.map_or(0.0, |(now, before)| calm * now.drives(&before));
             let mut constants = vec![size[0], size[1], moves.size[0], moves.size[1], scale[0].to_bits(), scale[1].to_bits(), share.to_bits(), u32::from(strength > 0.0)];
             constants.extend(turn.unwrap_or_default().iter().flatten().map(|v| v.to_bits()));
             pass.run(device, list, &constants, &[Some((from, format)), Some(moves.vectors)], &[(out, format)], size.map(|s| s.div_ceil(8)));

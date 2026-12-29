@@ -29,8 +29,8 @@ static const float MOST = 64.0;
 static const float EACH = 2.5;
 static const int LOOKS = 17;
 
-// Which way it went, in pixels, but for the camera's turning.
-float2 went(float2 at)
+// Which way it went, in pixels, but for the camera's turning; and how far it went on the screen in all.
+float3 went(float2 at)
 {
     float2 part = at / float2(size);
     uint2 place = min(uint2(part * float2(vectors_size)), vectors_size - 1u);
@@ -38,7 +38,7 @@ float2 went(float2 at)
     float3 here = float3(part.x * 2.0 - 1.0, 1.0 - part.y * 2.0, 1.0);
     float3 was = float3(dot(turn[0].xyz, here), dot(turn[1].xyz, here), dot(turn[2].xyz, here));
     float2 turned = (float2(was.x, -was.y) / was.z * 0.5 + 0.5 - part) * float2(size);
-    return all - turned;
+    return float3(all - turned, length(all));
 }
 
 float light_of(float3 colour)
@@ -52,9 +52,11 @@ void main(uint3 id : SV_DispatchThreadID)
     if (any(id.xy >= size))
         return;
     float2 at = float2(id.xy) + 0.5;
-    float2 way = share > 0.0 ? went(at) : 0.0;
+    // (What keeps its place on the screen while the camera turns, such as the player's car, does not rush past.)
+    float3 gone = share > 0.0 ? went(at) : 0.0;
+    float2 way = gone.xy;
     float far = length(way);
-    float wide = isfinite(far) ? min(far * share, MOST) - LEAST : 0.0;
+    float wide = isfinite(far) ? min(min(far, gone.z) * share, MOST) - LEAST : 0.0;
     float4 here = picture_in.Load(int3(id.xy, 0));
     if (!(wide > 0.0))
     {
@@ -78,7 +80,7 @@ void main(uint3 id : SV_DispatchThreadID)
         if (i != looks / 2)
         {
             // (The player's car, or one that overtakes, goes another way.)
-            float2 other = went(there) - way;
+            float2 other = went(there).xy - way;
             bool in_it = there.x >= 0.0 && there.y >= 0.0 && there.x < float(size.x) && there.y < float(size.y);
             found[i] = picture_in.SampleLevel(smooth_edges, there / float2(size), 0).rgb;
             counts[i] = in_it ? saturate(2.0 - length(other) / same) : 0.0;

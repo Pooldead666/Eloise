@@ -10,7 +10,7 @@
 
 ## What Eloise has
 
-**DLSS 5, set in percent while you play.** In the F10 menu, the strength of DLSS 5 (the whole effect, fine detail, light and dark, skin) is four sliders in percent, and the picture follows at once. F3 turns it on and off to compare. The launcher fetches NVIDIA's file; it is not in this repository.
+**DLSS 5, set in percent while you play.** It has a page of its own in the F10 menu: the strength (the whole effect, fine detail, light and dark, skin) is four sliders in percent, the picture follows at once, and four ready-made looks are one press away. It works on the whole screen, or only around its centre if you would rather save frames. F3 turns it on and off to compare. The launcher fetches NVIDIA's file; it is not in this repository.
 
 **Settings that are ready.** A new player on a card of the 12 GB class or above starts with the settings Eloise is played with: the native version, the **PS5 Pro** picture with DLSS 5 on top, and two pictures shown for each one drawn. Screen size, wide screens, language, processor and graphics card are looked up on each PC. Two buttons in the launcher change the picture at any time and keep your settings aside first: **PS5 Pro** brings this one back, and **Eloise** puts light, shadows, trees, water and fog above what the console draws, for strong cards. They are described in [docs/RECOMMENDED_CONFIG.md](docs/RECOMMENDED_CONFIG.md).
 
@@ -28,6 +28,8 @@
 | What is drawn for the first time (a tree that begins to fade, for example) is there at once, not a frame or a few later | `LARP_PIPELINE_NOW` |
 | With Max Ray Tracing, rough, small and thin things keep the engine's own reflections, without grain | `LARP_RR_RAW_ROUGH`, `LARP_RR_RAW_ALIKE` |
 | Places the scripts name now and then stay named in between: no flicker every 0.4 seconds | `LARP_STEADY_AREAS` |
+| Less shimmer on the road at speed with generated pictures | F10: Calm road at speed |
+| Far trees change their form over a longer way | `LARP_TREE_FADE`, `LARP_TREE_FAR_FADE` |
 | Trees above the console's own quality are drawn as asked for | |
 
 ### Smoothness
@@ -104,7 +106,7 @@ Not affiliated with Rockstar Games, Take-Two Interactive, Microsoft or NVIDIA.
 - **Installer** : télécharge `eloise-win64.zip` dans la [dernière version](https://github.com/Pooldead666/Eloise/releases/latest), décompresse-le dans un dossier à lui, lance `eloise-launcher.exe`, choisis le dossier de ton jeu, « Tout installer » sur la page « Composants d’exécution », puis joue. Les programmes ne sont pas signés : Windows peut demander une confirmation. Ensuite, le lanceur propose lui-même les nouvelles versions.
 - **Aucun fichier du jeu, rien de NVIDIA** : il faut ta propre copie du jeu. Le paquet contient une seule bibliothèque de Microsoft, `D3D12Core.dll`, avec sa licence.
 - **D'où ça vient** : Eloise est née de [Tequila](https://github.com/recompdev/tequila) 0.8.1 le 28 décembre 2026. Le gros du moteur reste le travail de Tequila et des projets d'avant ([ATTRIBUTION.md](ATTRIBUTION.md)). Eloise a maintenant son nom, son lanceur, ses versions et ses réglages, et suit son propre chemin.
-- **DLSS 5 en direct** : dans le menu F10, quatre curseurs en pourcentage (force totale, détails fins, clair et sombre, peau) ; l'image suit tout de suite. F3 l'allume et l'éteint pour comparer. Le lanceur va chercher le fichier de NVIDIA.
+- **DLSS 5 en direct** : il a sa propre page dans le menu F10, en français : quatre curseurs en pourcentage (force totale, détails fins, clair et sombre, peau), quatre styles tout prêts, et le choix entre tout l'écran ou le centre ; l'image suit tout de suite. F3 l'allume et l'éteint pour comparer. Le lanceur va chercher le fichier de NVIDIA.
 - **Réglages déjà prêts** : avec une carte de 12 Go ou plus, on démarre avec les réglages avec lesquels Eloise est jouée : l'image **PS5 Pro** avec DLSS 5 par-dessus, et deux images affichées pour une dessinée. L'écran, la langue, le processeur et la carte graphique sont reconnus sur chaque PC. Le bouton **PS5 Pro** du lanceur remet cette image quand on veut, le bouton **Eloise** pousse tout au-dessus de la console ; les deux gardent tes réglages de côté.
 - **Son lanceur**, en Rust, en noir, rose et bleu, dans quatorze langues.
 - **Image, fluidité, stabilité** : tableaux plus haut. Chaque correction a son interrupteur : `0` pour l'éteindre.

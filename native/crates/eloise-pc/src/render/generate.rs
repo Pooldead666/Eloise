@@ -349,6 +349,15 @@ impl View {
         mul(&mul(&mul(&self.from_clip, &self.to_world), &other.from_world), &other.to_clip)
     }
 
+    /// Where what is far away was on `before`'s screen, for a place on this one's (both from -1 to 1, up is more, and a 1 behind them): what each of the
+    /// three numbers is made of. The first two are divided by the third.
+    pub(super) fn turned(&self, before: &View) -> [[f32; 4]; 3] {
+        let ([right, up, back, _], [r, u, b, _]) = (self.to_world, before.to_world);
+        let dot = |a: [f64; 4], b: [f64; 4]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let of = |axis, by: f64| [dot(right, axis) / self.to_clip[0][0] * by, dot(up, axis) / self.to_clip[1][1] * by, -dot(back, axis) * by, 0.0].map(|v| v as f32);
+        [of(r, before.to_clip[0][0]), of(u, before.to_clip[1][1]), of(b, -1.0)]
+    }
+
     /// Right, up, forward, and where it is.
     pub(super) fn axes(&self) -> [[f32; 3]; 4] {
         let row = |i: usize, sign: f64| [0, 1, 2].map(|j| (self.to_world[i][j] * sign) as f32);
@@ -563,6 +572,11 @@ pub(super) fn copied(list: &ID3D12GraphicsCommandList7, depth: &Tex, vectors: &T
     }
     let consumed = super::warp::seen(view.filter(|_| !said.reset));
     Some(Inputs { copies, moves, said, view, consumed })
+}
+
+/// The camera a frame is made with, for a thread of the engine's that records it; none after a cut, or if it is not the upscaler's.
+pub(super) fn view(said: &Said) -> Option<View> {
+    camera().filter(|_| !said.reset).and_then(|c| View::of(&c, said.planes, said.fov, said.inverted))
 }
 
 /// What was gathered, on its way to a present.

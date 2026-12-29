@@ -227,6 +227,11 @@ pub(in super::super) fn view_at(x: f32) -> View {
     View::of(&camera_at([x, 0.0, 0.0], 0.0), [900.0, 0.2], 60f32.to_radians(), true).unwrap()
 }
 
+/// Looking so far to the side.
+pub(in super::super) fn view_to(yaw: f32) -> View {
+    View::of(&camera_at([0.0; 3], yaw), [900.0, 0.2], 60f32.to_radians(), true).unwrap()
+}
+
 #[test]
 fn a_point_is_where_the_other_camera_sees_it() {
     let fov = 60f32.to_radians();
@@ -240,6 +245,11 @@ fn a_point_is_where_the_other_camera_sees_it() {
     assert!(from[2] > 0.0 && from[2] < 1.0);
     let got = flat(through([from[0], from[1], from[2], 1.0], &a.to(&b)));
     assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-5), "{got:?} {want:?}");
+    // What is far away moves by the camera's turning alone, wherever the camera is.
+    let sky = [point[0] * 1e7, point[1] * 1e7, point[2] * 1e7, 1.0];
+    let (from, want) = (sees(&a, sky), sees(&b, sky));
+    let was = a.turned(&b).map(|of| f64::from(of[0]) * from[0] + f64::from(of[1]) * from[1] + f64::from(of[2]));
+    assert!((was[0] / was[2] - want[0]).abs() < 1e-4 && (was[1] / was[2] - want[1]).abs() < 1e-4 && was[2] > 0.0, "{was:?} {want:?}");
     // Not the upscaler's camera, or none at all.
     assert!(View::of(&camera_at([0.0; 3], 0.0), [900.0, 0.1], fov, true).is_none());
     assert!(View::of(&camera_at([0.0; 3], 0.0), [900.0, 0.2], fov * 1.1, true).is_none());

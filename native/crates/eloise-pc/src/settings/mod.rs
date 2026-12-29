@@ -520,7 +520,7 @@ fn tell(o: &Opt) {
         Target::SharperTextures => engine::finer::want(value == Some(1.0)),
         Target::NrPasses => crate::render::neural::ask_passes(value.unwrap_or(1.0) as u32),
         Target::NrColorTone => crate::render::neural::ask_color(value.unwrap_or(1.0) as f32),
-        Target::CalmRoad => crate::render::sharpen::ask_calm(value.unwrap_or(0.75)),
+        Target::CalmRoad => crate::render::sharpen::ask_calm(value.unwrap_or(0.3)),
         Target::NrZone => crate::render::neural::ask_zone(value.unwrap_or(0.0) as u32),
         Target::NrModel(of) => crate::render::neural::ask_model(of, value.map(|v| v as u32)),
         Target::Exposure => crate::render::laid::set_exposure(value.unwrap_or(0.0) as f32),

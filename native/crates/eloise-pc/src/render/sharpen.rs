@@ -1,7 +1,7 @@
 //! The picture DLSS made, sharpened: with AMD's RCAS or CAS or NVIDIA's Image Scaling (NIS), small programs: Eloise's own
 //! (`shaders/sharpen.hlsl`) and NVIDIA's (`nis.hlsl`). DLSS has no
 //! sharpening any more. It writes into a texture of ours then, and the program from that into the engine's. From Darner (GPL-3.0-or-later).
-//! What rushes past is softened there instead (`shaders/calm.hlsl`).
+//! What rushes past is smoothed along its way there instead (`shaders/calm.hlsl`).
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering::*};
 use std::time::{Duration, Instant};
@@ -9,13 +9,14 @@ use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 
+use super::generate::View;
 use super::passes::{Is, Pass, Seen, plain, texture, turn, turn_batch, turn_pair};
 use super::textures::Tex;
 
 /// How strong if nothing is said.
 const USUAL: f32 = 0.2;
 static STRENGTH: AtomicU32 = AtomicU32::new(USUAL.to_bits());
-/// How wide what rushes past is softened, in pixels.
+/// How much of its way what rushes past is smoothed by.
 static CALM: AtomicU32 = AtomicU32::new(0);
 static KIND: AtomicU32 = AtomicU32::new(Kind::Rcas as u32);
 
@@ -47,9 +48,9 @@ pub(crate) fn ask_kind(kind: u32) {
     KIND.store(kind, Relaxed);
 }
 
-/// How wide what rushes past is to be softened at the most while pictures are generated, in pixels; nought: not at all.
-pub(crate) fn ask_calm(pixels: f64) {
-    CALM.store((pixels as f32).clamp(0.0, 2.0).to_bits(), Relaxed);
+/// How much of its way what rushes past is to be smoothed by while pictures are generated; nought: not at all.
+pub(crate) fn ask_calm(part: f64) {
+    CALM.store((part as f32).clamp(0.0, 1.0).to_bits(), Relaxed);
 }
 
 pub(super) fn strength() -> f32 {
@@ -74,6 +75,8 @@ pub(super) struct Moves<'a> {
     pub(super) vectors: Seen<'a>,
     pub(super) size: [u32; 2],
     pub(super) scale: [f32; 2],
+    /// The frame's camera ([`super::generate::view`]).
+    pub(super) view: Option<View>,
 }
 
 /// HDR RCAS shares full-precision taps. Even lanes outside a partial 8x8 tile load clamped
@@ -140,6 +143,8 @@ struct Between {
 struct All {
     passes: [Option<Pass>; PROGRAMS.len()],
     calm: Option<Pass>,
+    /// The camera of the frame before.
+    before: Option<View>,
     between: Option<Between>,
     /// Those that lists on their way may still use.
     left: Vec<(Instant, ID3D12Resource)>,
@@ -210,7 +215,7 @@ impl All {
             }
         }
         if choice.calm > 0.0 && !self.broken && self.calm.is_none() {
-            match Pass::shared(device, CALM_PROGRAM, 8, 2, 1) {
+            match Pass::shared(device, CALM_PROGRAM, 20, 2, 1) {
                 Ok(pass) => self.calm = Some(pass),
                 Err(why) => self.fails(&why),
             }
@@ -247,14 +252,19 @@ impl All {
             }
         }
         if calm > 0.0 {
-            let pass = self.calm.as_mut().expect("the prepared softening pass");
+            let pass = self.calm.as_mut().expect("the prepared smoothing pass");
             if strength > 0.0 {
                 turn(list, out, Is::Written, Is::Written);
             }
-            let scale = [0, 1].map(|i| moves.scale[i] * size[i] as f32 / moves.size[i].max(1) as f32 / size[1] as f32);
-            let constants = [size[0], size[1], moves.size[0], moves.size[1], scale[0].to_bits(), scale[1].to_bits(), calm.to_bits(), u32::from(strength > 0.0)];
+            let scale = [0, 1].map(|i| moves.scale[i] * size[i] as f32 / moves.size[i].max(1) as f32);
+            // (Without both cameras nobody knows what only turned.)
+            let turn = moves.view.zip(self.before).map(|(now, before)| now.turned(&before));
+            let share = if turn.is_some() { calm } else { 0.0 };
+            let mut constants = vec![size[0], size[1], moves.size[0], moves.size[1], scale[0].to_bits(), scale[1].to_bits(), share.to_bits(), u32::from(strength > 0.0)];
+            constants.extend(turn.unwrap_or_default().iter().flatten().map(|v| v.to_bits()));
             pass.run(device, list, &constants, &[Some((from, format)), Some(moves.vectors)], &[(out, format)], size.map(|s| s.div_ceil(8)));
         }
+        self.before = moves.view;
         turn_batch(list, &[(from, Is::Read, Is::Home), (out, Is::Written, Is::Home)]);
     }
 }

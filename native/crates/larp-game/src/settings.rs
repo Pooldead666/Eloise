@@ -1817,7 +1817,7 @@ pub const SETTINGS: &[Setting] = &[
         label: "Calm road at speed",
         about: "Softens the grain of the road and of all that rushes past when you drive fast. It flickers there with frame generation. Only with DLSS and frame generation.",
         target: Target::CalmRoad,
-        choices: &[c("off", 0.0), c("light", 0.5), c("medium", 0.75), c("strong", 1.1)],
+        choices: &[c("off", 0.0), c("light", 0.15), c("medium", 0.3), c("strong", 0.5)],
         when: When::Now,
         env: None,
     },

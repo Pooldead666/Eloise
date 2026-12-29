@@ -1285,7 +1285,7 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
                     reset: false,
                 };
                 let told = tell_guides(f, found, &guides, || tell(ngx, list, f, &told));
-                sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, told.is_ok(), &sharpen::Moves { vectors: (&vectors, vectors_format), size: area, scale: said.vectors_scale });
+                sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, told.is_ok(), &sharpen::Moves { vectors: (&vectors, vectors_format), size: area, scale: said.vectors_scale, view: super::generate::view(&said) });
                 done = Some(told);
             };
             // SAFETY: the caller's.
@@ -1455,7 +1455,7 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
             asked.last = done.is_ok().then_some(false);
             done
         })();
-        let moves = sharpen::Moves { vectors: (clean[1].as_ref().unwrap_or(&vectors.resource), vectors_format), size: area, scale: said.vectors_scale };
+        let moves = sharpen::Moves { vectors: (clean[1].as_ref().unwrap_or(&vectors.resource), vectors_format), size: area, scale: said.vectors_scale, view: super::generate::view(&said) };
         sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, made.is_ok(), &moves);
         if made.is_ok() {
             inputs = super::generate::copied(list, &depth, &vectors, said);

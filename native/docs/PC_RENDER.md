@@ -1279,7 +1279,7 @@ list of ours where they stand.
 | `fsr4_int8` | `LARP_FSR4_INT8` | from the next start: FSR with the player's `amd_fidelityfx_upscaler_dx12.dll` in `%LOCALAPPDATA%\darner\fsr4-int8`, in a copy of AMD's folder; not with `LARP_FSR_PATH` |
 | `upscaler_sharpening` | `LARP_SHARPENING` | how much the picture is sharpened after it (`sharpen.rs`), 0 to 1: 0.2 if not set. Nothing with the engine's own |
 | `upscaler_sharpener` | `LARP_SHARPENER` | with what after DLSS: `rcas` or `cas` |
-| `calm_road` | | how much what rushes past is softened after DLSS while pictures are generated (`shaders/calm.hlsl`): `off`, `light`, `medium` (the default) or `strong`. It begins where a place moves by 1% of the picture's height a frame and is all there from 7% on |
+| `calm_road` | | how much the grain of what rushes past is smoothed along its way after DLSS while pictures are generated (`shaders/calm.hlsl`): `off`, `light`, `medium` (the default) or `strong`: by 15, 30 or 50% of the way it goes in a frame, 64 pixels at most. The camera's own turning is no part of that way, and light that differs by 30% and more counts for less, so edges stay |
 
 The first two count while the game runs: once a choice has stood for 1.2 s and the world is there, the engine is asked for its frame reset, which makes its
 targets anew; the log says `upscaler: from now on ...` when it did. `LARP_DLSS_PATH`, or the folder `dlss` beside the program, has `nvngx_dlss.dll`. `LARP_FSR_PATH`, or the folder `fsr`, has AMD's `amd_fidelityfx_loader_dx12.dll` and

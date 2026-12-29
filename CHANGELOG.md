@@ -8,7 +8,7 @@
 - **The launcher's language is a button of its own**, next to the logo, and the logo is larger.
 
 ### Fixed
-- **Less shimmer on the road at speed** with generated pictures. The grain of the asphalt is sharp in every drawn picture and soft in every generated one, so it blinks. What rushes past is now softened in the drawn ones; the new "Calm road at speed" row sets how much, or turns it off, while you drive. What stands still or moves slowly keeps all of its detail. How much it helps has not been measured on a screen that is on: a recording does not see the generated pictures there. Tell us what you see.
+- **Less shimmer on the road at speed** with generated pictures. Asphalt close to the camera moves too far from one picture to the next for DLSS to follow: a third of its grain was different in every picture. That grain is now smoothed along the way it goes; the new "Calm road at speed" row sets how much, or turns it off, while you drive. Measured in real pictures at about 1 m a frame, the same asphalt changes by 3.6% of its light from one picture to the next without it, 2.0% on light, 1.6% on medium (the default) and 1.4% on strong. Cars, people, road lines and edges stay sharp, and so does everything when you only look around.
 - **Trees:** longer changes between the forms of a far tree, and Steady Indirect Light leaves leaves and twigs to the game (by dd-drs, from Tequila 0.8.2 and its pull requests 340 and 342, after work by brunofgmag and 0xcreate0).
 - **Power cables** stay clean lines under an upscaler (by dd-drs, Tequila's pull request 359; the find is PengVIn's).
 - **Long texts in F10** are no longer cut off.

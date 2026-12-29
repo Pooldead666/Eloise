@@ -271,7 +271,7 @@ fn sharpening_picture(gpu: &Gpu, all: &mut All, choice: Choice, success: bool, c
             writer.run(&gpu.device, list, &constants(Kind::Rcas, 0.2, SIZE, true), &[Some((&from, FORMAT))], &[(target, FORMAT)], SIZE.map(|n| n.div_ceil(8)));
             turn(list, &from, Is::Read, Is::Home);
         }
-        finish_with(list, prepared.as_ref(), &out, success, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (&from, FORMAT), size: SIZE, scale: [0.0; 2] }));
+        finish_with(list, prepared.as_ref(), &out, success, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (&from, FORMAT), size: SIZE, scale: [0.0; 2], view: None }));
     });
     gpu.copy_rows(&out, &staging, FORMAT, SIZE, PITCH, false);
     let got = gpu.read_buffer(&staging, 0, u64::from(PITCH * SIZE[1]));
@@ -333,36 +333,54 @@ fn sharpening_a_prepared_picture_survives_a_later_variant_failure() {
     assert!(gpu.complaints().is_empty(), "{:?}", gpu.complaints());
 }
 
-/// Specks on a plain ground, the left half at rest and the right half fast, as it is and sharpened: only the right half gets softer, by what is asked.
+/// Specks on a plain ground, the left half at rest and the right half fast: only the right half gets softer, by what is asked. Not in the first frame,
+/// of which nobody knows how the camera turned, not where all that moved is the camera's look, and not specks far brighter than the ground.
 #[test]
-fn what_rushes_past_is_softened_and_the_rest_is_not() {
+fn what_rushes_past_is_smoothed_and_the_rest_is_not() {
+    use super::super::generate::tests::view_to;
     let Some(gpu) = Gpu::get() else { return };
     const FORMAT: DXGI_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
     let bytes = |of: &dyn Fn(u32, u32) -> [u16; 4]| (0..SIZE[1]).flat_map(|y| (0..SIZE[0]).map(move |x| (x, y))).flat_map(|(x, y)| of(x, y)).flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
     let staging = committed(&gpu.device, D3D12_HEAP_TYPE_DEFAULT, u64::from(PITCH * SIZE[1]), D3D12_RESOURCE_FLAG_NONE);
-    let vectors = texture(&gpu.device, SIZE, FORMAT).unwrap();
-    let speck = |x: u32, y: u32| if x % 4 == 2 && y % 4 == 2 { 0x3C00 } else { 0x3800 };
-    // (Two pixels of sixteen are an eighth of the height.)
-    gpu.write_buffer(&staging, 0, &bytes(&|x, _| [if x < 16 { 0 } else { 0x4000 }, 0, 0, 0]));
-    gpu.copy_rows(&vectors, &staging, FORMAT, SIZE, PITCH, true);
-    let at = |strength: f32, calm: f32| {
-        let mut all = All::default();
+    let [halves, whole] = [(); 2].map(|_| texture(&gpu.device, SIZE, FORMAT).unwrap());
+    let speck = |ground: u16, x: u32, y: u32| if x % 4 == 2 && y % 4 == 2 { ONE } else { ground };
+    const GROUND: u16 = 0x3A00;
+    // (Eight pixels to the right, and four of all of it.)
+    for (vectors, of) in [(&halves, &(|x: u32, _: u32| [if x < 16 { 0u16 } else { 0x4800 }, 0, 0, 0]) as &dyn Fn(u32, u32) -> [u16; 4]), (&whole, &|_, _| [0x4400, 0, 0, 0])] {
+        gpu.write_buffer(&staging, 0, &bytes(of));
+        gpu.copy_rows(vectors, &staging, FORMAT, SIZE, PITCH, true);
+    }
+    let at = |ground: u16, strength: f32, calm: f32, vectors: &ID3D12Resource, before: Option<View>, view: View| {
+        let mut all = All { before, ..Default::default() };
         let out = texture(&gpu.device, SIZE, FORMAT).unwrap();
         let prepared = all.between(&gpu.device, FORMAT, SIZE, Choice { kind: Kind::Cas, strength, calm, hdr: true, program: 3 }).unwrap();
-        gpu.write_buffer(&staging, 0, &bytes(&|x, y| [speck(x, y), speck(x, y), speck(x, y), ONE]));
+        gpu.write_buffer(&staging, 0, &bytes(&|x, y| [speck(ground, x, y), speck(ground, x, y), speck(ground, x, y), ONE]));
         gpu.copy_rows(&prepared.texture, &staging, FORMAT, SIZE, PITCH, true);
         gpu.run(|list| {
             turn_pair(list, [Some(&out), Some(&prepared.texture)], Is::Home, Is::Written);
-            finish_with(list, Some(&prepared), &out, true, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (&vectors, FORMAT), size: SIZE, scale: [1.0; 2] }));
+            finish_with(list, Some(&prepared), &out, true, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (vectors, FORMAT), size: SIZE, scale: [1.0; 2], view: Some(view) }));
         });
+        assert!(all.before == Some(view));
         gpu.copy_rows(&out, &staging, FORMAT, SIZE, PITCH, false);
         let got = gpu.read_buffer(&staging, 0, u64::from(PITCH * SIZE[1]));
         [6usize, 22].map(|x| u16::from_le_bytes(got[6 * PITCH as usize + 8 * x..][..2].try_into().unwrap()))
     };
-    let [still, fast] = at(0.0, 0.75);
-    assert!(still == ONE && fast < 0x3B00 && fast > 0x3800, "{still:#x} {fast:#x}");
-    let ([still, sharp], [as_still, soft], [_, softer]) = (at(0.4, 0.0), at(0.4, 0.5), at(0.4, 1.1));
+    let ahead = view_to(0.0);
+    let same = |strength, calm| at(GROUND, strength, calm, &halves, Some(ahead), ahead);
+    let [still, fast] = same(0.0, 0.4);
+    assert!(still == ONE && fast < 0x3B00 && fast >= GROUND, "{still:#x} {fast:#x}");
+    let ([still, sharp], [as_still, soft], [_, softer]) = (same(0.4, 0.0), same(0.4, 0.2), same(0.4, 0.5));
     assert_eq!(still, as_still);
     assert!(sharp >= ONE && soft < sharp && softer < soft, "{sharp:#x} {soft:#x} {softer:#x}");
+    assert_eq!(at(GROUND, 0.0, 0.4, &halves, None, ahead), [ONE; 2]);
+    assert_eq!(at(0x3400, 0.0, 0.4, &halves, Some(ahead), ahead), [ONE; 2]);
+    // The look went so far that the middle was four pixels further right in the frame before; the other way round, it is twice as far off.
+    let [left, right] = [-0.2132, 0.2132].map(view_to);
+    let middle = |v: &View| v.turned(&ahead).map(|of| of[2]);
+    let (aside, other) = if middle(&left)[0] / middle(&left)[2] > 0.0 { (left, right) } else { (right, left) };
+    assert!((middle(&aside)[0] / middle(&aside)[2] - 0.25).abs() < 0.01, "{:?}", middle(&aside));
+    assert_eq!(at(GROUND, 0.0, 0.5, &whole, Some(ahead), aside), [ONE; 2]);
+    let wrong = at(GROUND, 0.0, 0.5, &whole, Some(ahead), other);
+    assert!(wrong.iter().all(|&v| v < 0x3B00), "{wrong:#x?}");
     assert!(gpu.complaints().is_empty(), "{:?}", gpu.complaints());
 }

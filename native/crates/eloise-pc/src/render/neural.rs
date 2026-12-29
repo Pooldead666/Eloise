@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use larp_game::settings::NrLevel;
+use larp_game::settings::{NrLevel, NrModel};
 use windows::Win32::Graphics::Direct3D::*;
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
@@ -67,8 +67,26 @@ pub(crate) fn ask_part(part: f32) {
     PART.store(part.clamp(0.25, 1.0).to_bits(), Relaxed);
 }
 
+/// Which part of the picture it works on: a place in [`ZONES`].
+static ZONE: AtomicU32 = AtomicU32::new(0);
+/// The eye is in the middle, and what the model costs goes with its area.
+use eloise_overlay::overlay::NEURAL_AREAS as ZONES;
+
+pub(crate) fn ask_zone(zone: u32) {
+    ZONE.store(zone.min(ZONES.len() as u32 - 1), Relaxed);
+}
+
+/// Its place and its size in such a picture, in even numbers.
+fn zone_of(size: [u32; 2], zone: u32) -> [u32; 4] {
+    let [w, h] = std::array::from_fn(|i| {
+        let part = ZONES[zone as usize].1[i];
+        if part >= 1.0 { size[i] } else { ((size[i] as f32 * part / 2.0).round() as u32 * 2).clamp(64.min(size[i]), size[i]) }
+    });
+    [(size[0] - w) / 4 * 2, (size[1] - h) / 4 * 2, w, h]
+}
+
 // Darner 91a50d0 (GPL-3.0-or-later). These are presentation settings, separate from
-// the NGX options in dlss5.ini. Editing those options must leave both F10 controls intact.
+// the model's own options. Editing those must leave both of these intact.
 const MOST_PASSES: u32 = 10;
 static REQUESTED_PASSES: AtomicU32 = AtomicU32::new(1);
 static COLOR: AtomicU32 = AtomicU32::new(1f32.to_bits());
@@ -153,13 +171,19 @@ pub(crate) fn ask_level(of: NrLevel, value: Option<f32>) {
     *level = value.filter(|v| v.is_finite()).map_or(usual, |v| v.clamp(least, 1.0));
 }
 
-/// The others, which are F1's alone. They count from the next frame on. (With another preset the model is made anew.)
-pub(crate) fn configure(Options { preset, style, mask, ui, .. }: Options) {
+/// The others. They count from the next frame on. (With another preset the model is made anew.)
+pub(crate) fn ask_model(of: NrModel, value: Option<u32>) {
     let mut options = held(&OPTIONS);
     let before = options.preset;
-    *options = Options { preset, style, mask, ui, ..*options };
+    match of {
+        NrModel::Preset => options.preset = value.unwrap_or(DEFAULTS.preset),
+        NrModel::Style => options.style = value.unwrap_or(DEFAULTS.style),
+        NrModel::Mask => options.mask = value.map_or(DEFAULTS.mask, |v| v != 0),
+        NrModel::Interface => options.ui = value.map_or(DEFAULTS.ui, |v| v != 0),
+    }
+    let anew = options.preset != before;
     drop(options);
-    if before != preset {
+    if anew {
         EPOCH.fetch_add(1, Relaxed);
         NO_USE.store(false, Relaxed);
     }
@@ -304,6 +328,8 @@ struct Constants {
     white: f32,
     most: f32,
     colour: f32,
+    /// Where in the picture the model works, and how large that is.
+    zone: [u32; 4],
 }
 const WORDS: u32 = (size_of::<Constants>() / 4) as u32;
 
@@ -430,6 +456,8 @@ struct Feature {
     direct: Option<&'static Direct>,
     handle: usize,
     params: usize,
+    /// The part of the frame it sees: its place and its size, of the whole.
+    sees: [f32; 4],
 }
 
 impl Drop for Feature {
@@ -444,6 +472,15 @@ impl Drop for Feature {
             (self.ngx.destroy)(self.params as *mut c_void);
         }
     }
+}
+
+const WHOLE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+
+/// Such a part of a texture, in texels.
+fn part_of([width, height]: [u32; 2], [x, y, w, h]: [f32; 4]) -> [u32; 4] {
+    let of = |n: u32, part: f32| (n as f32 * part).round() as u32;
+    let (x, y) = (of(width, x), of(height, y));
+    [x, y, of(width, w).min(width - x), of(height, h).min(height - y)]
 }
 
 impl Feature {
@@ -480,7 +517,7 @@ impl Feature {
             unsafe { (ngx.destroy)(params) };
             return Err(format!("{said:#x}"));
         }
-        Ok(Feature { ngx, direct, handle: handle as usize, params: params as usize })
+        Ok(Feature { ngx, direct, handle: handle as usize, params: params as usize, sees: WHOLE })
     }
 
     /// The model works on `color`, of `size`, into `out`.
@@ -494,15 +531,15 @@ impl Feature {
         for name in [c"DLSSNR.Backbuffer", c"DLSSNR.ControlMask", c"DLSSNR.UI", c"DLSSNR.UIAlpha"] {
             map.resource(name, std::ptr::null_mut());
         }
-        let parts: [(&ID3D12Resource, [u32; 2], [&CStr; 5]); 4] = [
-            (color, size, names!("Color")),
-            (out, size, names!("Output")),
-            (&inputs.copies.depth, said.render, names!("Depth")),
-            (&inputs.copies.vectors, said.vectors_size, names!("MVec")),
+        let parts: [(&ID3D12Resource, [u32; 4], [&CStr; 5]); 4] = [
+            (color, part_of(size, WHOLE), names!("Color")),
+            (out, part_of(size, WHOLE), names!("Output")),
+            (&inputs.copies.depth, part_of(said.render, self.sees), names!("Depth")),
+            (&inputs.copies.vectors, part_of(said.vectors_size, self.sees), names!("MVec")),
         ];
-        for (texture, [width, height], [name, x, y, w, h]) in parts {
+        for (texture, part, [name, names @ ..]) in parts {
             map.resource(name, texture.as_raw());
-            for (name, value) in [(x, 0), (y, 0), (w, width), (h, height)] {
+            for (name, value) in names.into_iter().zip(part) {
                 map.u32(name, value);
             }
         }
@@ -739,6 +776,8 @@ fn needs(key: &Key) -> u64 {
 struct Key {
     epoch: u64,
     size: [u32; 2],
+    /// Where in it the model works, and how large that is ([`zone_of`]).
+    zone: [u32; 4],
     work: [u32; 2],
     format: u32,
     hdr: bool,
@@ -918,8 +957,11 @@ fn make(device: &ID3D12Device, list: &ID3D12GraphicsCommandList7, key: Key, seen
             tracing::warn!("neural rendering: created {} of {} passes: {why}", features.len(), key.passes);
         }
     }
+    let [x, y, w, h] = key.zone;
+    let sees = [(x, 0), (y, 1), (w, 0), (h, 1)].map(|(n, of)| n as f32 / key.size[of] as f32);
+    features.iter_mut().for_each(|feature| feature.sees = sees);
     WORKED.store(true, Relaxed);
-    tracing::info!("neural rendering: made for a picture of {:?} (format {}{}), the model works at {:?}, {} pass(es)", key.size, key.format, if key.hdr { ", HDR10" } else { "" }, key.work, features.len());
+    tracing::info!("neural rendering: made for a picture of {:?} (format {}{}), the model works on {:?} at {:?}, {} pass(es)", key.size, key.format, if key.hdr { ", HDR10" } else { "" }, key.zone, key.work, features.len());
     let passes = features.len();
     let status = if passes < key.passes as usize {
         format!("running {passes} of {} passes, additional passes unavailable", key.passes)
@@ -982,12 +1024,14 @@ pub(super) unsafe fn over(
     // (Nothing is made yet: nothing would be made for nothing.)
     let part = if s.made.is_none() { s.settles = Settles { counts: part, wish: None }; part } else { s.settles.to(part, Instant::now()) };
     let color = f32::from_bits(COLOR.load(Relaxed));
+    let zone @ [_, _, w, h] = zone_of(size, ZONE.load(Relaxed));
     let key = Key {
         epoch: EPOCH.load(Relaxed),
         passes: REQUESTED_PASSES.load(Relaxed),
         laid: color < 1.0,
         size,
-        work: worked_at(size, part),
+        zone,
+        work: worked_at([w, h], part),
         format: desc.Format.0 as u32,
         hdr: white.is_some(),
     };
@@ -1149,12 +1193,13 @@ fn constants(key: Key, white: Option<f32>, resolve: bool, colour: f32) -> Consta
         resolve: resolve.into(),
         hdr: key.hdr.into(),
         first: 0,
-        same_size: (key.size == key.work && (resolve || one_tap())).into(),
+        same_size: (key.zone[2..] == key.work && (resolve || one_tap())).into(),
         size: key.size,
         work: key.work,
         white: white.unwrap_or(1.0).max(80.0),
         most: MOST,
         colour,
+        zone: key.zone,
     }
 }
 

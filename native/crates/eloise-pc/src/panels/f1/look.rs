@@ -1089,17 +1089,20 @@ fn tabs(s: &State) -> Vec<Tab> {
         })
         .collect();
     let after_picture = tabs.iter().position(|t| t.name == "look.tab.picture").map_or(1, |i| i+1);
-    // Darner 91a50d0 (GPL-3.0-or-later). These two rows use the same settings.ini
+    // Darner 91a50d0 (GPL-3.0-or-later). These rows use the same settings.ini
     // choices as F10 so the two menus cannot overwrite each other's NR settings.
     let mut nr = Vec::new();
     for row in neural::rows() {
         nr.push(Item::Neural(row));
-        let key = match row {
-            "enabled" => "nr_passes",
-            "tone" => "nr_color_tone",
-            _ => continue,
+        if let Some(o) = neural::setting(row).and_then(find) {
+            placed[o] = true;
+        }
+        let keys: &[&str] = match row {
+            "enabled" => &["nr_zone", "nr_passes"],
+            "tone" => &["nr_color_tone"],
+            _ => &[],
         };
-        if let Some(o) = find(key) {
+        for o in keys.iter().filter_map(|key| find(key)) {
             placed[o] = true;
             nr.push(Item::Opt(o));
         }
@@ -1193,7 +1196,7 @@ fn tabs(s: &State) -> Vec<Tab> {
                     Item::Opt(o)=>matches!(s.opts[o].def.key,
                         "resolution"|"frame_rate"|"frame_generation"|"reflex"|"upscaler"|"upscaler_mode"|
                         "upscaler_sharpening"|"texture_detail"|"sharper_textures"|"motion_blur"|"exposure"|"color_temperature"|
-                        "nr_passes"|"nr_color_tone"|"gamma"|"reflection_quality"|"scaling_mode")
+                        "nr_zone"|"nr_passes"|"nr_color_tone"|"gamma"|"reflection_quality"|"scaling_mode")
                         && !unused(s,&s.opts[o]),
                     Item::Start(n)=>matches!(super::extra::STARTS[n].key,
                         "picture_preset"|"graphics_preset"|"aspect_ratio"|"ray_tracing"|"ray_reconstruction"|"path_tracing"|"standalone_rtao"|"sharpener"|"shadow_lift"
@@ -1905,7 +1908,7 @@ fn values_of(s: &State, item: &Item) -> Option<(usize, usize)> {
 fn set_to(s: &mut State, item: Item, to: usize) {
     match item {
         Item::Neural(k) => {
-            s.menu.note = neural::set(&s.path, k, Some(to)).err();
+            s.menu.note = neural::set(k, Some(to)).err();
         }
         // Online rows have one value: Enter runs them.
         Item::TrainerVehicle(c) => {
@@ -2608,7 +2611,7 @@ pub(super) fn act_on(s: &mut State, act: u32) {
                 let r = neural::row(k);
                 let n = r.values.len();
                 let to = (act & RESET == 0).then_some((r.at + if back { n - 1 } else { 1 }) % n);
-                s.menu.note = neural::set(&s.path, k, to).err();
+                s.menu.note = neural::set(k, to).err();
             }
             Some(Item::Heap) => {
                 if act & RESET == 0 {

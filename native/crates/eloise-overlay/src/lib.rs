@@ -98,6 +98,13 @@ pub(crate) fn world_drawn_for() -> Option<Duration> {
     of(|n| n.world_for)
 }
 
+/// The menu's English words in the player's language.
+pub(crate) fn said(english: &str) -> std::borrow::Cow<'_, str> {
+    larp_core::i18n::translate(english).map_or(english.into(), Into::into)
+}
+
+pub(crate) use larp_core::i18n::language;
+
 mod dlss {
     pub const DLSS: u32 = 1;
     pub const FSR: u32 = 2;

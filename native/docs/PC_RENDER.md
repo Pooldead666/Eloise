@@ -920,10 +920,14 @@ looked for in the folders above, then in the game's folder beside `darner.exe` a
 the program has in it and writes beside itself. `LARP_DLSS5_DIRECT=0` leaves that file out.
 
 `nr_intensity`, `nr_structure`, `nr_tone` (0% to 100% in 5% steps; default 100%, 100% and 0%) and `nr_skin` (the same, or `auto`, the
-default) are given to the model with each picture. They are in F10 with either version of the game and in the F1 **DLSS 5** tab; levels an
-older version kept in `dlss5.ini` go over to `settings.ini` at the first start.
+default) are given to the model with each picture. `nr_preset`, `nr_style` (0 to 3), `nr_mask` and `nr_ui` (on) are the model's own switches. All of them are on
+F10's **DLSS 5** page and in the F1 **DLSS 5** tab; what an older version kept in `dlss5.ini` goes over to `settings.ini` at the first start.
 
-F10 **Native** and the F1 **DLSS 5** tab share two live `settings.ini` choices. `nr_passes` runs the model 1 to 10 times per picture (default 1).
+`nr_zone` holds the model to a part of the picture about its middle: `wide` (84% of the width, 90% of the height) or `center` (62% and 80%), and
+`whole screen`, the default. The model is made for that part and is told where in depth and movements it lies, so its cost goes with its area. Its result
+fades into the picture over a sixth of the part's shorter side, but not where the part ends with the picture.
+
+F10 and the F1 **DLSS 5** tab share two more live choices. `nr_passes` runs the model 1 to 10 times per picture (default 1).
 Each pass has its own temporal history and reads the previous result. Additional passes cost GPU time and memory. If only some fit, the log and
 menu report how many ran. `nr_color_tone` blends in the model's colours from 0% to 100% in 5% steps (default 100%). At 0% the model still changes
 lighting and detail. Changing the pass count or crossing the 100% colour boundary reloads the model.
@@ -1216,7 +1220,9 @@ Milliseconds for the draws of a frame by day, without their pixels (RTX 4080), a
 | `LARP_PC_JOB_LOOK=0` | the engine's workers sleep at once when there is no work; so it is by itself while a mod is loaded |
 | `LARP_PC_RENDER_TIMES_NAMED=<n>` | how many kinds of work it names (36, and 14 kinds of draws) |
 | `LARP_SHADER_REPLACE=0`, `LARP_SHADER_REPLACE_SKIP=<hash>,..`, `LARP_STEADY_SHADOW_EDGES=0` | the title's own programs run in the place of Eloise's: all, these, or the four of the edge of the sun's shadow (`theirs.rs`; the pack's form 82). What is then missing is compiled before play. A folder as `LARP_SHADER_REPLACE` changes nothing |
-| `LARP_STEADY_INDIRECT_LIGHT=1` | opts into the updated indirect light program (`renewed.rs`) to reduce flashing soft spots on small surfaces. Off by default from 0.8.1; Steady Indirect Light in the launcher |
+| `LARP_STEADY_INDIRECT_LIGHT=1` | opts into the updated indirect light program (`renewed.rs`) to reduce flashing soft spots on small surfaces. Leaves and twigs stay as the game lights them. Off by default from 0.8.1; Steady Indirect Light in the launcher |
+| `LARP_TREE_FADE=<0, 10 or 15>` | over how many metres a far tree changes between its flat and its solid form (`engine/tree_fade.rs`): 10 if not set, `0` is the title's own 5 |
+| `LARP_TREE_FAR_FADE=<0, 1, 2 or 4>` | how many times as long the next change behind it is, to the far model of a group of trees: 2 if not set, `0` or `1` is the title's own |
 | `LARP_PC_RENDER_LEAN_LISTS=0` | a list for graphics begins with a wait for everything again, though the one before it ended with one, and textures go home and back where the engine only splits a list |
 | `LARP_PC_RENDER_EXACT_WAITS=0` | every wait the engine asks for is one for everything |
 | `LARP_PAIRED_GROUPS=0` | a group of the card does one of the engine's everywhere |
@@ -1273,6 +1279,7 @@ list of ours where they stand.
 | `fsr4_int8` | `LARP_FSR4_INT8` | from the next start: FSR with the player's `amd_fidelityfx_upscaler_dx12.dll` in `%LOCALAPPDATA%\darner\fsr4-int8`, in a copy of AMD's folder; not with `LARP_FSR_PATH` |
 | `upscaler_sharpening` | `LARP_SHARPENING` | how much the picture is sharpened after it (`sharpen.rs`), 0 to 1: 0.2 if not set. Nothing with the engine's own |
 | `upscaler_sharpener` | `LARP_SHARPENER` | with what after DLSS: `rcas` or `cas` |
+| `calm_road` | | how much what rushes past is softened after DLSS while pictures are generated (`shaders/calm.hlsl`): `off`, `light`, `medium` (the default) or `strong`. It begins where a place moves by 1% of the picture's height a frame and is all there from 7% on |
 
 The first two count while the game runs: once a choice has stood for 1.2 s and the world is there, the engine is asked for its frame reset, which makes its
 targets anew; the log says `upscaler: from now on ...` when it did. `LARP_DLSS_PATH`, or the folder `dlss` beside the program, has `nvngx_dlss.dll`. `LARP_FSR_PATH`, or the folder `fsr`, has AMD's `amd_fidelityfx_loader_dx12.dll` and

@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Dxgi::IDXGISwapChain3;
 const SIZE: [u32; 2] = [64, 32];
 
 fn key(work: [u32; 2], format: u32, hdr: bool) -> Key {
-    Key { epoch: 0, size: SIZE, work, format, hdr, passes: 1, laid: false }
+    Key { epoch: 0, size: SIZE, zone: [0, 0, SIZE[0], SIZE[1]], work, format, hdr, passes: 1, laid: false }
 }
 
 /// What the log heard last, and how many pictures it worked on.
@@ -60,7 +60,7 @@ fn a_full_card_has_the_model_go_and_come_back_with_room() {
 
 #[test]
 fn it_is_made_ahead_once_for_a_picture_that_stays() {
-    let key = Key { epoch: 1, size: [1920, 1080], work: [1920, 1080], format: 24, hdr: true, passes: 1, laid: false };
+    let key = Key { epoch: 1, size: [1920, 1080], zone: [0, 0, 1920, 1080], work: [1920, 1080], format: 24, hdr: true, passes: 1, laid: false };
     let mut ahead = Ahead::NEW;
     assert!(!(1..AHEAD_AFTER).any(|_| ahead.due(key)));
     let other = Key { size: [3840, 2160], ..key };
@@ -234,6 +234,55 @@ fn the_picture_keeps_its_colours_if_they_are_to_stay() {
     assert!(half[0] > kept[0] && half[0] < asked[0], "{half:?}");
 }
 
+#[test]
+fn a_part_of_the_picture_lies_in_its_middle() {
+    assert_eq!((zone_of([3440, 1440], 0), zone_of([1921, 1081], 0)), ([0, 0, 3440, 1440], [0, 0, 1921, 1081]));
+    for size @ [width, height] in [[3440, 1440], [2560, 1440], [1920, 1080], [3840, 2160], [1921, 1081]] {
+        let [wide, center] = [1, 2].map(|n| zone_of(size, n));
+        for [x, y, w, h] in [wide, center] {
+            assert!([x, y, w, h].iter().all(|n| n % 2 == 0));
+            assert!((width - w - x).abs_diff(x) <= 3 && (height - h - y).abs_diff(y) <= 3, "{size:?}: {x} {y} {w} {h}");
+        }
+        let area = |[_, _, w, h]: [u32; 4]| (w * h) as f32 / (width * height) as f32;
+        assert!((0.74..0.77).contains(&area(wide)) && (0.48..0.51).contains(&area(center)));
+    }
+    assert_eq!(zone_of([40, 40], 2), [0, 0, 40, 40]);
+    assert_eq!(part_of([1720, 720], [0.19, 0.1, 0.62, 0.8]), [327, 72, 1066, 576]);
+}
+
+/// Outside its part the picture stays to the bit, in the middle the model's change is all there, and between them it fades.
+#[test]
+fn the_model_s_part_fades_into_the_picture() {
+    let Some(gpu) = Gpu::get() else { return };
+    let bridge = Bridge::new(&gpu.device).expect("our passes");
+    let zone @ [left, top, w, h] = [16, 8, 32, 16];
+    // (A picture that is another one at each place: what is shown has to be its middle.)
+    let texel = |x: u32, y: u32| (100 + x) | (100 + 2 * y) << 8 | 100 << 16 | 0xff00_0000;
+    let picture = filled(&gpu, SIZE, PROXY, texel);
+    for work in [[w, h], [16, 8]] {
+        let key = Key { zone, ..key(work, 28, false) };
+        let [shown, out] = [work, SIZE].map(|size| written(&gpu.device, size, PROXY).unwrap());
+        // SAFETY: an open list; all live until it has run.
+        gpu.run(|l| unsafe { encode(&bridge, l, (&picture, PROXY), &shown, key, None) });
+        let seen = read(&gpu, &shown, work);
+        let times = w / work[0];
+        for (n, &t) in seen.iter().enumerate() {
+            let (x, y) = (n as u32 % work[0] * times + left, n as u32 / work[0] * times + top);
+            assert!(apart(&[t], &[texel(x, y)], 8) <= times, "{work:?}: {x}, {y}");
+        }
+        let given = filled(&gpu, work, PROXY, |x, y| seen[(y * work[0] + x) as usize] - 0x40_4040);
+        // SAFETY: as above.
+        gpu.run(|l| unsafe { resolve(&bridge, l, (&picture, PROXY), [&shown, &given], &out, constants(key, None, true, 1.0)) });
+        let after = read(&gpu, &out, SIZE);
+        let red = |x: u32, y: u32| (after[(y * SIZE[0] + x) as usize] & 255).abs_diff(texel(x, y) & 255);
+        for (x, y) in (0..SIZE[1]).flat_map(|y| (0..SIZE[0]).map(move |x| (x, y))) {
+            assert!(red(x, y) == 0 || (left..left + w).contains(&x) && (top..top + h).contains(&y), "{work:?}: {x}, {y}");
+        }
+        assert!(red(32, 16).abs_diff(64) <= 2 && red(left, 16) <= 8 && (4..60).contains(&red(left + 1, 16)), "{work:?}: {} {} {}", red(32, 16), red(left, 16), red(left + 1, 16));
+    }
+    assert_eq!(gpu.complaints(), Vec::<String>::new());
+}
+
 /// The library itself, from where a player's would be found.
 #[test]
 #[ignore = "needs a card and a driver that have it, and NVIDIA's files"]
@@ -321,7 +370,7 @@ fn the_model_leaves_the_black_of_an_hdr_night() {
     let direct = std::env::var_os("ELOISE_NR_DIRECT").map(|file| neural_direct::get(&gpu.device, Some(file.into())).expect("the library itself"));
     let bridge = Bridge::new(&gpu.device).expect("our passes");
     let (size, ten) = ([1280, 720], DXGI_FORMAT_R10G10B10A2_UNORM);
-    let key = Key { size, ..key(size, 24, true) };
+    let key = Key { size, zone: [0, 0, size[0], size[1]], ..key(size, 24, true) };
     let white = Some(150.0);
     // Sixteen columns, each of one dark level with a fine grain, and a row of lamps above.
     let level = |x: u32| x / 80 * 12;
@@ -460,7 +509,6 @@ fn every_level_of_the_menu_is_taken() {
         let of = |a: u32, b: u32| [0, 8, 16].map(|at| (a >> at & 255).abs_diff(b >> at & 255)).iter().sum::<u32>();
         a.iter().zip(b).map(|(&a, &b)| u64::from(of(a, b))).sum::<u64>() as f64 / (a.len() * 3) as f64
     };
-    configure(DEFAULTS);
     let of_levels = [NrLevel::Intensity, NrLevel::Structure, NrLevel::Tone, NrLevel::Skin];
     of_levels.iter().for_each(|&of| ask_level(of, None));
     let feature = make().expect("the model");
@@ -480,16 +528,14 @@ fn every_level_of_the_menu_is_taken() {
     }
     assert!(far(&usual, &works(&feature).unwrap()) < 0.5, "back to as it was");
     drop(feature);
-    for n in 0..4 {
-        for (what, options) in [("style", Options { style: n, ..DEFAULTS }), ("preset", Options { preset: n, ..DEFAULTS })] {
-            configure(options);
-            match make().and_then(|feature| works(&feature)) {
-                Ok(now) => println!("{what} {n}: {:.2} from as it was", far(&usual, &now)),
-                Err(said) => println!("{what} {n}: refused, {said}"),
-            }
+    for (of, n) in [NrModel::Style, NrModel::Preset].into_iter().flat_map(|of| (0..4).map(move |n| (of, n))) {
+        ask_model(of, Some(n));
+        match make().and_then(|feature| works(&feature)) {
+            Ok(now) => println!("{of:?} {n}: {:.2} from as it was", far(&usual, &now)),
+            Err(said) => println!("{of:?} {n}: refused, {said}"),
         }
+        ask_model(of, None);
     }
-    configure(DEFAULTS);
     // SAFETY: a plain question.
     unsafe { gpu.device.GetDeviceRemovedReason() }.expect("the device");
 }

@@ -1220,6 +1220,7 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
         vectors_jittered: asked.flags & VECTORS_JITTERED != 0,
     };
     let area = if vectors_at_output { output } else { render };
+    let vectors_format = super::passes::plain(DXGI_FORMAT(vectors.format as i32));
     // Ray Reconstruction as it goes on from picture to picture, beside the engine's next frame ([`overlap`]).
     let goes_on = asked.other.is_none() && asked.last == Some(true) && asked.steady >= STEADY && !reset && !raw::begins();
     let beside = found.as_ref().filter(|_| goes_on && r.may_end_beside()).zip(asked.rays.as_ref()).zip(NGX.get());
@@ -1284,7 +1285,7 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
                     reset: false,
                 };
                 let told = tell_guides(f, found, &guides, || tell(ngx, list, f, &told));
-                sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, told.is_ok());
+                sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, told.is_ok(), &sharpen::Moves { vectors: (&vectors, vectors_format), size: area, scale: said.vectors_scale });
                 done = Some(told);
             };
             // SAFETY: the caller's.
@@ -1454,7 +1455,8 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
             asked.last = done.is_ok().then_some(false);
             done
         })();
-        sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, made.is_ok());
+        let moves = sharpen::Moves { vectors: (clean[1].as_ref().unwrap_or(&vectors.resource), vectors_format), size: area, scale: said.vectors_scale };
+        sharpen::finish(&renderer.device, list, prepared.as_ref(), &out, made.is_ok(), &moves);
         if made.is_ok() {
             inputs = super::generate::copied(list, &depth, &vectors, said);
         }

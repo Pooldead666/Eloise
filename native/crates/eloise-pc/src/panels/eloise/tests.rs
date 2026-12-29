@@ -62,7 +62,8 @@ fn folder(name: &str) -> PathBuf {
 /// arming the engine or depending on the test machine's GPU.
 fn max_rt_panel(state: &str, value: &str, badge: &str) {
     let mut menu = menu::Menu::default();
-    menu.cursor[menu::PICTURE_PAGE] = menu.rows().iter().position(|&key| key == "beer_rr").unwrap();
+    menu.page = menu::DLSS_PAGE;
+    menu.cursor[menu::DLSS_PAGE] = menu.rows().iter().position(|&key| key == "beer_rr").unwrap();
     menu.scroll();
     let panel = menu.panel(state);
     let selected = panel.rows.iter().find(|r| r.band == overlay::Band::Selected).unwrap();
@@ -100,7 +101,8 @@ fn max_rt_distinguishes_active_ready_and_blocked_without_changing_the_file() {
     max_rt_panel("Waiting for Ray Reconstruction: turn it on to use Max Ray Tracing.", "Saved on", "inactive");
     max_rt_panel(render::raw::LOW_VRAM, "Saved on", "paused");
     let mut menu = menu::Menu::default();
-    menu.cursor[menu::PICTURE_PAGE] = menu.rows().iter().position(|&key| key == "ray_reconstruction").unwrap();
+    menu.page = menu::DLSS_PAGE;
+    menu.cursor[menu::DLSS_PAGE] = menu.rows().iter().position(|&key| key == "ray_reconstruction").unwrap();
     menu.scroll();
     let panel = menu.panel(render::raw::LOW_VRAM);
     let selected = panel.rows.iter().find(|r| r.band == overlay::Band::Selected).unwrap();
@@ -272,8 +274,9 @@ fn f10_opens_eloises_menu_and_what_is_chosen_is_kept() {
 
     // A choice is kept, and the rest of the file is as it was.
     let list = |own: &Eloise| own.menu.rows();
-    let to = list(&own).iter().position(|&k| k == "upscaler_mode").expect("on the first page");
-    own.menu.cursor[0] = to;
+    own.menu.page = menu::DLSS_PAGE;
+    let to = list(&own).iter().position(|&k| k == "upscaler_mode").expect("on its page");
+    own.menu.cursor[menu::DLSS_PAGE] = to;
     press(&mut own, menu::CONFIRM);
     press(&mut own, menu::DOWN);
     seen("f10-choosing", output);
@@ -285,7 +288,7 @@ fn f10_opens_eloises_menu_and_what_is_chosen_is_kept() {
 
     // What is only tried out goes again.
     own.menu.page = menu::HDR_FX_PAGE;
-    own.menu.cursor[1] = list(&own).iter().position(|&k| k == "first_person_fov").unwrap();
+    own.menu.cursor[menu::HDR_FX_PAGE] = list(&own).iter().position(|&k| k == "first_person_fov").unwrap();
     press(&mut own, menu::CONFIRM);
     press(&mut own, menu::RIGHT);
     press(&mut own, menu::RIGHT);
@@ -391,8 +394,6 @@ fn native_visual_controls_preview_cancel_and_save_independently() {
     for (key, direction, value) in [
         ("color_temperature", menu::RIGHT, "+1%"),
         ("darkening_strength", menu::RIGHT, "0%"),
-        ("nr_color_tone", menu::LEFT, "95%"),
-        ("nr_passes", menu::RIGHT, "2"),
         ("sharper_textures", menu::RIGHT, "on"),
     ] {
         select(&mut m, key);
@@ -401,14 +402,14 @@ fn native_visual_controls_preview_cancel_and_save_independently() {
         assert_eq!(pick(key), settings::named(key, value).unwrap(), "{key}");
         assert!(std::fs::read_to_string(&file).unwrap().contains(&format!("{key} = {value}")));
     }
-    // All three sliders are visible at once. The pointer must move only the one it hit.
+    // Both sliders are visible at once. The pointer must move only the one it hit.
     let size = [1920, 1080];
     let _ = seen("f10-native-visuals", size);
     let hit = |target| {
         (0..180).flat_map(|y| (0..320).map(move |x| [x as f32 / 320.0, y as f32 / 180.0]))
             .find(|&point| overlay::menu_hit((size[0], size[1]), point) == Some(target)).expect("visible slider")
     };
-    for (key, lo, hi) in [("darkening_strength", "0%", "100%"), ("nr_color_tone", "0%", "100%"), ("color_temperature", "-100%", "+100%")] {
+    for (key, lo, hi) in [("darkening_strength", "0%", "100%"), ("color_temperature", "-100%", "+100%")] {
         let slot = at(key) - m.top[page];
         let start = hit(overlay::MenuHit::SliderTrack(slot));
         m.click(size, start, false);
@@ -426,7 +427,6 @@ fn native_visual_controls_preview_cancel_and_save_independently() {
     settings::load(file.clone());
     assert_eq!(pick("color_temperature"), settings::named("color_temperature", "+100%").unwrap());
     assert_eq!(pick("darkening_strength"), None);
-    assert_eq!(pick("nr_color_tone"), settings::named("nr_color_tone", "100%").unwrap());
     assert!(std::fs::read_to_string(&file).unwrap().contains("unchanged = 7"));
     std::fs::write(&file, original).unwrap();
     settings::load(file);
@@ -434,7 +434,7 @@ fn native_visual_controls_preview_cancel_and_save_independently() {
 }
 
 #[test]
-fn the_levels_of_neural_rendering_are_sliders_below_it_and_count_at_once() {
+fn dlss_5_has_a_page_of_its_own_with_sliders_that_count_at_once_and_ready_made_looks() {
     let _one = settings::alone();
     let folder = folder("own-neural-levels");
     let file = folder.join("settings.ini");
@@ -447,10 +447,16 @@ fn the_levels_of_neural_rendering_are_sliders_below_it_and_count_at_once() {
         m.poll(0, &[]);
     };
     press(&mut m, f1::TOGGLE);
-    let (page, rows) = (menu::PICTURE_PAGE, m.rows());
+    press(&mut m, menu::RIGHT);
+    press(&mut m, menu::RIGHT);
+    let (page, rows) = (menu::NEURAL_PAGE, m.rows());
+    assert_eq!(m.page, page);
+    assert_eq!(rows[..2], ["neural_rendering", "nr_zone"]);
+    // (All of it is to be seen at once.)
+    assert!(rows.len() <= menu::VISIBLE && rows.last() == Some(&"look"));
     let at = |key| rows.iter().position(|&k| k == key).unwrap();
     let levels = [("nr_intensity", menu::LEFT, "95%"), ("nr_structure", menu::LEFT, "95%"), ("nr_tone", menu::RIGHT, "5%"), ("nr_skin", menu::RIGHT, "0%")];
-    assert_eq!(rows[at("neural_rendering_scale") + 1..][..4], levels.map(|l| l.0));
+    assert_eq!(rows[at("nr_zone") + 1..][..4], levels.map(|l| l.0));
     for (key, direction, value) in levels {
         m.cursor[page] = at(key);
         m.scroll();
@@ -472,6 +478,39 @@ fn the_levels_of_neural_rendering_are_sliders_below_it_and_count_at_once() {
     assert_eq!(std::fs::read_to_string(&file).unwrap(), original);
     m.dragged(size, Some([1.0, start[1]]), false);
     assert!(std::fs::read_to_string(&file).unwrap().contains("nr_intensity = 100%"));
+
+    // The last row sets all of them, and says which look they are; what is none of those is the player's own.
+    let value = |m: &mut menu::Menu| {
+        m.cursor[page] = at("look");
+        m.panel("").rows.iter().find(|r| r.band == overlay::Band::Selected).unwrap().spans[1].text.clone()
+    };
+    assert_eq!(value(&mut m), "Full");
+    press(&mut m, menu::CONFIRM);
+    assert_eq!((value(&mut m).as_str(), pick("nr_tone")), ("Cinema", settings::named("nr_tone", "40%").unwrap()));
+    press(&mut m, menu::CONFIRM);
+    assert_eq!((value(&mut m).as_str(), pick("nr_tone")), ("Natural", None));
+    assert!(std::fs::read_to_string(&file).unwrap().contains("nr_intensity = 60%"));
+    settings::choose("nr_intensity", settings::named("nr_intensity", "35%").unwrap()).unwrap();
+    assert_eq!(value(&mut m), "Your own");
+    settings::choose("nr_zone", settings::named("nr_zone", "center").unwrap()).unwrap();
+    settings::choose("neural_rendering", settings::named("neural_rendering", "on").unwrap()).unwrap();
+    m.show();
+    seen("f10-neural-center", size);
+    if pictures().is_some() {
+        // (Every page in one language, and long words and other letters on two of them.)
+        for tag in ["fr", "de", "ru", "zh-CN", "pl"] {
+            larp_core::i18n::set_language(Some(tag));
+            for n in (0..menu::PAGE_COUNT).filter(|n| tag == "fr" || [menu::DLSS_PAGE, page].contains(n)) {
+                m.page = n;
+                m.cursor[n] = m.rows().iter().position(|k| ["calm_road", "nr_zone"].contains(k)).unwrap_or(0);
+                m.scroll();
+                m.show();
+                seen(&format!("f10-{tag}-{n}"), [3440, 1440]);
+            }
+        }
+        larp_core::i18n::set_language(Some("en"));
+        m.page = page;
+    }
     press(&mut m, f1::TOGGLE);
     std::fs::write(&file, original).unwrap();
     settings::load(file);
@@ -500,7 +539,7 @@ fn the_mouse_turns_pages_and_changes_rows() {
     click(third, false);
     click([0.001, 0.999], false);
     click(first, false);
-    assert_eq!((own.menu.page, own.menu.cursor[1]), (1, 0));
+    assert_eq!((own.menu.page, own.menu.cursor[1]), (menu::DLSS_PAGE, 0));
     let key = own.menu.rows()[0];
     let was = pick(key);
     own.clicked(Click { at: first, right: false });

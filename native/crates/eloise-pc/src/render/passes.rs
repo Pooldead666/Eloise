@@ -415,15 +415,15 @@ mod tests {
     #[test]
     fn all_upscaler_programs_fit_without_reusing_live_tables() {
         let mut used = 0;
-        // Sanitize, mask, plain, guides, three raw programs, seven sharpen variants.
-        for width in [2, 3, 2, 14, 6, 4, 5, 2, 2, 2, 2, 2, 2, 2] {
+        // Sanitize, mask, plain, guides, three raw programs, seven sharpen variants, what softens after them.
+        for width in [2, 3, 2, 14, 6, 4, 5, 2, 2, 2, 2, 2, 2, 2, 3] {
             let slots = reserve(used, width).unwrap();
             assert_eq!(slots.count_ones(), width);
             assert_eq!(used & slots, 0);
             used |= slots;
         }
-        assert_eq!(reserve(used, 14), Some(!used));
-        assert_eq!(reserve(used, 15), None);
+        assert_eq!(reserve(used, 11), Some(!used));
+        assert_eq!(reserve(used, 12), None);
         assert_eq!(reserve(u64::MAX, 1), None);
         assert_eq!(reserve(0, 64), Some(u64::MAX));
         assert_eq!(reserve(0, 65), None);

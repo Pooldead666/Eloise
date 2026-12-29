@@ -53,6 +53,12 @@ pub enum Target {
     /// Independent DLSS 5 histories and the fraction of the model's colour change to keep.
     NrPasses,
     NrColorTone,
+    /// The part of the picture DLSS 5's model works on, from its middle: 0 all of it, 1 most of it, 2 the middle.
+    /// How wide what rushes past is softened, in pixels.
+    CalmRoad,
+    NrZone,
+    /// Which model of DLSS 5 works, and how it goes about it.
+    NrModel(NrModel),
     /// Where the radar lies on a picture wider than the interface: 0 in the interface's corner, 1 in the picture's.
     HudPlacement,
     /// How large the radar is: 0.5 to 1.5 of its usual size.
@@ -211,6 +217,29 @@ pub enum NrLevel {
     Skin,
 }
 
+/// The other things DLSS 5's model is told ([`Target::NrModel`]), with the defaults Eloise always gave it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NrModel {
+    /// Which of the library's models, 0 to 3.
+    Preset,
+    /// Which look of it, 0 to 3.
+    Style,
+    /// The model finds out by itself where it belongs: 0 off, 1 on.
+    Mask,
+    /// The model spares the interface: 0 off, 1 on.
+    Interface,
+}
+
+impl NrModel {
+    /// The text of what it is if nothing is chosen.
+    pub const fn usual(self) -> &'static str {
+        match self {
+            NrModel::Preset | NrModel::Style => "0",
+            NrModel::Mask | NrModel::Interface => "on",
+        }
+    }
+}
+
 impl NrLevel {
     /// The text of what it is if nothing is chosen.
     pub const fn usual(self) -> &'static str {
@@ -237,6 +266,9 @@ impl Target {
             Target::SharperTextures => Some("off"),
             Target::NrPasses => Some("1"),
             Target::NrColorTone => Some("100%"),
+            Target::NrZone => Some("whole screen"),
+            Target::CalmRoad => Some("medium"),
+            Target::NrModel(of) => Some(of.usual()),
             Target::HudPlacement => Some("centered"),
             Target::HudScale => Some("100%"),
             Target::RayReconstruction | Target::PathTracing | Target::StandaloneRtao | Target::Fsr4Int8 => Some("off"),
@@ -289,6 +321,9 @@ impl Target {
             | Target::SharperTextures
             | Target::NrPasses
             | Target::NrColorTone
+            | Target::NrZone
+            | Target::CalmRoad
+            | Target::NrModel(_)
             | Target::HudPlacement
             | Target::HudScale
             | Target::NvapiCvv
@@ -1139,7 +1174,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "nr_skin",
         page: Page::Picture,
         label: "NR Skin Structure",
-        about: "The same as NR Local Structure, for skin alone. Auto leaves it to NVIDIA's model.",
+        about: "How much DLSS 5 works on the fine detail of skin alone. Auto leaves it to NVIDIA's model.",
         target: Target::NrLevel(NrLevel::Skin),
         choices: NR_SKIN,
         when: When::Now,
@@ -1773,6 +1808,66 @@ pub const SETTINGS: &[Setting] = &[
             c("35%", 0.35), c("40%", 0.4), c("45%", 0.45), c("50%", 0.5), c("55%", 0.55), c("60%", 0.6), c("65%", 0.65),
             c("70%", 0.7), c("75%", 0.75), c("80%", 0.8), c("85%", 0.85), c("90%", 0.9), c("95%", 0.95), c("100%", 1.0),
         ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "calm_road",
+        page: Page::Picture,
+        label: "Calm road at speed",
+        about: "Softens the grain of the road and of all that rushes past when you drive fast. It flickers there with frame generation. Only with DLSS and frame generation.",
+        target: Target::CalmRoad,
+        choices: &[c("off", 0.0), c("light", 0.5), c("medium", 0.75), c("strong", 1.1)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "nr_zone",
+        page: Page::Picture,
+        label: "NR Area",
+        about: "Where DLSS 5 works. Center: only the middle, fading out to the sides, for more frames per second. Whole screen: everywhere.",
+        target: Target::NrZone,
+        choices: &[c("whole screen", 0.0), c("wide", 1.0), c("center", 2.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "nr_preset",
+        page: Page::Picture,
+        label: "NR Preset",
+        about: "Which of NVIDIA's four neural models does the work. They have no names: compare them in one spot. Changing it reloads the model.",
+        target: Target::NrModel(NrModel::Preset),
+        choices: numbers!(0, 1, 2, 3),
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "nr_style",
+        page: Page::Picture,
+        label: "NR Style",
+        about: "The look the model gives the picture. The four have no names: compare them standing still in a bright place.",
+        target: Target::NrModel(NrModel::Style),
+        choices: numbers!(0, 1, 2, 3),
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "nr_mask",
+        page: Page::Picture,
+        label: "NR Automatic Mask",
+        about: "The model finds out by itself which parts of the picture to work on. Turn it off if you see odd patches.",
+        target: Target::NrModel(NrModel::Mask),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "nr_ui",
+        page: Page::Picture,
+        label: "NR UI Correction",
+        about: "Keeps texts, icons and the map from being changed by DLSS 5.",
+        target: Target::NrModel(NrModel::Interface),
+        choices: SWITCH,
         when: When::Now,
         env: None,
     },

@@ -307,6 +307,15 @@ pub(crate) fn optimization(name: &str) -> bool {
     std::env::var(name).map_or(true, |v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
 }
 
+/// The menu's English words in the player's language. (The native way to run the game has the languages, `eloise-overlay`; here they stay as they are.)
+pub(crate) fn said(english: &str) -> std::borrow::Cow<'_, str> {
+    english.into()
+}
+
+pub(crate) fn language() -> &'static str {
+    "en"
+}
+
 /// Counts one more failure of a kind in `times`. Its number when it is one
 /// to say, the 1st, 2nd, 4th, 8th ...: a log then tells how often it
 /// happened with a few lines.

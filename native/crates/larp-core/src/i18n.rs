@@ -195,6 +195,52 @@ pub fn format(key: &str, args: &[&dyn Display]) -> String {
     format_template(text(key), args)
 }
 
+/// What an English text of the catalog is in the language shown; none: it is not there, or that language is English. The texts of `f10.*` may have
+/// numbered places: what stands in them is translated as well.
+pub fn translate(english: &str) -> Option<String> {
+    let shown = current_catalog();
+    (shown.tag != CATALOGS[ENGLISH].tag).then(|| translate_to(shown, english)).flatten()
+}
+
+fn translate_to(shown: &'static Catalog, english: &str) -> Option<String> {
+    use std::collections::HashMap;
+    static KEYS: std::sync::OnceLock<HashMap<&str, &str>> = std::sync::OnceLock::new();
+    let keys = KEYS.get_or_init(|| {
+        let mut keys = HashMap::new();
+        // (Of a text that several keys have, the menu's own counts.)
+        let (own, others): (Vec<_>, Vec<_>) = CATALOGS[ENGLISH].messages.iter().partition(|(key, _)| key.starts_with(F10));
+        own.into_iter().chain(others).for_each(|&(key, text)| _ = keys.entry(text).or_insert(key));
+        keys
+    });
+    if let Some(key) = keys.get(english) {
+        return shown.message(key).map(str::to_owned);
+    }
+    // (Of two templates it may be made of, the one that says more of it itself.)
+    let templates = CATALOGS[ENGLISH].messages.iter().filter(|(key, text)| key.starts_with(F10) && text.contains("{0}"));
+    let (_, key, args) = templates.filter_map(|(key, text)| Some((text.len(), key, filled(text, english)?))).max_by_key(|&(len, ..)| len)?;
+    let args: Vec<_> = args.into_iter().map(|arg| translate_to(shown, arg).unwrap_or_else(|| arg.to_owned())).collect();
+    Some(format_template(shown.message(key)?, &args.iter().map(|arg| arg as &dyn Display).collect::<Vec<_>>()))
+}
+
+const F10: &str = "f10.";
+
+/// What stands in the places {0}, {1}, ... (in this order) of `template`, if `text` is made of it.
+fn filled<'a>(template: &str, text: &'a str) -> Option<Vec<&'a str>> {
+    let (first, mut template) = template.split_once("{0}")?;
+    let mut text = text.strip_prefix(first)?;
+    let mut args = Vec::new();
+    loop {
+        let next = format!("{{{}}}", args.len() + 1);
+        let Some((between, after)) = template.split_once(&next) else {
+            args.push(text.strip_suffix(template)?);
+            return args.iter().all(|arg| !arg.is_empty()).then_some(args);
+        };
+        let (arg, rest) = text.split_once(between)?;
+        args.push(arg);
+        (text, template) = (rest, after);
+    }
+}
+
 /// Terminal / overlay column width of a single Unicode scalar value:
 /// 2 for CJK / full-width characters, 1 for ASCII and European Latin.
 pub fn char_width(c: char) -> usize {
@@ -300,6 +346,26 @@ mod tests {
         assert_eq!(tag, "en");
         assert_eq!(Some(hint.as_str()), CATALOGS[ENGLISH].message(key));
         assert_eq!(language(), shown);
+    }
+
+    #[test]
+    fn a_text_made_of_a_template_gives_what_was_put_in() {
+        assert_eq!(filled("default ({0})", "default (on)"), Some(vec!["on"]));
+        assert_eq!(filled("{0} of {1} passes", "2 of 3 passes"), Some(vec!["2", "3"]));
+        assert_eq!(filled("{0} deg", "90 deg"), Some(vec!["90"]));
+        assert_eq!((filled("default ({0})", "default"), filled("{0} deg", " deg"), filled("{0} deg", "90%")), (None, None, None));
+    }
+
+    #[test]
+    fn english_texts_are_found_in_every_language() {
+        for locale in CATALOGS.iter().filter(|locale| locale.tag != "en") {
+            for (key, text) in CATALOGS[ENGLISH].messages.iter().filter(|(key, _)| key.starts_with(F10)) {
+                let args = ["7", "8", "9"];
+                let of = |text| format_template(text, &args.each_ref().map(|arg| arg as &dyn Display));
+                assert_eq!(translate_to(locale, &of(text)), locale.message(key).map(of), "{}: {key}", locale.tag);
+            }
+            assert_eq!(translate_to(locale, "no such text"), None);
+        }
     }
 
     fn placeholders(text: &str) -> BTreeSet<&str> {

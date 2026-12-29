@@ -19,7 +19,7 @@ cbuffer Params : register(b0) {
     uint g_mode;       // 0 encode, 1 resolve
     uint g_hdr;        // the picture is HDR10: PQ over BT.2020
     uint g_first;      // where this pass's four views begin
-    uint g_same_size;  // the model works at the picture's size
+    uint g_same_size;  // the model works at the size the picture has there
     uint g_src_w;
     uint g_src_h;
     uint g_work_w;
@@ -27,6 +27,10 @@ cbuffer Params : register(b0) {
     float g_white;     // HDR10: the nits that are 1.0 (paper white)
     float g_max_ratio; // HDR10: the most a pixel's light is raised
     float g_colour;    // resolve: how much of the model's change in colour counts, 0 to 1
+    uint g_zone_x;     // the part of the picture the model works on
+    uint g_zone_y;
+    uint g_zone_w;
+    uint g_zone_h;
 };
 
 static Texture2D<float4> g_src = ResourceDescriptorHeap[g_first];         // the engine's picture
@@ -135,13 +139,14 @@ void encode_pass(uint2 tid) {
     // At the same size the four taps below are all this pixel, and the mean
     // of four equal values is the value, to the bit.
     if (g_same_size != 0) {
-        g_dst[tid] = float4(linear_to_srgb(to_proxy(decode(load_src(int2(tid)).rgb))), 1.0);
+        int2 at = int2(tid + uint2(g_zone_x, g_zone_y));
+        g_dst[tid] = float4(linear_to_srgb(to_proxy(decode(load_src(at).rgb))), 1.0);
         return;
     }
     // Four taps across the pixel's footprint in the picture, averaged in
     // the proxy's linear light.
-    float2 span = float2((float)g_src_w / (float)g_work_w, (float)g_src_h / (float)g_work_h);
-    float2 centre = (float2(tid) + 0.5) * span;
+    float2 span = float2((float)g_zone_w / (float)g_work_w, (float)g_zone_h / (float)g_work_h);
+    float2 centre = float2(g_zone_x, g_zone_y) + (float2(tid) + 0.5) * span;
     float3 sum = float3(0.0, 0.0, 0.0);
     [unroll] for (int i = 0; i < 4; ++i) {
         float2 offset = float2((i & 1) != 0 ? 0.25 : -0.25, (i & 2) != 0 ? 0.25 : -0.25) * span;
@@ -166,19 +171,34 @@ float3 in_old_colours(float3 was, float3 now) {
     return c;
 }
 
+// How much of the model's change counts at a pixel of its part of the picture: none at the part's edges, all of it a sixth of the way in.
+// Where the part ends with the picture there is nothing to hide.
+float inside(float2 at) {
+    float2 zone = float2(g_zone_w, g_zone_h);
+    float2 in_by = saturate(min(at, zone - at) / (min(zone.x, zone.y) / 6.0));
+    float2 much = float2(g_zone_w < g_src_w ? smoothstep(0.0, 1.0, in_by.x) : 1.0, g_zone_h < g_src_h ? smoothstep(0.0, 1.0, in_by.y) : 1.0);
+    return much.x * much.y;
+}
+
 void resolve_pass(uint2 tid) {
     if (tid.x >= g_src_w || tid.y >= g_src_h) {
         return;
     }
     float4 source = g_src.Load(int3(tid, 0));
+    // (Left of it or above it, this is a very large number.)
+    uint2 here = tid - uint2(g_zone_x, g_zone_y);
+    if (here.x >= g_zone_w || here.y >= g_zone_h) {
+        g_dst[tid] = source;
+        return;
+    }
     float3 original = decode(source.rgb);
     float3 shown;
     float3 given;
     if (g_same_size != 0) {
-        shown = g_proxy.Load(int3(tid, 0)).rgb;
-        given = g_model.Load(int3(tid, 0)).rgb;
+        shown = g_proxy.Load(int3(here, 0)).rgb;
+        given = g_model.Load(int3(here, 0)).rgb;
     } else {
-        float2 uv = (float2(tid) + 0.5) / float2(g_src_w, g_src_h);
+        float2 uv = (float2(here) + 0.5) / float2(g_zone_w, g_zone_h);
         shown = g_proxy.SampleLevel(g_linear, uv, 0).rgb;
         given = g_model.SampleLevel(g_linear, uv, 0).rgb;
     }
@@ -191,7 +211,7 @@ void resolve_pass(uint2 tid) {
         float light = max(before.r, max(before.g, before.b));
         change *= light / (light + HELD);
     }
-    float3 result = before + change;
+    float3 result = before + change * inside(float2(here) + 0.5);
     if (g_hdr != 0) {
         // Brightening is held to `g_max_ratio` of the pixel's light (plus
         // a floor): a highlight in a part the model brightened as a whole.

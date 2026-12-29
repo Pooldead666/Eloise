@@ -57,11 +57,11 @@ fn the_menu_opens_changes_what_it_shows_and_closes() {
     assert_eq!(levels(), ["60%", "0%", "80%", "20%", "2"]);
     let [kept_levels, theirs] = [&file, &neural_file].map(|f| std::fs::read_to_string(f).unwrap());
     assert!(["nr_intensity = 60%", "nr_structure = 80%", "nr_skin = 20%"].iter().all(|line| kept_levels.contains(line)), "{kept_levels}");
-    assert!(theirs.contains("style = 2") && !["intensity", "structure", "skin"].iter().any(|row| theirs.contains(row)), "{theirs}");
+    assert!(kept_levels.contains("nr_style = 2") && !["style", "intensity", "structure", "skin"].iter().any(|row| theirs.contains(row)), "{theirs}");
     // (Chosen in F10, seen in F1, and the other way round.)
     crate::settings::choose("nr_tone", crate::settings::named("nr_tone", "45%").unwrap()).unwrap();
-    neural::set(&file, "intensity", None).unwrap();
-    neural::set(&file, "skin", Some(0)).unwrap();
+    neural::set("intensity", None).unwrap();
+    neural::set("skin", Some(0)).unwrap();
     assert_eq!(levels(), ["100%", "45%", "80%", "Auto", "2"]);
     let output = [2560, 1440];
     let press = |what| {

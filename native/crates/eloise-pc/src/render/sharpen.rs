@@ -1,6 +1,7 @@
 //! The picture DLSS made, sharpened: with AMD's RCAS or CAS or NVIDIA's Image Scaling (NIS), small programs: Eloise's own
 //! (`shaders/sharpen.hlsl`) and NVIDIA's (`nis.hlsl`). DLSS has no
 //! sharpening any more. It writes into a texture of ours then, and the program from that into the engine's. From Darner (GPL-3.0-or-later).
+//! What rushes past is softened there instead (`shaders/calm.hlsl`).
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering::*};
 use std::time::{Duration, Instant};
@@ -8,14 +9,14 @@ use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 
-use super::passes::{Is, Pass, plain, texture, turn_batch, turn_pair};
-#[cfg(test)]
-use super::passes::turn;
+use super::passes::{Is, Pass, Seen, plain, texture, turn, turn_batch, turn_pair};
 use super::textures::Tex;
 
 /// How strong if nothing is said.
 const USUAL: f32 = 0.2;
 static STRENGTH: AtomicU32 = AtomicU32::new(USUAL.to_bits());
+/// How wide what rushes past is softened, in pixels.
+static CALM: AtomicU32 = AtomicU32::new(0);
 static KIND: AtomicU32 = AtomicU32::new(Kind::Rcas as u32);
 
 /// By their numbers in the settings, and in [`PROGRAMS`].
@@ -46,6 +47,11 @@ pub(crate) fn ask_kind(kind: u32) {
     KIND.store(kind, Relaxed);
 }
 
+/// How wide what rushes past is to be softened at the most while pictures are generated, in pixels; nought: not at all.
+pub(crate) fn ask_calm(pixels: f64) {
+    CALM.store((pixels as f32).clamp(0.0, 2.0).to_bits(), Relaxed);
+}
+
 pub(super) fn strength() -> f32 {
     f32::from_bits(STRENGTH.load(Relaxed))
 }
@@ -60,6 +66,15 @@ const PROGRAMS: [&[u8]; 7] = [
     include_bytes!("../../shaders/nis_hdr.dxil"),
     include_bytes!("../../shaders/rcas_hdr_tile.dxbc"),
 ];
+
+const CALM_PROGRAM: &[u8] = include_bytes!("../../shaders/calm.dxil");
+
+/// How everything in the picture moved: a texture as programs see it, the corner of it that is used, and what makes pixels of that corner of its numbers.
+pub(super) struct Moves<'a> {
+    pub(super) vectors: Seen<'a>,
+    pub(super) size: [u32; 2],
+    pub(super) scale: [f32; 2],
+}
 
 /// HDR RCAS shares full-precision taps. Even lanes outside a partial 8x8 tile load clamped
 /// neighbours and reach the group barrier before returning. SDR, CAS and NIS keep their programs.
@@ -124,6 +139,7 @@ struct Between {
 #[derive(Default)]
 struct All {
     passes: [Option<Pass>; PROGRAMS.len()],
+    calm: Option<Pass>,
     between: Option<Between>,
     /// Those that lists on their way may still use.
     left: Vec<(Instant, ID3D12Resource)>,
@@ -141,6 +157,7 @@ static ALL: Mutex<Option<All>> = Mutex::new(None);
 struct Choice {
     kind: Kind,
     strength: f32,
+    calm: f32,
     hdr: bool,
     program: usize,
 }
@@ -148,7 +165,9 @@ struct Choice {
 impl Choice {
     fn now(hdr: bool) -> Self {
         let kind = Kind::now();
-        Self { kind, strength: strength(), hdr, program: which(kind, hdr, tiled()) }
+        // (With no pictures made between them there is nothing it would flicker against.)
+        let calm = if super::generate::asked().0 > 0 { f32::from_bits(CALM.load(Relaxed)) } else { 0.0 };
+        Self { kind, strength: strength(), calm, hdr, program: which(kind, hdr, tiled()) }
     }
 }
 
@@ -190,7 +209,13 @@ impl All {
                 Err(why) => self.fails(&why),
             }
         }
-        let wanted = choice.strength > 0.0 && !self.broken;
+        if choice.calm > 0.0 && !self.broken && self.calm.is_none() {
+            match Pass::shared(device, CALM_PROGRAM, 8, 2, 1) {
+                Ok(pass) => self.calm = Some(pass),
+                Err(why) => self.fails(&why),
+            }
+        }
+        let wanted = (choice.strength > 0.0 || choice.calm > 0.0) && !self.broken;
         if self.between.as_ref().is_some_and(|b| !wanted || b.size != size || b.format != format.0) {
             self.left.extend(self.between.take().map(|b| (Instant::now(), b.texture)));
         }
@@ -208,17 +233,27 @@ impl All {
         tracing::warn!("sharpening: none from now on: {why}");
     }
 
-    fn sharpen(&mut self, device: &ID3D12Device, list: &ID3D12GraphicsCommandList7, prepared: &Prepared, out: &ID3D12Resource) {
+    fn sharpen(&mut self, device: &ID3D12Device, list: &ID3D12GraphicsCommandList7, prepared: &Prepared, out: &ID3D12Resource, moves: &Moves) {
         // The settings may have changed (or another program failed) while the upscaler recorded.
-        let Choice { kind, strength, hdr, program: which } = prepared.choice;
+        let Choice { kind, strength, calm, hdr, program: which } = prepared.choice;
         let (from, size, format) = (&prepared.texture, prepared.size, prepared.format);
-        let constants = constants(kind, strength, size, hdr);
-        let pass = self.passes[which].as_mut().expect("the prepared sharpening pass");
-        turn_batch(list, &[(from, Is::Written, Is::Read)]);
-        pass.run(device, list, &constants, &[Some((from, format))], &[(out, format)], size.map(|s| s.div_ceil(block(kind))));
-        if self.said.replace(which) != Some(which) {
-            let of = if hdr { "light" } else { "colours" };
-            tracing::info!("sharpening: {} at {:.1} on a picture of {of}, {}x{}", format!("{kind:?}").to_uppercase(), strength, size[0], size[1]);
+        turn(list, from, Is::Written, Is::Read);
+        if strength > 0.0 {
+            let pass = self.passes[which].as_mut().expect("the prepared sharpening pass");
+            pass.run(device, list, &constants(kind, strength, size, hdr), &[Some((from, format))], &[(out, format)], size.map(|s| s.div_ceil(block(kind))));
+            if self.said.replace(which) != Some(which) {
+                let of = if hdr { "light" } else { "colours" };
+                tracing::info!("sharpening: {} at {:.1} on a picture of {of}, {}x{}", format!("{kind:?}").to_uppercase(), strength, size[0], size[1]);
+            }
+        }
+        if calm > 0.0 {
+            let pass = self.calm.as_mut().expect("the prepared softening pass");
+            if strength > 0.0 {
+                turn(list, out, Is::Written, Is::Written);
+            }
+            let scale = [0, 1].map(|i| moves.scale[i] * size[i] as f32 / moves.size[i].max(1) as f32 / size[1] as f32);
+            let constants = [size[0], size[1], moves.size[0], moves.size[1], scale[0].to_bits(), scale[1].to_bits(), calm.to_bits(), u32::from(strength > 0.0)];
+            pass.run(device, list, &constants, &[Some((from, format)), Some(moves.vectors)], &[(out, format)], size.map(|s| s.div_ceil(8)));
         }
         turn_batch(list, &[(from, Is::Read, Is::Home), (out, Is::Written, Is::Home)]);
     }
@@ -245,10 +280,10 @@ fn finish_with(list: &ID3D12GraphicsCommandList7, between: Option<&Prepared>, ou
 }
 
 /// Sharpen a successful intermediate result and return both targets home, including on failure.
-pub(super) fn finish(device: &ID3D12Device, list: &ID3D12GraphicsCommandList7, between: Option<&Prepared>, out: &Tex, success: bool) {
+pub(super) fn finish(device: &ID3D12Device, list: &ID3D12GraphicsCommandList7, between: Option<&Prepared>, out: &Tex, success: bool, moves: &Moves) {
     finish_with(list, between, &out.resource, success, |prepared| {
         let mut all = ALL.lock().unwrap_or_else(|e| e.into_inner());
-        all.get_or_insert_default().sharpen(device, list, prepared, &out.resource);
+        all.get_or_insert_default().sharpen(device, list, prepared, &out.resource, moves);
     });
 }
 #[cfg(test)]

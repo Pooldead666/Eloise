@@ -271,7 +271,7 @@ fn sharpening_picture(gpu: &Gpu, all: &mut All, choice: Choice, success: bool, c
             writer.run(&gpu.device, list, &constants(Kind::Rcas, 0.2, SIZE, true), &[Some((&from, FORMAT))], &[(target, FORMAT)], SIZE.map(|n| n.div_ceil(8)));
             turn(list, &from, Is::Read, Is::Home);
         }
-        finish_with(list, prepared.as_ref(), &out, success, |p| all.sharpen(&gpu.device, list, p, &out));
+        finish_with(list, prepared.as_ref(), &out, success, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (&from, FORMAT), size: SIZE, scale: [0.0; 2] }));
     });
     gpu.copy_rows(&out, &staging, FORMAT, SIZE, PITCH, false);
     let got = gpu.read_buffer(&staging, 0, u64::from(PITCH * SIZE[1]));
@@ -283,7 +283,7 @@ fn sharpening_picture(gpu: &Gpu, all: &mut All, choice: Choice, success: bool, c
 fn sharpening_pass_failure_leaves_the_successful_picture_in_the_real_output() {
     let Some(gpu) = sharpening_test_gpu() else { eprintln!("skipped: no D3D12 WARP device for sharpening"); return };
     let mut all = All::default();
-    let choice = Choice { kind: Kind::Rcas, strength: 0.2, hdr: true, program: 1 };
+    let choice = Choice { kind: Kind::Rcas, strength: 0.2, calm: 0.0, hdr: true, program: 1 };
     FAIL_NEXT_PASS.set(true);
     let (pixels, direct) = sharpening_picture(&gpu, &mut all, choice, true, None);
     assert!(pixels.iter().all(|v| v.abs_diff(0x3800) <= 2), "the new frame must reach the real output: {pixels:x?}");
@@ -297,7 +297,7 @@ fn sharpening_pass_failure_leaves_the_successful_picture_in_the_real_output() {
 fn sharpening_success_and_disabled_sharpening_both_write_the_picture() {
     let Some(gpu) = sharpening_test_gpu() else { eprintln!("skipped: no D3D12 WARP device for sharpening"); return };
     let mut all = All::default();
-    let choice = Choice { kind: Kind::Rcas, strength: 0.2, hdr: true, program: 1 };
+    let choice = Choice { kind: Kind::Rcas, strength: 0.2, calm: 0.0, hdr: true, program: 1 };
     let (pixels, direct) = sharpening_picture(&gpu, &mut all, choice, true, None);
     assert!(pixels.iter().all(|v| v.abs_diff(0x3800) <= 2), "{pixels:x?}");
     assert!(!direct && all.passes[1].is_some());
@@ -311,7 +311,7 @@ fn sharpening_success_and_disabled_sharpening_both_write_the_picture() {
 fn sharpening_does_not_publish_a_failed_producer() {
     let Some(gpu) = sharpening_test_gpu() else { eprintln!("skipped: no D3D12 WARP device for sharpening"); return };
     let mut all = All::default();
-    let choice = Choice { kind: Kind::Rcas, strength: 0.2, hdr: true, program: 1 };
+    let choice = Choice { kind: Kind::Rcas, strength: 0.2, calm: 0.0, hdr: true, program: 1 };
     let (pixels, direct) = sharpening_picture(&gpu, &mut all, choice, false, None);
     assert_eq!(pixels, [0x3400; 2]);
     assert!(!direct);
@@ -322,13 +322,47 @@ fn sharpening_does_not_publish_a_failed_producer() {
 fn sharpening_a_prepared_picture_survives_a_later_variant_failure() {
     let Some(gpu) = sharpening_test_gpu() else { eprintln!("skipped: no D3D12 WARP device for sharpening"); return };
     let mut all = All::default();
-    let choice = Choice { kind: Kind::Rcas, strength: 0.2, hdr: true, program: 1 };
-    let changed = Choice { kind: Kind::Cas, strength: 0.7, hdr: true, program: 3 };
+    let choice = Choice { kind: Kind::Rcas, strength: 0.2, calm: 0.0, hdr: true, program: 1 };
+    let changed = Choice { kind: Kind::Cas, strength: 0.7, calm: 0.0, hdr: true, program: 3 };
     let (pixels, direct) = sharpening_picture(&gpu, &mut all, choice, true, Some(changed));
     assert!(pixels.iter().all(|v| v.abs_diff(0x3800) <= 2), "{pixels:x?}");
     assert!(!direct && all.said == Some(1) && all.passes[3].is_none());
     assert!(!FAIL_NEXT_PASS.replace(false), "the other variant failed before selection");
     let (pixels, direct) = sharpening_picture(&gpu, &mut all, choice, true, None);
     assert!(pixels.iter().all(|v| v.abs_diff(0x3800) <= 2) && direct, "{pixels:x?}");
+    assert!(gpu.complaints().is_empty(), "{:?}", gpu.complaints());
+}
+
+/// Specks on a plain ground, the left half at rest and the right half fast, as it is and sharpened: only the right half gets softer, by what is asked.
+#[test]
+fn what_rushes_past_is_softened_and_the_rest_is_not() {
+    let Some(gpu) = Gpu::get() else { return };
+    const FORMAT: DXGI_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
+    let bytes = |of: &dyn Fn(u32, u32) -> [u16; 4]| (0..SIZE[1]).flat_map(|y| (0..SIZE[0]).map(move |x| (x, y))).flat_map(|(x, y)| of(x, y)).flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+    let staging = committed(&gpu.device, D3D12_HEAP_TYPE_DEFAULT, u64::from(PITCH * SIZE[1]), D3D12_RESOURCE_FLAG_NONE);
+    let vectors = texture(&gpu.device, SIZE, FORMAT).unwrap();
+    let speck = |x: u32, y: u32| if x % 4 == 2 && y % 4 == 2 { 0x3C00 } else { 0x3800 };
+    // (Two pixels of sixteen are an eighth of the height.)
+    gpu.write_buffer(&staging, 0, &bytes(&|x, _| [if x < 16 { 0 } else { 0x4000 }, 0, 0, 0]));
+    gpu.copy_rows(&vectors, &staging, FORMAT, SIZE, PITCH, true);
+    let at = |strength: f32, calm: f32| {
+        let mut all = All::default();
+        let out = texture(&gpu.device, SIZE, FORMAT).unwrap();
+        let prepared = all.between(&gpu.device, FORMAT, SIZE, Choice { kind: Kind::Cas, strength, calm, hdr: true, program: 3 }).unwrap();
+        gpu.write_buffer(&staging, 0, &bytes(&|x, y| [speck(x, y), speck(x, y), speck(x, y), ONE]));
+        gpu.copy_rows(&prepared.texture, &staging, FORMAT, SIZE, PITCH, true);
+        gpu.run(|list| {
+            turn_pair(list, [Some(&out), Some(&prepared.texture)], Is::Home, Is::Written);
+            finish_with(list, Some(&prepared), &out, true, |p| all.sharpen(&gpu.device, list, p, &out, &Moves { vectors: (&vectors, FORMAT), size: SIZE, scale: [1.0; 2] }));
+        });
+        gpu.copy_rows(&out, &staging, FORMAT, SIZE, PITCH, false);
+        let got = gpu.read_buffer(&staging, 0, u64::from(PITCH * SIZE[1]));
+        [6usize, 22].map(|x| u16::from_le_bytes(got[6 * PITCH as usize + 8 * x..][..2].try_into().unwrap()))
+    };
+    let [still, fast] = at(0.0, 0.75);
+    assert!(still == ONE && fast < 0x3B00 && fast > 0x3800, "{still:#x} {fast:#x}");
+    let ([still, sharp], [as_still, soft], [_, softer]) = (at(0.4, 0.0), at(0.4, 0.5), at(0.4, 1.1));
+    assert_eq!(still, as_still);
+    assert!(sharp >= ONE && soft < sharp && softer < soft, "{sharp:#x} {soft:#x} {softer:#x}");
     assert!(gpu.complaints().is_empty(), "{:?}", gpu.complaints());
 }

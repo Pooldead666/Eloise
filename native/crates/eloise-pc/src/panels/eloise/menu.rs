@@ -1,4 +1,5 @@
-//! Eloise's settings menu (F10): the four pages it has in the other way to run the game, and one for what only this way has.
+//! Eloise's settings menu (F10): the four pages it has in the other way to run the game, one for the upscaler and what goes with it, one for DLSS 5,
+//! and one for what only this way has.
 //!
 //! The rows, their order and words, what the keys, a pad and the mouse do, and how the panel is put together are those of
 //! `crates/larp-hle/src/settings/menu.rs` (adapted there from VODKA v0.8.0 and larp-more-better v0.7.0, GPL-3.0-or-later). What a choice does goes
@@ -41,13 +42,17 @@ pub(super) const ABOUT_ROWS: usize = 2;
 pub(super) const EFFECT_ROWS: usize = 2;
 
 pub(super) const PICTURE_PAGE: usize = 0;
-pub(super) const HDR_FX_PAGE: usize = 1;
-const UNTESTED_PAGE: usize = 2;
-pub(super) const CONTROLS_PAGE: usize = 3;
+/// The upscaler, Ray Reconstruction, frame generation and Reflex.
+pub(super) const DLSS_PAGE: usize = 1;
+/// DLSS 5, NVIDIA's neural rendering.
+pub(super) const NEURAL_PAGE: usize = 2;
+pub(super) const HDR_FX_PAGE: usize = 3;
+const UNTESTED_PAGE: usize = 4;
+pub(super) const CONTROLS_PAGE: usize = 5;
 /// What Eloise's other way to run the game does not have.
-pub(super) const NATIVE_PAGE: usize = 4;
-pub(super) const PAGE_COUNT: usize = 5;
-const PAGE_NAMES: [&str; PAGE_COUNT] = ["Picture", "HDR & FX", "Untested", "Controls", "Native"];
+pub(super) const NATIVE_PAGE: usize = 6;
+pub(super) const PAGE_COUNT: usize = 7;
+const PAGE_NAMES: [&str; PAGE_COUNT] = ["Picture", "DLSS", overlay::NEURAL_TAB, "HDR & FX", "Untested", "Controls", "Native"];
 
 type Pick = Option<usize>;
 
@@ -55,6 +60,7 @@ type Pick = Option<usize>;
 const START: u16 = VALUE_AT;
 const END: u16 = WHEN_AT - 3;
 const RESET: &str = "[Reset]";
+const NOT_SAVED: &str = "Could not save settings.ini. Check file access and try again.";
 
 #[derive(Default)]
 pub(super) struct Menu {
@@ -80,13 +86,47 @@ pub(super) struct Menu {
     exit_pending: bool,
 }
 
+/// The rows of the page for the upscaler and what goes with it, in their order there.
+const DLSS_ROWS: &[&str] = &[
+    "upscaler", "upscaler_mode", "upscaler_scale", "dlss_preset", "upscaler_sharpening", "upscaler_sharpener", "calm_road", "fsr4_int8", "ray_reconstruction", "beer_rr",
+    "rr_preset", "frame_generation", "frame_generator", "reflex", "frame_warp", "frame_warp_reach", "nvapi_cvv",
+];
+/// Those of DLSS 5's page. A row with one of [`LOOKS`] follows them.
+const NEURAL_ROWS: &[&str] = &[
+    "neural_rendering", "nr_zone", "nr_intensity", "nr_structure", "nr_tone", "nr_skin", "nr_color_tone", "nr_passes", "neural_rendering_scale", "nr_preset",
+    "nr_style", "nr_mask", "nr_ui",
+];
+/// DLSS 5's levels all at once: how it is called, and what each is then; none: its default. What is none of them is "Your own".
+const LOOKS: [(&str, [(&str, Option<&str>); 5]); 4] = [
+    ("Natural", [("nr_intensity", Some("60%")), ("nr_structure", Some("80%")), ("nr_tone", None), ("nr_skin", None), ("nr_color_tone", Some("50%"))]),
+    ("Balanced", [("nr_intensity", Some("80%")), ("nr_structure", None), ("nr_tone", None), ("nr_skin", None), ("nr_color_tone", None)]),
+    ("Full", [("nr_intensity", None), ("nr_structure", None), ("nr_tone", None), ("nr_skin", None), ("nr_color_tone", None)]),
+    ("Cinema", [("nr_intensity", None), ("nr_structure", None), ("nr_tone", Some("40%")), ("nr_skin", None), ("nr_color_tone", None)]),
+];
+
+/// The one the levels have now.
+fn look(list: &[Shown]) -> Option<usize> {
+    let has = |(key, wanted): &(&str, Option<&str>)| {
+        list.iter().find(|o| o.def.key == *key).is_some_and(|o| {
+            let is = o.fixed.as_ref().map(|(value, _)| value.as_str()).or(o.pick.map(|i| o.def.choices[i].text)).unwrap_or(&o.usual);
+            is.eq_ignore_ascii_case(wanted.unwrap_or(&o.usual))
+        })
+    };
+    LOOKS.iter().position(|(_, levels)| levels.iter().all(has))
+}
+
 /// Where Eloise has an option in its menu; new ones stand on the first page.
 fn page_of(def: &Setting) -> usize {
     use larp_game::settings::Page;
+    if NEURAL_ROWS.contains(&def.key) {
+        return NEURAL_PAGE;
+    }
+    if DLSS_ROWS.contains(&def.key) {
+        return DLSS_PAGE;
+    }
     match def.key {
-        "pad_first_person" => return HDR_FX_PAGE,
-        "rr_preset" | "path_tracing" | "standalone_rtao" => return PICTURE_PAGE,
-        "exposure" | "hdr_brightness_multiplier" | "hdr_peak_nits" => return HDR_FX_PAGE,
+        "path_tracing" | "standalone_rtao" => return PICTURE_PAGE,
+        "pad_first_person" | "exposure" | "hdr_brightness_multiplier" | "hdr_peak_nits" => return HDR_FX_PAGE,
         _ => {}
     }
     if !SETTINGS[..ELOISES].iter().any(|s| s.key == def.key) {
@@ -107,7 +147,10 @@ fn page_of(def: &Setting) -> usize {
 /// The options on a page. (Those that Eloise has in its menu only, for as long as the game runs, stand beside their kin here too.)
 fn on_page(page: usize) -> Vec<Shown> {
     let mut all: Vec<_> = settings::shown().into_iter().filter(|o| !o.def.at_launch() && page_of(o.def) == page).collect();
-    for (key, after) in [("pad_first_person", "first_person"), ("rr_preset", "beer_rr"), ("path_tracing", "rr_preset"), ("standalone_rtao", "path_tracing"), ("exposure", "hdr_paper_white"), ("hdr_brightness_multiplier", "exposure"), ("hdr_peak_nits", "hdr_brightness_multiplier"), ("nr_intensity", "neural_rendering_scale"), ("nr_structure", "nr_intensity"), ("nr_tone", "nr_structure"), ("nr_skin", "nr_tone")] {
+    if let Some(order) = [(DLSS_PAGE, DLSS_ROWS), (NEURAL_PAGE, NEURAL_ROWS)].into_iter().find_map(|(of, order)| (of == page).then_some(order)) {
+        all.sort_by_key(|o| order.iter().position(|key| *key == o.def.key));
+    }
+    for (key, after) in [("pad_first_person", "first_person"), ("standalone_rtao", "path_tracing"), ("exposure", "hdr_paper_white"), ("hdr_brightness_multiplier", "exposure"), ("hdr_peak_nits", "hdr_brightness_multiplier")] {
         let at = |key: &str| all.iter().position(|o| o.def.key == key);
         if let (Some(from), Some(_)) = (at(key), at(after)) {
             let one = all.remove(from);
@@ -116,6 +159,15 @@ fn on_page(page: usize) -> Vec<Shown> {
         }
     }
     all
+}
+
+/// The row behind the options of a page, which is none of them: its name.
+fn last_row(page: usize) -> Option<&'static str> {
+    match page {
+        NATIVE_PAGE => Some("exit_game"),
+        NEURAL_PAGE => Some("look"),
+        _ => None,
+    }
 }
 
 fn index(pick: Pick) -> usize {
@@ -129,6 +181,20 @@ fn pick(index: usize) -> Pick {
 fn label(def: &Setting) -> &'static str {
     match def.key {
         "rr_preset" => "RR Preset",
+        // (On DLSS 5's own page its name need not be on every row.)
+        "neural_rendering" => "DLSS 5",
+        "nr_zone" => overlay::NEURAL_AREA,
+        "nr_intensity" => overlay::NEURAL_LEVELS[0],
+        "nr_structure" => overlay::NEURAL_LEVELS[1],
+        "nr_tone" => overlay::NEURAL_LEVELS[2],
+        "nr_skin" => "Skin",
+        "nr_color_tone" => "Colors",
+        "nr_passes" => "Passes",
+        "neural_rendering_scale" => "Resolution",
+        "nr_preset" => "Model",
+        "nr_style" => "Style",
+        "nr_mask" => "Automatic mask",
+        "nr_ui" => "Protect texts and icons",
         _ => def.label,
     }
 }
@@ -155,7 +221,7 @@ fn text(o: &Shown, pick: Pick) -> String {
     }
     match pick {
         None if o.def.key == "aim_vignette" => "Follow dark edges".into(),
-        None if matches!(target, Target::Warmth | Target::Darkening | Target::NrColorTone | Target::NrLevel(_) | Target::NrPasses | Target::SharperTextures | Target::Ours(Ours::AudioVolume | Ours::AudioDevice)) => o.usual.clone(),
+        None if matches!(target, Target::Warmth | Target::Darkening | Target::NrColorTone | Target::NrLevel(_) | Target::NrPasses | Target::NrZone | Target::NrModel(_) | Target::CalmRoad | Target::SharperTextures | Target::Ours(Ours::AudioVolume | Ours::AudioDevice)) => o.usual.clone(),
         None if target == Target::FirstPersonFov => "Game default".into(),
         Some(i) if target == Target::FirstPersonFov => format!("{} deg", o.def.choices[i].text),
         Some(i) if target == Target::Upscaler && o.def.choices[i].text == "off" => "Game Default (TAAU)".into(),
@@ -206,7 +272,7 @@ fn when_said(when: When) -> String {
     match when {
         When::Now => "Takes effect at once.".into(),
         When::Reset => "Takes effect at once: the title makes its renderer's resources again.".into(),
-        When::Start(why) => format!("Takes effect at the next start ({why})."),
+        When::Start(_) => "Takes effect at the next start.".into(),
     }
 }
 
@@ -274,7 +340,7 @@ fn status(o: &Shown) -> String {
         Target::Upscaler => upscaler(o),
         Target::FrameGeneration | Target::FrameGenerator => render::generate::status(),
         Target::FrameWarp | Target::FrameWarpReach => render::warp::status(),
-        Target::NeuralRendering | Target::NeuralRenderingScale | Target::NrLevel(_) | Target::NrPasses | Target::NrColorTone => render::neural::status(),
+        Target::NeuralRendering | Target::NeuralRenderingScale | Target::NrLevel(_) | Target::NrPasses | Target::NrColorTone | Target::NrZone | Target::NrModel(_) => render::neural::status(),
         Target::PerfAlerts => advisor::status(),
         _ => String::new(),
     }
@@ -308,11 +374,11 @@ pub(super) fn rule() -> Row {
 
 pub(super) fn title_bar(page: usize) -> Row {
     let mut title = vec![span(1, "Settings", Tone::Heading)];
-    // (Two columns for brackets at each, and one after it.)
-    let mut column = COLUMNS - PAGE_NAMES.iter().map(|name| name.len() as u16 + 3).sum::<u16>();
+    // (Two columns for brackets at each.)
+    let mut column = COLUMNS - PAGE_NAMES.iter().map(|name| name.len() as u16 + 2).sum::<u16>();
     for (i, name) in PAGE_NAMES.iter().enumerate() {
         let text = if i == page { format!("[{name}]") } else { format!(" {name} ") };
-        let width = text.len() as u16 + 1;
+        let width = text.len() as u16;
         title.push(span(column, text, if i == page { Tone::Value } else { Tone::Dim }));
         column += width;
     }
@@ -325,7 +391,7 @@ pub(super) fn limiter_row() -> Row {
     row(Band::Plain, vec![span(1, "Limiter:", Tone::Dim), span(10, text, tone)])
 }
 
-/// So many rows of text, no more and no less.
+/// So many rows of text, no more and no less. (What does not fit stands at the end of the last: the painted menu has smaller letters for it.)
 pub(super) fn wrapped(text: &str, rows: usize, tone: Tone) -> Vec<Row> {
     let width = usize::from(COLUMNS - 2);
     let mut lines = vec![String::new()];
@@ -340,6 +406,10 @@ pub(super) fn wrapped(text: &str, rows: usize, tone: Tone) -> Vec<Row> {
             line.push_str(word);
         }
     }
+    if lines.len() > rows {
+        let rest = lines.split_off(rows - 1).join(" ");
+        lines.push(rest);
+    }
     lines.resize(rows, String::new());
     lines.into_iter().map(|line| row(Band::Plain, vec![span(1, line, tone)])).collect()
 }
@@ -352,9 +422,7 @@ impl Menu {
             return vec![""; controls::all().len()];
         }
         let mut rows: Vec<_> = on_page(self.page).iter().map(|o| o.def.key).collect();
-        if self.page == NATIVE_PAGE {
-            rows.push("exit_game");
-        }
+        rows.extend(last_row(self.page));
         rows
     }
 
@@ -407,7 +475,7 @@ impl Menu {
                 self.show();
             }
         } else if self.limiter_seen != advisor::generation()
-            || (self.page == PICTURE_PAGE && (self.rr_paused != render::raw::rr_paused() || render::raw::armed() && self.raw_seen != render::raw::status()))
+            || (self.page == DLSS_PAGE && (self.rr_paused != render::raw::rr_paused() || render::raw::armed() && self.raw_seen != render::raw::status()))
         {
             self.show();
         }
@@ -466,14 +534,18 @@ impl Menu {
         }
         let list = on_page(self.page);
         self.note = None;
-        let all = list.len() + usize::from(self.page == NATIVE_PAGE);
+        let last = last_row(self.page);
+        let all = list.len() + last.iter().len();
         let at = self.cursor[self.page].min(all.saturating_sub(1));
         if self.edit.is_none() && self.moves(act, all) {
             self.exit_pending = false;
             return;
         }
-        if self.page == NATIVE_PAGE && at == list.len() {
+        if at == list.len() && self.page == NATIVE_PAGE {
             return self.exit_action(act, crate::system::end);
+        }
+        if at == list.len() && last.is_some() && act & CONFIRM != 0 {
+            return self.next_look(&list, true);
         }
         let Some(o) = list.get(at) else {
             if act & BACK != 0 {
@@ -492,6 +564,20 @@ impl Menu {
             }
         } else if act & BACK != 0 {
             self.close(BACK);
+        }
+    }
+
+    /// DLSS 5's levels are those of the next of [`LOOKS`], or of the one before, and are kept.
+    fn next_look(&mut self, list: &[Shown], forward: bool) {
+        let step = if forward { 1 } else { LOOKS.len() - 1 };
+        // (From levels of the player's own it goes to the first.)
+        let (_, levels) = LOOKS[look(list).map_or(0, |at| (at + step) % LOOKS.len())];
+        for (key, wanted) in levels {
+            let done = wanted.map_or(Ok(None), |text| settings::named(key, text)).and_then(|pick| settings::choose(key, pick));
+            if let Err(why) = done {
+                tracing::warn!("menu: {key}: {why}");
+                self.note = Some(NOT_SAVED.into());
+            }
         }
     }
 
@@ -567,7 +653,7 @@ impl Menu {
         if let Err(why) = settings::choose(o.def.key, to) {
             tracing::warn!("menu: {}: {why}", o.def.key);
             _ = settings::try_pick(o.def.key, was);
-            self.note = Some("Could not save settings.ini. Check file access and try again.".into());
+            self.note = Some(NOT_SAVED.into());
         }
     }
 
@@ -616,6 +702,9 @@ impl Menu {
                     } else {
                         self.act(CONFIRM);
                     }
+                } else if self.page == NEURAL_PAGE && to == on_page(NEURAL_PAGE).len() {
+                    self.note = None;
+                    self.next_look(&on_page(NEURAL_PAGE), !right);
                 } else if !on_page(self.page).get(to).is_some_and(|o| has_track(o.def)) {
                     if self.edit.is_none() {
                         self.act(CONFIRM);
@@ -674,20 +763,24 @@ impl Menu {
 
     pub(super) fn show(&mut self) {
         self.limiter_seen = advisor::generation();
-        self.rr_paused = self.page == PICTURE_PAGE && render::raw::rr_paused();
-        self.raw_seen = if self.page == PICTURE_PAGE { render::raw::status() } else { "" };
+        self.rr_paused = self.page == DLSS_PAGE && render::raw::rr_paused();
+        self.raw_seen = if self.page == DLSS_PAGE { render::raw::status() } else { "" };
         overlay::show(if self.page == CONTROLS_PAGE { self.controls_panel() } else { self.panel(self.raw_seen) });
     }
 
     pub(super) fn panel(&mut self, raw_status: &str) -> Panel {
         let list = on_page(self.page);
-        let all = list.len() + usize::from(self.page == NATIVE_PAGE);
+        let last = last_row(self.page);
+        let all = list.len() + last.iter().len();
         let at = self.cursor[self.page].min(all.saturating_sub(1));
         let exit = self.page == NATIVE_PAGE && at == list.len();
+        let looks = self.page == NEURAL_PAGE && at == list.len();
         let paused = self.rr_paused || raw_status == render::raw::LOW_VRAM;
         let top = self.top[self.page].min(at);
         let about = match self.page {
-            PICTURE_PAGE => "Display, performance, upscaling, and world density.",
+            PICTURE_PAGE => "Display, performance, details, and world density.",
+            DLSS_PAGE => "Upscaling, Ray Reconstruction, frame generation, and Reflex.",
+            NEURAL_PAGE => "NVIDIA's AI works on the finished picture: how much, and where.",
             HDR_FX_PAGE => "HDR, camera, screen effects, and overlay options.",
             UNTESTED_PAGE => "Read by the title; their effect on this host is not known.",
             _ => "Options only the native way to run the game has.",
@@ -699,6 +792,12 @@ impl Menu {
             if self.page == NATIVE_PAGE && top + slot == list.len() {
                 let value = if self.exit_pending { "Confirm exit?" } else { "To desktop" };
                 let spans = vec![span(LABEL_AT, "Exit Game", if selected { Tone::Heading } else { Tone::Text }), span(VALUE_AT, value, Tone::Later)];
+                rows.push(row(if selected { Band::Selected } else { Band::Plain }, spans));
+                continue;
+            }
+            if self.page == NEURAL_PAGE && top + slot == list.len() {
+                let value = look(&list).map_or("Your own", |n| LOOKS[n].0);
+                let spans = vec![span(LABEL_AT, "Ready-made look", if selected { Tone::Heading } else { Tone::Text }), span(VALUE_AT, value, Tone::Value), span(WHEN_AT, "now", Tone::Now)];
                 rows.push(row(if selected { Band::Selected } else { Band::Plain }, spans));
                 continue;
             }
@@ -734,7 +833,11 @@ impl Menu {
         }
         rows.push(rule());
         let selected = list.get(at);
-        let about = if exit { "Close the game and return to the desktop. Unsaved progress may be lost." } else { selected.map_or("", |o| o.def.about) };
+        let about = match selected {
+            _ if exit => "Close the game and return to the desktop. Unsaved progress may be lost.",
+            _ if looks => "Sets intensity, detail, light, skin and color at once. Natural is light, Full is all of DLSS 5, Cinema adds deeper light and shade.",
+            selected => selected.map_or("", |o| o.def.about),
+        };
         rows.extend(wrapped(about, ABOUT_ROWS, Tone::Text));
         let (effect, tone, state) = match selected {
             Some(o) if matches!(o.def.target, Target::PathTracing | Target::StandaloneRtao) => {
@@ -768,6 +871,7 @@ impl Menu {
                 let effect = if self.exit_pending { "Press A or Enter again to exit. Press B or Esc to cancel." } else { "Press A or Enter to review the exit confirmation." };
                 (effect.into(), Tone::Later, String::new())
             }
+            None if looks => ("Press A or Enter for the next look. It is saved at once.".into(), Tone::Now, render::neural::status()),
             None => (String::new(), Tone::Dim, String::new()),
         };
         rows.extend(wrapped(&effect, EFFECT_ROWS, tone));
@@ -793,7 +897,7 @@ fn track(o: &Shown, selected: bool, edit: Option<usize>) -> Row {
     let at = track_index(o, index(value)).saturating_sub(first);
     let mark = (at * usize::from(u16::MAX) / (last - first)) as u16;
     let spans = vec![
-        span(LABEL_AT, o.def.label, if selected { Tone::Heading } else { Tone::Text }),
+        span(LABEL_AT, label(o.def), if selected { Tone::Heading } else { Tone::Text }),
         span(if o.def.target == Target::FirstPersonFov { 21 } else { 28 }, text(o, value), Tone::Value),
         span(WHEN_AT, RESET, if value.is_some() { Tone::Text } else { Tone::Dim }),
         span(WHEN_AT + 10, "now", Tone::Now),

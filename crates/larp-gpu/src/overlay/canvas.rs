@@ -64,6 +64,11 @@ impl Rect {
     }
 
     #[inline]
+    pub(crate) fn center_x(self) -> f32 {
+        self.x + self.w * 0.5
+    }
+
+    #[inline]
     pub(crate) fn center_y(self) -> f32 {
         self.y + self.h * 0.5
     }
@@ -194,6 +199,33 @@ pub(crate) struct Canvas {
     /// Premultiplied RGBA pixels (`width * height`).
     pub(crate) pixels: Vec<[u8; 4]>,
     clips: Vec<Rect>,
+}
+
+/// `text` in pieces a line may end behind, each with whether a space stands before it. Chinese has no spaces: its lines
+/// end behind any character, but not before a closing mark. A mark French sets apart (" :") stays with its word.
+fn pieces(text: &str) -> Vec<(bool, String)> {
+    const APART: [&str; 6] = [":", ";", "!", "?", "»", "%"];
+    const CLOSING: &str = "，。：；！？）」』、》”";
+    let wide = |c: char| c >= '\u{2e80}';
+    let mut out: Vec<(bool, String)> = Vec::new();
+    for word in text.split_whitespace() {
+        if let Some((_, last)) = out.last_mut().filter(|_| APART.contains(&word)) {
+            *last = format!("{last} {word}");
+            continue;
+        }
+        let mut before = None;
+        for c in word.chars() {
+            match (before, out.last_mut()) {
+                (Some(b), Some((_, last))) if CLOSING.contains(c) || !(wide(b) || wide(c)) => last.push(c),
+                _ => {
+                    let space = before.is_none() && !out.is_empty();
+                    out.push((space, c.into()));
+                }
+            }
+            before = Some(c);
+        }
+    }
+    out
 }
 
 impl Canvas {
@@ -1458,11 +1490,11 @@ impl Canvas {
         }
         let mut lines: Vec<String> = Vec::new();
         let mut current = String::new();
-        for word in text.split_whitespace() {
+        for (space, word) in pieces(text) {
             let candidate = if current.is_empty() {
-                word.to_owned()
+                word.clone()
             } else {
-                format!("{current} {word}")
+                format!("{current}{}{word}", if space { " " } else { "" })
             };
             let (cw, _) = Self::measure_text(style, size_px, &candidate);
             if cw <= max_w || current.is_empty() {
@@ -1474,7 +1506,7 @@ impl Canvas {
                     *last = truncate_with_ellipsis(style, size_px, &format!("{last} ..."), max_w);
                     return lines;
                 }
-                current = word.to_owned();
+                current = word;
             }
         }
         if !current.is_empty() {
@@ -2205,5 +2237,20 @@ mod text_engine {
                 guard.as_mut().and_then(|e| e.rasterize_cached(style, size_px, text))
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pieces;
+
+    #[test]
+    fn lines_end_behind_a_word_a_french_mark_or_a_chinese_character() {
+        let told = |text: &str| pieces(text).into_iter().map(|(space, piece)| format!("{}{piece}", if space { "_" } else { "" })).collect::<Vec<_>>();
+        assert_eq!(told("Up to 4x."), ["Up", "_to", "_4x."]);
+        assert_eq!(told("Coupé : 50 % de moins !"), ["Coupé :", "_50 %", "_de", "_moins !"]);
+        assert_eq!(told("用于 DLSS。关闭"), ["用", "于", "_DLSS。", "关", "闭"]);
+        assert_eq!(told(" : "), [":"]);
+        assert!(told("  ").is_empty());
     }
 }

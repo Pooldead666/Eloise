@@ -520,6 +520,9 @@ fn tell(o: &Opt) {
         Target::SharperTextures => engine::finer::want(value == Some(1.0)),
         Target::NrPasses => crate::render::neural::ask_passes(value.unwrap_or(1.0) as u32),
         Target::NrColorTone => crate::render::neural::ask_color(value.unwrap_or(1.0) as f32),
+        Target::CalmRoad => crate::render::sharpen::ask_calm(value.unwrap_or(0.75)),
+        Target::NrZone => crate::render::neural::ask_zone(value.unwrap_or(0.0) as u32),
+        Target::NrModel(of) => crate::render::neural::ask_model(of, value.map(|v| v as u32)),
         Target::Exposure => crate::render::laid::set_exposure(value.unwrap_or(0.0) as f32),
         Target::NeuralRendering => crate::render::neural::ask(value == Some(1.0)),
         Target::NeuralRenderingScale => crate::render::neural::ask_part(value.unwrap_or(1.0) as f32),
@@ -1339,7 +1342,8 @@ mod tests {
         let text = file::default_text();
         for (key, default) in [
             ("color_temperature", "0%"), ("darkening_strength", "custom"), ("nr_passes", "1"),
-            ("nr_color_tone", "100%"), ("sharper_textures", "off"),
+            ("nr_color_tone", "100%"), ("sharper_textures", "off"), ("nr_zone", "whole screen"), ("calm_road", "medium"), ("nr_preset", "0"), ("nr_style", "0"),
+            ("nr_mask", "on"), ("nr_ui", "on"),
         ] {
             let def = setting(key);
             assert!(text.contains(&format!("{key} = default")));

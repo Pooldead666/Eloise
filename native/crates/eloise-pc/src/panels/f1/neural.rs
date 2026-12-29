@@ -1,9 +1,7 @@
 //! Darner's settings for the optional native NGX neural pass.
-use crate::panels::f1::base::gpu::dlss::neural::{self as nr, DEFAULTS, Options};
+use crate::panels::f1::base::gpu::dlss::neural::{DEFAULTS, Options};
 use std::path::Path;
-use std::sync::Mutex;
 
-static CURRENT: Mutex<Options> = Mutex::new(DEFAULTS);
 const ROWS: &[(&str, &str, &str)] = &[
     (
         "enabled",
@@ -74,10 +72,13 @@ fn choices(k: &str) -> Vec<String> {
         }
     }
 }
-/// Rows that are options of settings.ini, which F10 has too (and NR Passes and NR Color Tone). The others are in dlss5.ini.
-const LEVELS: &[(&str, &str)] = &[("intensity", "nr_intensity"), ("tone", "nr_tone"), ("structure", "nr_structure"), ("skin", "nr_skin")];
-fn level(row: &str) -> Option<&'static str> {
-    LEVELS.iter().find(|(of, _)| *of == row).map(|(_, key)| *key)
+/// The options of settings.ini the rows are, which F10 has too (and NR Area, NR Passes and NR Color Tone).
+const SETTINGS: &[(&str, &str)] = &[
+    ("enabled", "neural_rendering"), ("preset", "nr_preset"), ("style", "nr_style"), ("intensity", "nr_intensity"), ("tone", "nr_tone"),
+    ("structure", "nr_structure"), ("skin", "nr_skin"), ("mask", "nr_mask"), ("ui", "nr_ui"),
+];
+pub(super) fn setting(row: &str) -> Option<&'static str> {
+    SETTINGS.iter().find(|(of, _)| *of == row).map(|(_, key)| *key)
 }
 /// The choice of an option of settings.ini that counts now, none: its default.
 fn chosen(key: &str) -> Option<usize> {
@@ -87,13 +88,6 @@ fn chosen(key: &str) -> Option<usize> {
         Some((value, _)) => o.def.choices.iter().position(|c| c.text == value.as_str()),
         None => o.pick,
     }
-}
-const ENABLED: &str = "neural_rendering";
-fn enabled() -> usize {
-    crate::settings::shown().iter().find(|o| o.def.key == ENABLED).map_or(0, |o| match &o.fixed {
-        Some((value, _)) => usize::from(value == "on"),
-        None => o.pick.unwrap_or(0),
-    })
 }
 fn get(o: Options, k: &str) -> usize {
     let level = |v: f32| (v * 20.).round() as usize;
@@ -142,22 +136,11 @@ pub(super) struct Row {
 }
 pub(super) fn default_index(key:&str)->usize {get(DEFAULTS,key)}
 pub(super) fn row(key: &str) -> Row {
-    let o = *CURRENT.lock().unwrap_or_else(|e| e.into_inner());
     Row {
         values: choices(key),
-        at: match level(key) {
-            Some(setting) => chosen(setting).unwrap_or_else(|| default_index(key)),
-            None if key == "enabled" => enabled(),
-            None => get(o, key),
-        },
+        at: setting(key).and_then(chosen).unwrap_or_else(|| default_index(key)),
         help: ROWS[idx(key)].2.into(),
     }
-}
-fn encode(o: Options) -> String {
-    rows()
-        .filter(|k| *k != "enabled" && level(k).is_none())
-        .map(|k| format!("{k} = {}\n", choices(k)[get(o, k)]))
-        .collect()
 }
 fn decode(s: &str) -> Options {
     let mut o = DEFAULTS;
@@ -174,65 +157,37 @@ fn decode(s: &str) -> Options {
     }
     o
 }
+/// These rows were in a file of their own, dlss5.ini, before they were options of settings.ini: what the player had goes over there, once.
 pub(super) fn load(path: &Path) {
+    const DONE: &str = "# DLSS 5's settings are in settings.ini now.\n";
     let file = path.with_file_name("dlss5.ini");
-    let o = std::fs::read_to_string(&file)
-        .map(|s| decode(&s))
-        .unwrap_or(DEFAULTS);
-    // The levels were in this file before they were options of settings.ini: what the player had goes over there, once.
-    let mut moved = Vec::new();
-    for &(row, key) in LEVELS {
-        if get(o, row) != default_index(row) {
-            moved.push(if chosen(key).is_none() { crate::settings::choose(key, Some(get(o, row))) } else { Ok(()) });
-        }
+    let Ok(old) = std::fs::read_to_string(&file) else { return };
+    if old == DONE {
+        return;
     }
-    if !moved.is_empty() {
-        let all = moved.into_iter().collect::<Result<(), _>>();
-        if let Err(e) = all.and_then(|()| super::save(&file, &encode(o)).map_err(|e| e.to_string())) {
-            tracing::warn!("DLSS 5: its levels stay in dlss5.ini: {e}");
-        }
+    let had = decode(&old);
+    let moved: Result<(), _> = SETTINGS.iter()
+        .filter(|&&(row, key)| get(had, row) != default_index(row) && chosen(key).is_none())
+        .try_for_each(|&(row, key)| crate::settings::choose(key, Some(get(had, row))));
+    if let Err(e) = moved.and_then(|()| super::save(&file, DONE).map_err(|e| e.to_string())) {
+        tracing::warn!("DLSS 5: its settings stay in dlss5.ini: {e}");
     }
-    *CURRENT.lock().unwrap_or_else(|e| e.into_inner()) = o;
-    nr::configure(o);
 }
-pub(super) fn set(path: &Path, key: &str, index: Option<usize>) -> Result<(), String> {
-    if key == "enabled" {
-        return crate::settings::choose(ENABLED, index);
-    }
-    if let Some(setting) = level(key) {
-        return crate::settings::choose(setting, index);
-    }
-    let mut guard = CURRENT.lock().unwrap_or_else(|e| e.into_inner());
-    let mut o = *guard;
-    if !put(&mut o, key, index.unwrap_or_else(|| get(DEFAULTS, key))) {
-        return Err("Invalid neural option".into());
-    }
-    super::save(&path.with_file_name("dlss5.ini"), &encode(o))
-        .map_err(|e| format!("Cannot save DLSS 5 settings: {e}"))?;
-    *guard = o;
-    nr::configure(o);
-    Ok(())
+pub(super) fn set(key: &str, index: Option<usize>) -> Result<(), String> {
+    crate::settings::choose(setting(key).ok_or("Invalid neural option")?, index)
 }
 #[test]
-fn every_neural_choice_round_trips() {
-    for k in rows().filter(|k| *k != "enabled") {
-        for i in 0..choices(k).len() {
-            let mut o = DEFAULTS;
-            assert!(put(&mut o, k, i));
-            assert_eq!(get(o, k), i);
-            if let Some(setting) = level(k) {
-                // (Its choices are the row's, in their order, and an older file's are still read.)
-                let def = larp_game::settings::SETTINGS.iter().find(|s| s.key == setting).unwrap();
-                assert!(def.choices[i].text.eq_ignore_ascii_case(&choices(k)[i]) && def.choices.len() == choices(k).len());
-                assert_eq!(decode(&format!("{k} = {}", choices(k)[i])), o);
-                assert_eq!(def.target.layer_default().map(str::to_ascii_lowercase), Some(choices(k)[default_index(k)].to_ascii_lowercase()));
-            } else {
-                assert_eq!(decode(&encode(o)), o);
-            }
+fn every_neural_choice_is_one_of_its_setting() {
+    for k in rows() {
+        let key = setting(k).unwrap();
+        // (Its choices are the row's, in their order.)
+        let def = larp_game::settings::SETTINGS.iter().find(|s| s.key == key).unwrap();
+        assert_eq!(def.choices.iter().map(|c| c.text.to_ascii_lowercase()).collect::<Vec<_>>(), choices(k).iter().map(|c| c.to_ascii_lowercase()).collect::<Vec<_>>());
+        assert_eq!(def.target.layer_default().map(str::to_ascii_lowercase), Some(choices(k)[default_index(k)].to_ascii_lowercase()));
+        // And an older file's are still read.
+        for (i, choice) in choices(k).iter().enumerate().filter(|_| k != "enabled") {
+            assert_eq!(get(decode(&format!("{k} = {choice}")), k), i);
         }
     }
-    assert_eq!(
-        decode("skin = nan\nintensity = 500%\npreset = 99"),
-        DEFAULTS
-    );
+    assert_eq!(decode("skin = nan\nintensity = 500%\npreset = 99"), DEFAULTS);
 }

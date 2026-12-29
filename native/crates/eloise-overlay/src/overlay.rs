@@ -27,6 +27,7 @@ pub mod trophy;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
+pub use eloise_ui::{NEURAL_AREA, NEURAL_AREAS, NEURAL_LEVELS, NEURAL_TAB};
 use theme::palette;
 
 /// The colour of a span of text.

@@ -100,7 +100,7 @@ export default {
   "LARP_NO_MODS=1 is set.": "已设置 LARP_NO_MODS=1。",
   "LOD & Streaming": "LOD 与流式加载",
   "Language": "语言",
-  "Language of the launcher. The game keeps its own language setting.": "启动器的语言。游戏保留自己的语言设置。",
+  "Language of the launcher and of the in-game menus (F10, F1). The game keeps its own language setting.": "启动器和游戏内菜单（F10、F1）的语言。游戏保留自己的语言设置。",
   "Left trigger (aim on foot, cinematic speed down).": "左扳机（步行瞄准、电影慢动作）。",
   "Lighting & Global Illumination": "光照与全局光照",
   "Limits rotation per frame. Values above the default of 1.9° can smear the edges of the image.": "限制每帧的旋转。超过默认值 1.9° 可能使画面边缘模糊。",

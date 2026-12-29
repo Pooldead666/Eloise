@@ -363,6 +363,8 @@ pub struct Config {
     pub launch: LaunchOptions,
     pub theme: Theme,
     pub discord: DiscordRpc,
+    /// The launcher's language, `auto` for that of Windows: the menus of the game open in it (`LARP_LANGUAGE`).
+    pub language: String,
 }
 
 impl Config {

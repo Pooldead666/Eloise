@@ -100,7 +100,7 @@ export default {
   "LARP_NO_MODS=1 is set.": "LARP_NO_MODS=1 が設定されています。",
   "LOD & Streaming": "LODとストリーミング",
   "Language": "言語",
-  "Language of the launcher. The game keeps its own language setting.": "ランチャーの言語です。ゲームは独自の言語設定を保ちます。",
+  "Language of the launcher and of the in-game menus (F10, F1). The game keeps its own language setting.": "ランチャーとゲーム内メニュー（F10、F1）の言語です。ゲームは独自の言語設定を保ちます。",
   "Left trigger (aim on foot, cinematic speed down).": "左トリガー（徒歩で照準、シネマティックスロー）。",
   "Lighting & Global Illumination": "ライティングとグローバルイルミネーション",
   "Limits rotation per frame. Values above the default of 1.9° can smear the edges of the image.": "1フレームあたりの回転を制限します。既定の1.9°を超えると画像の端がにじむことがあります。",

@@ -100,7 +100,7 @@ export default {
   "LARP_NO_MODS=1 is set.": "LARP_NO_MODS=1 ayarlı.",
   "LOD & Streaming": "LOD ve Akış",
   "Language": "Dil",
-  "Language of the launcher. The game keeps its own language setting.": "Başlatıcının dili. Oyun kendi dil ayarını korur.",
+  "Language of the launcher and of the in-game menus (F10, F1). The game keeps its own language setting.": "Başlatıcının ve oyun içi menülerin (F10, F1) dili. Oyun kendi dil ayarını korur.",
   "Left trigger (aim on foot, cinematic speed down).": "Sol tetik (yürürken nişan, sinematik yavaşlatma).",
   "Lighting & Global Illumination": "Aydınlatma ve Global Aydınlatma",
   "Limits rotation per frame. Values above the default of 1.9° can smear the edges of the image.": "Kare başına dönüşü sınırlar. Varsayılan 1,9°'nin üzerindeki değerler görüntü kenarlarını bulanıklaştırabilir.",

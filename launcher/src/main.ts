@@ -7,7 +7,7 @@ import eloiseLogoUrl from './assets/eloise-logo.png'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
-import { LAUNCHER_LANGUAGES, getLanguagePreference, readLanguagePreference, setLanguage, t, watchDom } from './i18n'
+import { LAUNCHER_LANGUAGES, getLanguage, getLanguagePreference, readLanguagePreference, setLanguage, t, watchDom } from './i18n'
 import { initPicker } from './picker/picker'
 import { maxRtLoss } from './max-rt'
 import { askAboutMaxRt } from './max-rt-dialog'
@@ -2619,7 +2619,7 @@ function renderAppearanceSection(): string {
             <div class="setting-label-row">
               <span class="setting-label">Language</span>
             </div>
-            <p class="setting-desc">Language of the launcher. The game keeps its own language setting.</p>
+            <p class="setting-desc">Language of the launcher and of the in-game menus (F10, F1). The game keeps its own language setting.</p>
           </div>
           <div class="setting-control-cell">${renderLanguageControl()}</div>
         </div>
@@ -5894,7 +5894,7 @@ function wireEvents(): void {
     const target = event.target as HTMLInputElement | HTMLSelectElement
     if (marketPage.change(target)) return
     if (target.dataset.language !== undefined) {
-      void setLanguage(target.value)
+      void chooseLanguage(target.value)
     } else if (target.dataset.path) {
       void changePath(target.dataset.path as keyof Paths | 'mfgUnlocker', target.value.trim())
     } else if (target.dataset.modToggle) {
@@ -6210,12 +6210,33 @@ async function applyUiScale(): Promise<void> {
   }
 }
 
-function renderLanguageControl(): string {
+function languageOptions(): string {
   const current = getLanguagePreference()
-  return `<select id="launcher-language" class="select-native" data-language aria-label="Language">${LAUNCHER_LANGUAGES.map(
+  return LAUNCHER_LANGUAGES.map(
     ([value, name]) =>
       `<option value="${value}"${value === current ? ' selected' : ''}${value === 'auto' ? '' : ' data-no-i18n'}>${esc(name)}</option>`,
-  ).join('')}</select>`
+  ).join('')
+}
+
+function renderLanguageControl(): string {
+  return `<select id="launcher-language" class="select-native" data-language aria-label="Language">${languageOptions()}</select>`
+}
+
+/** The language in the header, on every page: its name, or its letters where the header has less room. */
+function languageLabel(): string {
+  const now = getLanguage()
+  const name = LAUNCHER_LANGUAGES.find(([value]) => value === now)?.[1] ?? now
+  return `<span class="top-lang-name" data-no-i18n>${esc(name)}</span><span class="top-lang-code" data-no-i18n>${esc(now.slice(0, 2).toUpperCase())}</span>`
+}
+
+async function chooseLanguage(value: string): Promise<void> {
+  await setLanguage(value)
+  const now = getLanguagePreference()
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-language]')) select.value = now
+  const label = el('top-lang-label')
+  if (label) label.innerHTML = languageLabel()
+  config.language = now
+  await saveConfig().catch(() => undefined)
 }
 
 function renderUiScaleControl(): string {
@@ -6306,6 +6327,10 @@ function mountShell(): void {
         </nav>
 
         <div class="top-nav-right">
+          <label class="top-lang-btn" title="Language">
+            ${icons.globe}<span id="top-lang-label">${languageLabel()}</span>
+            <select data-language aria-label="Language">${languageOptions()}</select>
+          </label>
           <button type="button" class="top-report-btn" data-action="report-problem" title="Create a report zip with logs and crash records and copy it to the clipboard">
             ${icons.report}<span>Report a problem</span>
           </button>
@@ -6435,6 +6460,10 @@ async function main(): Promise<void> {
   ])
   boot = started
   config = boot.config
+  if (config.language !== getLanguagePreference()) {
+    config.language = getLanguagePreference()
+    void saveConfig().catch(() => undefined)
+  }
   definitions = new Map(boot.definitions.map(def => [def.key, def]))
   outsideGame = running === true
   benchmarkAvailable = benchmark === true

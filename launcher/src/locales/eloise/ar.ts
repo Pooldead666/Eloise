@@ -100,7 +100,7 @@ export default {
   "LARP_NO_MODS=1 is set.": "المتغير LARP_NO_MODS=1 مفعّل.",
   "LOD & Streaming": "LOD والتحميل المتدفق",
   "Language": "اللغة",
-  "Language of the launcher. The game keeps its own language setting.": "لغة المشغّل. تحتفظ اللعبة بإعداد لغتها الخاص.",
+  "Language of the launcher and of the in-game menus (F10, F1). The game keeps its own language setting.": "لغة المشغّل وقوائم اللعبة (F10 وF1). تحتفظ اللعبة بإعداد لغتها الخاص.",
   "Left trigger (aim on foot, cinematic speed down).": "الزناد الأيسر (التصويب سيرًا، الإبطاء السينمائي).",
   "Lighting & Global Illumination": "الإضاءة والإضاءة العامة",
   "Limits rotation per frame. Values above the default of 1.9° can smear the edges of the image.": "يحدّ من الدوران في كل إطار. تجاوز القيمة الافتراضية 1.9° قد يطمس حواف الصورة.",

@@ -474,6 +474,7 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_MNK",
     "LARP_MNK_BINDINGS",
     "LARP_OVERLAY_THEME",
+    "LARP_LANGUAGE",
     "LARP_XESS_FG",
     "LARP_MFG_UNLOCKER",
     "LARP_FG_CAMERA",
@@ -684,6 +685,9 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
             child.env("LARP_MNK_BINDINGS", bindings);
         }
         child.env("LARP_OVERLAY_THEME", overlay_theme_env(&config.theme));
+        if !matches!(config.language.as_str(), "" | "auto") {
+            child.env("LARP_LANGUAGE", &config.language);
+        }
     }
 
     // Balanced looks up the warm manifest using the same runtime paths and

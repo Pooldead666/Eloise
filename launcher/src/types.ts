@@ -115,6 +115,8 @@ export interface Config {
   launch: LaunchOptions
   theme: Theme
   discord?: DiscordRpcConfig
+  /** The launcher's language, which the menus of the game open in; 'auto' is Windows' own. */
+  language?: string
 }
 
 export interface Definition {

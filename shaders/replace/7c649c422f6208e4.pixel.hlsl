@@ -29,8 +29,9 @@
 // - color is sanitized right after pre-exposure (non-finite -> 0, capped at 65504), so scene luminance and
 //   the local-exposure grid lookup never see NaN; capping cannot move the LUT coordinate, which reaches
 //   the LUT edge near 59.
-// - finite_bloom: a bloom texel with a non-finite or negative channel contributes nothing; finite ones
-//   are capped at 65504.
+// - finite_bloom: a bloom texel with a non-finite channel contributes nothing; each channel of a finite one
+//   is held to [0, 65504]. (A texel is not dropped for one slightly negative channel: that took the whole
+//   glow away around the sun, in dark blocks the size of a bloom texel.)
 // - The composite (local exposure * color + bloom) is sanitized the same way before grading.
 
 cbuffer UserData : register(b0, space0) { uint4 ud[3]; };
@@ -81,12 +82,12 @@ float3 finite_hdr(float3 c)
     return ok ? min(c, 65504.0f) : float3(0.0f, 0.0f, 0.0f);
 }
 
-// Bloom: a texel with any non-finite or negative channel contributes nothing; finite ones are capped
-// at 65504.
+// Bloom: a texel with any non-finite channel contributes nothing; the channels of a finite one are held
+// to [0, 65504], each by itself.
 float3 finite_bloom(float3 b)
 {
-    bool ok = all(isfinite(b)) & all(b >= 0.0f);
-    return ok ? min(b, 65504.0f) : float3(0.0f, 0.0f, 0.0f);
+    bool ok = all(isfinite(b));
+    return ok ? clamp(b, 0.0f, 65504.0f) : float3(0.0f, 0.0f, 0.0f);
 }
 
 float med3(float x, float a, float b)

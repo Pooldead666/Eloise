@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1 (2026-12-29) — Dark blocks in the sky
+
+### Fixed
+- **Dark blocks in the sky, clouds and fog** on RTX 50 cards, seen most of all from a fast car: a cloud shadow is no longer read where there is none (by Jorge, from Tequila 0.8.2).
+- **Dark, stepped blocks around the sun:** a place whose glow is slightly below zero in one colour no longer loses all of its glow (cause found by the reporter of Tequila's issue 372; the change is ours).
+- **Flickering lights and shadows of small lamps:** one mesh program that was written anew is left out again (from Tequila 0.8.2; `LARP_PC_MESH_2EE0=1` brings it back).
+- **DLSS 5 in HDR leaves black black:** unlit places are no longer a mottled grey, and dark detail is no longer cut off (by recompdev, from Tequila 0.8.2).
+
+Only the changed programs are prepared again at the first start.
+
 ## v1.0.0 (2026-12-28) — Eloise, a project of its own
 
 Eloise grew out of Tequila v0.8.1 and now has its own name, launcher, settings and versions. The entries from v0.8.1 down are Tequila's.

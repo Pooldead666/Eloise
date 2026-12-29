@@ -62,6 +62,7 @@ mod tables;
 mod textures;
 pub mod threads;
 mod tree_keys;
+mod tree_fade;
 mod tree_quality;
 pub(crate) mod ultra;
 mod vehfree;
@@ -181,6 +182,8 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
     if unsafe { tree_quality::install(crate::title::BUILD, base) }? {
         crate::settings::trees_mended();
     }
+    // SAFETY: by contract.
+    unsafe { tree_fade::install(crate::title::BUILD, base) };
     // (Two ends of the game Darner's players met, kept from happening.)
     record_guard::install(crate::title::BUILD, base);
     record_room::install(crate::title::BUILD, base);

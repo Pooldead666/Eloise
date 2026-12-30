@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 (2026-12-29) — A calmer road, a new F10 menu, and the launcher in your language
+## v1.1.0 (2026-12-30) — A calmer road, a new F10 menu, and the launcher in your language
 
 ### New
 - **F10, laid out anew, in your language:** seven pages instead of five, with one for DLSS and one for DLSS 5 alone. The DLSS 5 page draws which part of the screen the model works on, has all its sliders and switches in one place, and four ready-made looks. The menu follows the launcher's language, or Windows'.

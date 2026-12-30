@@ -2324,8 +2324,8 @@ mod tests {
     fn eloises_rows_come_first_and_are_the_truth() {
         // Its renderer reads these once, at the start; here they count at once, and say so.
         let live = ["depth_of_field", "vignette", "dark_edges", "heat_haze"];
-        // Which files are wanted (Frame Warp needs none here), and that it is changed at once.
-        let said_otherwise = ["frame_generator", "frame_warp", "frame_warp_reach"];
+        // Which files are wanted (Frame Warp needs none here), and that it is changed at once; and DLSS 5's rows have other names on their own page.
+        let said_otherwise = ["frame_generator", "frame_warp", "frame_warp_reach", "nr_skin"];
         assert!(SETTINGS.len() > eloise::SETTINGS.len());
         assert_eq!(ELOISES, eloise::SETTINGS.len());
         for (ours, theirs) in SETTINGS.iter().zip(eloise::SETTINGS) {

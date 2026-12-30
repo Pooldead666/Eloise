@@ -60,10 +60,10 @@ Every fix is **on** by default. Set its switch to `0` before starting to turn it
 
 ## What was checked, and what was not
 
-Version 1.0.0 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5070 Ti, 32 GB of memory, Windows 11, driver 621.47, 3440×1440 HDR.
+Version 1.1.0 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5070 Ti, 32 GB of memory, Windows 11, driver 621.47, 3440×1440 HDR.
 
-- **In the game:** drives through the city at noon, in the evening and at night and the F10 menu, five minutes and 10,000 frames without an error in the log. The start from the launcher's Play button passes on the settings described above.
-- **Tests:** 292 of the launcher's pass, 118 of the classic menus', and 2,095 of the native version's. Two of the native ones fail on this PC: `cold_keep_hands_off…`, where the driver's answer differs from the expected one, and `many_rows_at_once…`, which passes when it runs alone.
+- **In the game:** drives through the city by day and at night and the F10 menu, a quarter of an hour at a time, without an error in the log. The calmer road was filmed at the wheel, straight on, around corners and with the camera swinging, and on foot; the pictures DLSS generates in between were judged by eye only.
+- **Tests:** 292 of the launcher's pass, 119 of the classic menus', 899 of the shader translator's and 2,108 of the native engine's; none fails.
 - **Not checked:** other processors, AMD and Intel cards, RTX 20 to 40, hours of play, and the launcher's Marketplace page, which has not been built here yet.
 - **Still open:** black squares far away while driving fast, seen by the player before 1.0.0. Two suspects were measured and ruled out (the rewritten shader programs and the lamps' ray-traced shadows). They have not been seen again since, but the cause is not known. If you see them, press F12 and open an issue with the picture and your log.
 

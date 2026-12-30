@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.1 (2026-12-30) — Fewer stutters
+
+### Fixed
+- **Fewer stutters where something is drawn for the first time:** a thing whose pipeline is still being made no longer holds the whole picture up, half a second at worst. It appears as soon as it is ready: a few pictures later as a rule, about a second at worst. Seven such things came up in 47 minutes of play, one of them 1.1 s late, and none stopped the picture. Shadows, whatever the game draws once and keeps, and all that is computed are waited for as before, so a short stutter can still happen there and when you leave the pause menu. `LARP_PIPELINE_WAIT_MS=0` goes back to waiting (by Marc Mas, from Tequila 1.0.0, after Darner; limited to things in the picture by us).
+
+Coming from 1.1.0, the shaders are not prepared again.
+
 ## v1.1.0 (2026-12-30) — A calmer road, a new F10 menu, and the launcher in your language
 
 ### New

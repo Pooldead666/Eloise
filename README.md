@@ -60,10 +60,10 @@ Every fix is **on** by default. Set its switch to `0` before starting to turn it
 
 ## What was checked, and what was not
 
-Version 1.1.0 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5070 Ti, 32 GB of memory, Windows 11, driver 621.47, 3440×1440 HDR.
+Version 1.1.1 was built and played on **one PC**: Ryzen 7 5800X3D, GeForce RTX 5070 Ti, 32 GB of memory, Windows 11, driver 621.47, 3440×1440 HDR.
 
-- **In the game:** drives through the city by day and at night and the F10 menu, a quarter of an hour at a time, without an error in the log. The calmer road was filmed at the wheel, straight on, around corners and with the camera swinging, and on foot; the pictures DLSS generates in between were judged by eye only.
-- **Tests:** 292 of the launcher's pass, 119 of the classic menus', 899 of the shader translator's and 2,108 of the native engine's; none fails.
+- **In the game:** drives through the city by day and at night and the F10 menu, a quarter of an hour at a time, and three quarters of an hour at once with the change of 1.1.1, without an error in the log. The calmer road was filmed at the wheel, straight on, around corners and with the camera swinging, and on foot; the pictures DLSS generates in between were judged by eye only.
+- **Tests:** 292 of the launcher's pass, 119 of the classic menus', 899 of the shader translator's and 2,110 of the native engine's. Two more of the native engine's do not pass every time, in 1.1.0 either: one measures times and wants a quiet PC, the other compares what the driver keeps of a pipeline byte for byte, and the driver writes a few of those bytes anew each time.
 - **Not checked:** other processors, AMD and Intel cards, RTX 20 to 40, hours of play, and the launcher's Marketplace page, which has not been built here yet.
 - **Still open:** black squares far away while driving fast, seen by the player before 1.0.0. Two suspects were measured and ruled out (the rewritten shader programs and the lamps' ray-traced shadows). They have not been seen again since, but the cause is not known. If you see them, press F12 and open an issue with the picture and your log.
 

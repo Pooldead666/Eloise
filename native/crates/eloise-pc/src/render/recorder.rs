@@ -2153,7 +2153,7 @@ impl Recorder {
             let program: usize = ctx!(self, at::PROGRAM);
             // (A program whose pipeline the engine has not made yet has another number there.)
             let object = if program == 0 || get::<u64>(program + 0x50) & 0x300_0000_0000_0000 == 0x200_0000_0000_0000 { 0 } else { get::<usize>(program + 0x120) };
-            let made = self.program_of(object).and_then(|p| self.ready_on_list(p, false));
+            let made = self.program_of(object).and_then(|p| self.ready_on_list(p, false, false));
             let Some(mut made) = made else {
                 r.counts.left_out.fetch_add(1, Relaxed);
                 self.write_down(pipe, "LEFT OUT (no pipeline)", None, None, None);
@@ -2696,8 +2696,16 @@ impl Recorder {
         }
     }
 
-    fn ready_on_list<'a>(&mut self, p: &'a Program, quad: bool) -> Option<&'a Arc<Made>> {
-        let (made, checked) = self.r.programs.on_list(p, quad, self.wanted)?;
+    /// `drawn`: it is for a draw, whose viewport the context has.
+    fn ready_on_list<'a>(&mut self, p: &'a Program, quad: bool, drawn: bool) -> Option<&'a Arc<Made>> {
+        // A thing in the picture itself is drawn anew in each frame. Shadows, atlases and what else has another size may be kept, and what covers the
+        // whole picture (no mesh program) is missed at once.
+        let again = || {
+            // SAFETY: the context of the draw that is recorded, as in [`Self::graphics_program`].
+            let viewport = || unsafe { ctx!(self, at::VIEWPORT, [u32; 6]) }.map(f32::from_bits);
+            (drawn && p.mesh().is_some() && super::frames::world_drawn() && super::upscaler::is_picture(viewport())).then(super::frames::now)
+        };
+        let (made, checked) = self.r.programs.on_list(p, quad, self.wanted, again)?;
         self.wanted = Arc::as_ptr(made) as usize;
         self.checked = checked.map(|state| (self.wanted, state));
         Some(made)
@@ -2730,7 +2738,7 @@ impl Recorder {
                 return None;
             }
             let p = r.programs.for_targets(p, ctx!(self, at::DEPTH, usize) != 0);
-            let made = self.ready_on_list(p, quad.is_some())?;
+            let made = self.ready_on_list(p, quad.is_some(), true)?;
             Some((made, quad.unwrap_or(0xf)))
         }
     }

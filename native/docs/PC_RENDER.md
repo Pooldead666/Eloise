@@ -426,6 +426,11 @@ leave the draw out meanwhile. Where the driver has been at one pipeline for more
 minute, no draw waits for that one any more: it may never be done with it, and every frame would wait for it again. What cannot be drawn is counted
 by reason, and the first of each reason is logged.
 
+Once the world is there, a thing in the picture itself (a draw with a mesh program whose viewport is all of the picture before it is upscaled) comes
+again in the next frame anyway. Those draws wait 8 ms a frame, all together (`LARP_PIPELINE_WAIT_MS`), and are left out then until their pipeline is
+there: the thing appears some frames later, and the frame is not held up. Shadows, atlases, what covers the whole picture and all that is computed wait
+as before. (After Tequila `7a4a64bf`, which leaves out every draw but those that compute.)
+
 The recorders of the engine's threads share no counts: each has its own and hands them in when a list ends. Adding to a shared one from eight threads
 at each draw cost a third of the frame.
 
@@ -1195,6 +1200,7 @@ Milliseconds for the draws of a frame by day, without their pixels (RTX 4080), a
 | `LARP_PANEL_SMALL_DETAIL=0` | the strip without the frame time, the 1% low and the RAM |
 | `LARP_ANISO=<0 to 16>`, `LARP_ANISO_ALL=0` | Slanted surfaces use 16 samples by default, including trilinear samplers. Set `LARP_ANISO_ALL=0` to restrict this to anisotropic samplers or `LARP_ANISO_16=0` to use the engine's settings. |
 | `LARP_PC_RENDER_WAIT=0` | a draw whose pipeline is not made yet is left out instead of waiting up to 60 s |
+| `LARP_PIPELINE_WAIT_MS=<ms>` | so long a frame waits at most, all in all, for pipelines of things in the picture itself (8); `0`: as long as for any other draw |
 | `LARP_PIPELINE_NOW=0` | the engine's own object for a new pipeline is made by a thread of the engine's, and what it draws is left out until then |
 | `LARP_PC_RENDER_RAYS=0` | no structures for rays are built: all are empty |
 | `LARP_PC_RENDER_OVERLAP=0` | Ray Reconstruction and what follows it in a frame run on the engine's queue, not beside the next frame; `says`: the log has all that stands in the way |

@@ -155,9 +155,11 @@ pub unsafe fn install(base: usize, places: &Places) -> Result<(), String> {
     let views = Views::new(&device, space.clone(), textures.clone(), tables, files.clone())?;
     let viewed = Instant::now();
     // A draw waits for its pipeline. What is left out may never come again: the engine fills tables its lighting divides by once, while it
-    // starts, and draws into atlases when something appears.
+    // starts, and draws into atlases when something appears. (Things in the picture itself come again: they wait a little only.)
     let wait = if std::env::var("LARP_PC_RENDER_WAIT").is_ok_and(|v| v.trim() == "0") { Duration::ZERO } else { WAIT };
-    let programs = Programs::new(pipelines, Box::new(device::described), wait).noted_in(drawn);
+    let budget = super::programs::wait_budget_of(std::env::var("LARP_PIPELINE_WAIT_MS").ok().as_deref());
+    tracing::info!(?budget, "PC renderer: what a frame waits at most for pipelines of things in the picture (LARP_PIPELINE_WAIT_MS)");
+    let programs = Programs::new(pipelines, Box::new(device::described), wait).with_wait_budget(budget).noted_in(drawn);
     let seconds = if raw::armed() { raw::forms() } else { Vec::new() };
     let programs = programs.with_seconds(&[seconds, raw_shadows::wanted(), super::recorder::prove::asked(&pack)].concat());
     super::clock::start(&device);

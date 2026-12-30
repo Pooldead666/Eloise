@@ -7,7 +7,7 @@
 //! holds what the reset let go of. The upscaler itself is told anew by every reset, so a change of it is only a context of another kind
 //! ([`super::dlss`]). All from Darner's `dlss.rs` (GPL-3.0-or-later).
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::*};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::*};
 use std::time::{Duration, Instant};
 
 use larp_game::hooks::Hooks;
@@ -122,6 +122,18 @@ pub(crate) fn streaming_part() -> f32 {
 
 /// The part of the output's width the engine was told to draw, the bits of it (0: it has not asked since the last reset).
 static DRAWN: AtomicU32 = AtomicU32::new(0);
+/// The size the engine was told last, whoever upscales: width above height (0: it has not asked).
+static PICTURE: AtomicU64 = AtomicU64::new(0);
+
+/// Whether a viewport (left, top, width, height, and two of depth) is all of the picture the engine draws, before it is upscaled.
+pub(super) fn is_picture([x, y, w, h, ..]: [f32; 6]) -> bool {
+    let size = PICTURE.load(Relaxed);
+    size != 0 && [x, y] == [0.0; 2] && [w, h] == [(size >> 32) as f32, size as u32 as f32]
+}
+
+fn picture_is([w, h]: [i32; 2]) {
+    PICTURE.store(if w > 0 && h > 0 { (w as u64) << 32 | h as u64 } else { 0 }, Relaxed);
+}
 
 impl std::fmt::Display for Choice {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -252,10 +264,13 @@ extern "system" fn size(fsr: usize, width: *mut i32, height: *mut i32, of_width:
     let said = engine(fsr, width, height, of_width, of_height);
     let Choice { who, part } = taken();
     if who == Who::Own {
+        // SAFETY: the two answers the engine's function has just written.
+        picture_is(unsafe { [width.read(), height.read()] });
         return said;
     }
     let part = f32::from_bits(part);
     let [w, h] = drawn(who, [of_width, of_height], part);
+    picture_is([w, h]);
     if of_width > 0 && w > 0 {
         DRAWN.store((w as f32 / of_width as f32).to_bits(), Relaxed);
     }
@@ -319,6 +334,18 @@ pub unsafe fn install(base: usize, hooks: &'static Hooks, kept: bool) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_picture_is_known_by_its_viewport() {
+        let all = |w: f32, h: f32| [0.0, 0.0, w, h, 0.0, 1.0];
+        picture_is([0, 0]);
+        assert!(!is_picture(all(0.0, 0.0)), "nobody asked yet");
+        picture_is([1712, 720]);
+        assert!(is_picture(all(1712.0, 720.0)));
+        // A map of shadows, the output, and a part of the picture.
+        assert!(![all(2048.0, 2048.0), all(3440.0, 1440.0), [16.0, 0.0, 1712.0, 720.0, 0.0, 1.0]].into_iter().any(is_picture));
+        picture_is([0, 0]);
+    }
 
     #[test]
     fn sizes_are_in_full_squares_and_never_more_than_the_output_or_what_can_be_lit() {

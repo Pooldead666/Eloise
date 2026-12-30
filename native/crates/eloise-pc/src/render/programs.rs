@@ -20,6 +20,52 @@ use super::slow::{self, On};
 
 /// After so many turns what was drawn with in them is written down ([`Drawn::lately`]).
 const LATELY: u32 = 120;
+/// So many milliseconds of a frame go into waits for pipelines of draws that come again anyway, if nothing is said.
+const WAIT_MS: u64 = 8;
+
+/// `LARP_PIPELINE_WAIT_MS`: how long all those waits of one frame may take together. None (`0`): each waits as long as any other draw.
+/// (This and [`WaitBudget`] from Tequila `7a4a64bf` by Marc Mas, after Darner; GPL-3.0-or-later.)
+pub(super) fn wait_budget_of(said: Option<&str>) -> Option<Duration> {
+    let said = said.map(|s| s.trim().to_ascii_lowercase()).unwrap_or_default();
+    let ms = if matches!(said.as_str(), "off" | "false" | "no") { 0 } else { said.parse().unwrap_or(WAIT_MS) };
+    (ms > 0).then(|| Duration::from_millis(ms))
+}
+
+/// What all recording threads together may still wait in a frame. A wait that ends early gives back what is left of it.
+struct WaitBudget {
+    limit: Option<Duration>,
+    /// The frame it was last asked in, and what is gone of it.
+    spent: Mutex<(u64, Duration)>,
+}
+
+impl WaitBudget {
+    fn new(limit: Option<Duration>) -> Self {
+        Self { limit, spent: Mutex::new((u64::MAX, Duration::ZERO)) }
+    }
+
+    /// Has `wait` take no longer than what is left in this frame. None: nothing is.
+    fn take<R>(&self, frame: u64, wait: impl FnOnce(Duration) -> R) -> Option<R> {
+        let left = {
+            let mut spent = self.spent.lock().unwrap_or_else(|e| e.into_inner());
+            if spent.0 != frame {
+                *spent = (frame, Duration::ZERO);
+            }
+            let left = self.limit?.saturating_sub(spent.1);
+            spent.1 += left;
+            left
+        };
+        if left.is_zero() {
+            return None;
+        }
+        let began = Instant::now();
+        let out = wait(left);
+        let mut spent = self.spent.lock().unwrap_or_else(|e| e.into_inner());
+        if spent.0 == frame {
+            spent.1 = spent.1.saturating_sub(left.saturating_sub(began.elapsed()));
+        }
+        Some(out)
+    }
+}
 
 /// What the engine's object stands for.
 pub(crate) struct Program {
@@ -98,6 +144,8 @@ pub(crate) struct Programs {
     seconds: Map<(u64, u8), (Pipeline, Arc<Made>)>,
     /// Draws wait this long for a pipeline that is not made yet; then they are left out.
     wait: Duration,
+    /// Draws that come again in the next frame wait only this long together.
+    budget: WaitBudget,
     /// The list of what is drawn with, for the next start.
     drawn: Option<Drawn>,
     pub(crate) counts: Counts,
@@ -111,6 +159,8 @@ pub(crate) struct Counts {
     unknown: AtomicU64,
     /// Draws and dispatches left out because their pipeline was not there yet, and because there never will be one.
     pub(crate) late: AtomicU64,
+    /// Those of them that come again in the next frame, and did not hold this one up.
+    deferred: AtomicU64,
     pub(crate) without: AtomicU64,
     waited_us: AtomicU64,
     /// Threads whose draw waits now.
@@ -146,7 +196,12 @@ impl Program {
 
 impl Programs {
     pub(crate) fn new(pipelines: Pipelines, describe: Describe, wait: Duration) -> Programs {
-        Programs { pipelines, describe, by_object: RwLock::default(), seconds: Map::default(), wait, drawn: None, counts: Counts::default(), failed: Mutex::default() }
+        Programs { pipelines, describe, by_object: RwLock::default(), seconds: Map::default(), wait, budget: WaitBudget::new(None), drawn: None, counts: Counts::default(), failed: Mutex::default() }
+    }
+
+    /// Draws that come again in the next frame wait only this long together ([`wait_budget_of`]).
+    pub(crate) fn with_wait_budget(self, limit: Option<Duration>) -> Programs {
+        Programs { budget: WaitBudget::new(limit), ..self }
     }
 
     /// Writes down from now on what is drawn with.
@@ -307,7 +362,8 @@ impl Programs {
     /// The first use on a list always goes through want(), including after eviction.
     /// A PSO already used by this very list is protected by the same lifetime as
     /// that first use. Recheck the published state once, without changing its age.
-    pub(super) fn on_list<'a>(&self, p: &'a Program, quad: bool, previous: usize) -> Option<(&'a Arc<Made>, Option<usize>)> {
+    /// `again`: see [`Self::ready_in`].
+    pub(super) fn on_list<'a>(&self, p: &'a Program, quad: bool, previous: usize, again: impl FnOnce() -> Option<u64>) -> Option<(&'a Arc<Made>, Option<usize>)> {
         use windows::core::Interface;
         if previous != 0 && super::hooks::opt2()
             && let Some(made) = if quad { p.quad.get() } else { Some(&p.whole) }
@@ -317,11 +373,18 @@ impl Programs {
         {
             return Some((made, Some(state.as_raw() as usize)));
         }
-        self.ready(p, quad).map(|made| (made, None))
+        self.ready_in(p, quad, again).map(|made| (made, None))
     }
 
     /// The pipeline to draw with now. `None`: not yet, or never (counted), or the player wants none of it.
+    #[cfg(test)]
     pub(crate) fn ready<'a>(&self, p: &'a Program, quad: bool) -> Option<&'a Arc<Made>> {
+        self.ready_in(p, quad, || None)
+    }
+
+    /// The same. `again` is asked only where the pipeline is not there: the number of the frame if the engine makes this very draw again in the
+    /// next one, so that it may be left out of this one rather than hold it up. Whatever is drawn or computed once and kept waits.
+    fn ready_in<'a>(&self, p: &'a Program, quad: bool, again: impl FnOnce() -> Option<u64>) -> Option<&'a Arc<Made>> {
         if light::left_out(p.light) {
             return None;
         }
@@ -340,9 +403,14 @@ impl Programs {
         }
         // (It may only have been asked for ahead of its time, or its state went because nobody wanted it for long: now it is wanted.)
         let _ = self.pipelines.get(&p.of, quad);
+        let again = self.budget.limit.and_then(|_| again());
         let began = Instant::now();
         self.counts.standing.fetch_add(1, Relaxed);
-        let there = !self.wait.is_zero() && made.comes(self.wait);
+        let there = !self.wait.is_zero()
+            && match again {
+                Some(frame) => self.budget.take(frame, |left| made.comes(left.min(self.wait))).unwrap_or(false),
+                None => made.comes(self.wait),
+            };
         self.counts.standing.fetch_sub(1, Relaxed);
         self.counts.waited_us.fetch_add(began.elapsed().as_micros() as u64, Relaxed);
         slow::spent(On::Programs, began.elapsed());
@@ -352,6 +420,11 @@ impl Programs {
             } else if let Some(why) = made.failed() {
                 // (Whoever asks only once would else never hear why.)
                 self.say(why);
+            } else if let Some(frame) = again {
+                let before = self.counts.deferred.fetch_add(1, Relaxed);
+                if before < 16 {
+                    tracing::info!(frame, programs = %p.names(), "PC renderer: a draw is left out of this frame, its pipeline is still being made");
+                }
             }
             self.counts.late.fetch_add(1, Relaxed);
         }
@@ -397,7 +470,7 @@ impl Programs {
         format!(
             "pipelines: {} objects of the engine's ({} not understood), {} made in {:.0} ms of threads (longest {:.0} ms), {} of them from disk in {:.0} ms, {} gone again ({} \
              may stay), {} waiting, {} failed; \
-             {} draws left out until theirs is there, {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs; {} begun ahead and then waited for; {}",
+             {} draws left out until theirs is there ({} of them rather than hold a frame up), {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs; {} begun ahead and then waited for; {}",
             n(&c.objects),
             n(&c.unknown),
             s.made,
@@ -410,6 +483,7 @@ impl Programs {
             s.waiting,
             s.failed,
             n(&c.late),
+            n(&c.deferred),
             n(&c.without),
             n(&c.waited_us) / 1000,
             s.signatures,
@@ -475,9 +549,70 @@ fn recent_programs_promote_hits_and_revalidate_recycled_addresses() {
     recent.get(&programs, 0).unwrap();
     assert_eq!(asked.load(Relaxed), before + 1);
     let replaced = &replaced;
-    let (made, checked) = programs.on_list(replaced, false, 0).unwrap();
+    let (made, checked) = programs.on_list(replaced, false, 0, || None).unwrap();
     assert_eq!(checked, None);
-    let (_, rechecked) = programs.on_list(replaced, false, Arc::as_ptr(made) as usize).unwrap();
+    let (_, rechecked) = programs.on_list(replaced, false, Arc::as_ptr(made) as usize, || None).unwrap();
     assert_eq!(rechecked.is_some(), super::hooks::opt2());
     assert_eq!(gpu.complaints(), Vec::<String>::new());
+}
+
+#[test]
+fn the_wait_budget_is_read() {
+    let usual = Some(Duration::from_millis(WAIT_MS));
+    for said in [None, Some(""), Some("  "), Some("much")] {
+        assert_eq!(wait_budget_of(said), usual, "{said:?}");
+    }
+    for said in ["0", " 0 ", "off", "OFF", "false", "no"] {
+        assert_eq!(wait_budget_of(Some(said)), None, "{said:?}");
+    }
+    assert_eq!(wait_budget_of(Some(" 12 ")), Some(Duration::from_millis(12)));
+}
+
+#[test]
+fn waits_of_a_frame_share_the_budget() {
+    let budget = WaitBudget::new(Some(Duration::from_millis(20)));
+    assert_eq!(budget.take(0, |left| left), Some(Duration::from_millis(20)));
+    // (That one came back at once, so nearly all is there still.)
+    let left = budget.take(0, |left| {
+        std::thread::sleep(left);
+        left
+    });
+    assert!(left.unwrap() > Duration::from_millis(10));
+    assert_eq!(budget.take(0, |_| panic!("nothing is left")), None::<()>);
+    assert_eq!(budget.take(1, |left| left), Some(Duration::from_millis(20)));
+}
+
+/// A pipeline nobody makes: a draw that comes again is left out soon, and one that does not waits as long as ever.
+#[test]
+fn only_what_is_drawn_again_is_left_out() {
+    use super::bindings::tests::{Data, VERTEX};
+    use super::pack::tests::pack;
+    use super::pipelines::tests::compiled;
+
+    let Some(gpu) = super::testgpu::Gpu::get() else { return };
+    let Some(code) = compiled("vs_6_0", "float4 main() : SV_Position { return float4(0, 0, 0, 1); }") else { return };
+    let pack = pack("wait-budget", &[(99, 1, 0, Data::of(VERTEX).written(), code)]);
+    let pipelines = Pipelines::new(&gpu.device, Arc::new(pack), 0).unwrap();
+    let of = Pipeline { compute: None, mesh: None, vertex: Some(99), pixel: None, graphics: Some(created::plain()), form: 0 };
+    let whole = pipelines.get(&of, false);
+    assert_eq!(whole.failed(), None);
+    let program = Program {
+        of, words: vec![0u8; 4].into(), whole, quad: OnceLock::new(), no_depth: OnceLock::new(), samples: 1, sample_mask: 1, light: 0, role: None,
+    };
+    let long = Duration::from_millis(400);
+    let programs = Programs::new(pipelines, Box::new(|_| None), long).with_wait_budget(Some(Duration::from_millis(5)));
+    let took = |programs: &Programs, again: Option<u64>| {
+        let began = Instant::now();
+        assert!(programs.ready_in(&program, false, || again).is_none());
+        began.elapsed()
+    };
+    let counts = |programs: &Programs| [&programs.counts.late, &programs.counts.deferred].map(|n| n.load(Relaxed));
+    assert!(took(&programs, Some(10)) < long / 2);
+    assert!(took(&programs, Some(10)) < long / 2, "nothing is left in this frame");
+    assert_eq!(counts(&programs), [2, 2]);
+    assert!(took(&programs, None) >= long, "what is kept is waited for");
+    assert_eq!(counts(&programs), [3, 2]);
+    let programs = programs.with_wait_budget(None);
+    assert!(took(&programs, Some(11)) >= long, "LARP_PIPELINE_WAIT_MS=0");
+    assert_eq!(counts(&programs), [4, 2]);
 }
